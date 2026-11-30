@@ -7,10 +7,31 @@
 }
 
 .title {
-  min-width: 0;
-  max-width: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font-size: clamp(1.5rem, 1.25rem + 1cqi, 1.875rem);
+  font-weight: 650;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
   overflow-wrap: break-word;
-  letter-spacing: -0.01em;
+}
+
+.description {
+  max-inline-size: 65ch;
+  overflow-wrap: break-word;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-block-size: 24px;
+  text-underline-offset: 3px;
+}
+
+.actions {
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 /* Sticky variant (the Kudos wall): the document is the scroll container (AppShell.Main has
@@ -28,7 +49,7 @@
 /* Below 30em (480px) of HEADER width the actions drop under the title as a full-width row. The
    threshold is the header's own width, not the viewport's: that is a phone, or the narrow column
    next to the open telemetry / notifications panel. Every laptop width (≥ ~768px viewport with the
-   240px nav) stays above it, so the actions keep sitting right-aligned beside the title (whose
+   expanded nav) stays above it, so the actions keep sitting right-aligned beside the title (whose
    Group wraps by itself when it must). */
 @container (width < 30em) {
   .actions {

@@ -1,0 +1,15 @@
+.controls,
+.withSearch {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.withSearch {
+  flex: 1 1 auto;
+}
+
+.search {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+  max-inline-size: 16.25rem;
+}

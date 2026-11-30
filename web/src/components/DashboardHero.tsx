@@ -1,4 +1,4 @@
-import { Group, Paper, SimpleGrid, Skeleton, Text, ThemeIcon, Tooltip } from "@mantine/core";
+import { Group, Paper, Skeleton, Text, ThemeIcon, Tooltip } from "@mantine/core";
 import {
   IconClipboardText,
   IconHeartRateMonitor,
@@ -16,23 +16,6 @@ import { getDashboardSummary } from "../api/dashboard";
 import { formatIsoDate } from "../utils/datetime";
 import classes from "./DashboardHero.module.css";
 
-// The loading skeleton's columns; the live grid derives its columns from the visible tile
-// count (v3.4.0) — three tiles fill the row, six become 3×2.
-const GRID_COLS = { base: 2, sm: 3, lg: 5 };
-
-// The uniform tile height in px — Paper padding + border (34), two reserved label lines (2lh of
-// xs text) and the 26 px value line (lh 1.2): 98.8 px at the default font size, measured in the
-// browser (v4.15.2; the pre-fix skeleton was 92 and the Tabs below jumped 7 px on resolve).
-const TILE_HEIGHT = 99;
-
-function heroGridCols(tileCount: number) {
-  return {
-    base: Math.max(1, Math.min(tileCount, 2)),
-    sm: Math.max(1, Math.min(tileCount, 3)),
-    lg: tileCount <= 5 ? Math.max(1, tileCount) : Math.ceil(tileCount / 2),
-  };
-}
-
 const signedDelta = (delta: number) => (delta > 0 ? `+${delta}` : String(delta));
 
 // One stat tile: sentence-case label, semibold proportional-figure value, a light brand icon.
@@ -43,11 +26,14 @@ function StatTile({
   to,
   icon,
   hint,
+  actionable = false,
 }: {
   label: string;
   value: string;
   to: string;
   icon: React.ReactNode;
+  /** Draws attention to a task the user can act on now, without changing its semantics. */
+  actionable?: boolean;
   /** Optional comment shown as a hover tooltip on a hint icon after the value — never a
    * visible sub-line, so every tile keeps the same height. Dimmed on purpose: the trend is
    * a fact, not an error state. */
@@ -59,20 +45,25 @@ function StatTile({
       to={to}
       withBorder
       radius="md"
-      p="md"
-      shadow="xs"
+      p="sm"
       className={classes.tile}
+      data-actionable={actionable || undefined}
     >
-      <Group gap="sm" wrap="nowrap" align="flex-start">
-        <ThemeIcon variant="light" size={36} radius="md">
+      <Group gap="sm" wrap="nowrap" align="center">
+        <ThemeIcon
+          variant={actionable ? "filled" : "light"}
+          size={34}
+          radius="md"
+          className={classes.icon}
+        >
           {icon}
         </ThemeIcon>
-        <div style={{ minWidth: 0 }}>
-          <Text size="xs" c="dimmed" lineClamp={2} className={classes.label}>
+        <div className={classes.content}>
+          <Text size="xs" c="dimmed" className={classes.label}>
             {label}
           </Text>
           <Group gap={6} wrap="nowrap" align="center">
-            <Text fz={26} fw={600} lh={1.2}>
+            <Text fw={650} lh={1.15} className={classes.value}>
               {value}
             </Text>
             {hint != null && (
@@ -109,13 +100,11 @@ export default function DashboardHero() {
 
   if (isLoading) {
     return (
-      <SimpleGrid cols={GRID_COLS} spacing="md">
+      <div className={classes.grid} aria-hidden="true">
         {[0, 1, 2].map((i) => (
-          // Matches the uniform tile height (two reserved label lines + value), so load
-          // doesn't shift the layout.
-          <Skeleton key={i} height={TILE_HEIGHT} radius="md" />
+          <Skeleton key={i} radius="md" className={classes.skeleton} />
         ))}
-      </SimpleGrid>
+      </div>
     );
   }
   if (data == null || typeof data.pendingFeedbackRequests !== "number") return null;
@@ -132,7 +121,8 @@ export default function DashboardHero() {
         label={t("dashboard.hero.pendingRequests")}
         value={String(data.pendingFeedbackRequests)}
         to="/feedback?tab=provided"
-        icon={<IconMessage2 size={20} />}
+        icon={<IconMessage2 size={20} aria-hidden="true" />}
+        actionable={data.pendingFeedbackRequests > 0}
       />
     ) : null,
     hasFeature("GOALS") ? (
@@ -141,7 +131,7 @@ export default function DashboardHero() {
         label={t("dashboard.hero.activeGoals")}
         value={String(data.activeGoals)}
         to="/goals"
-        icon={<IconTargetArrow size={20} />}
+        icon={<IconTargetArrow size={20} aria-hidden="true" />}
       />
     ) : null,
     showFeedback ? (
@@ -150,7 +140,7 @@ export default function DashboardHero() {
         label={t("dashboard.hero.received30d")}
         value={String(data.feedbackReceived30d)}
         to="/feedback?tab=received"
-        icon={<IconInbox size={20} />}
+        icon={<IconInbox size={20} aria-hidden="true" />}
         hint={
           // Per-field narrowing, NOT part of the shape probe above: an older server without
           // the field simply renders no trend hint.
@@ -166,7 +156,7 @@ export default function DashboardHero() {
         label={t("dashboard.hero.directReports")}
         value={String(data.directReports)}
         to="/?tab=subordinates"
-        icon={<IconUsersGroup size={20} />}
+        icon={<IconUsersGroup size={20} aria-hidden="true" />}
       />
     ) : null,
     showReviews ? (
@@ -175,7 +165,7 @@ export default function DashboardHero() {
         label={t("dashboard.hero.reviewsDone")}
         value={`${data.currentPeriodReviewsDone ?? 0}/${data.directReports}`}
         to="/performance?tab=managed"
-        icon={<IconClipboardText size={20} />}
+        icon={<IconClipboardText size={20} aria-hidden="true" />}
       />
     ) : null,
     hasFeature("PULSE_SURVEYS") && typeof data.pulseOpenCloseDate === "string" ? (
@@ -190,14 +180,15 @@ export default function DashboardHero() {
         }
         value={formatIsoDate(data.pulseOpenCloseDate, locale)}
         to="/pulse?tab=survey"
-        icon={<IconHeartRateMonitor size={20} />}
+        icon={<IconHeartRateMonitor size={20} aria-hidden="true" />}
+        actionable={data.pulseSubmitted !== true}
       />
     ) : null,
   ].filter((tile) => tile != null);
   if (tiles.length === 0) return null;
   return (
-    <SimpleGrid cols={heroGridCols(tiles.length)} spacing="md">
-      {tiles}
-    </SimpleGrid>
+    <div className={classes.summary}>
+      <div className={classes.grid} data-metrics={tiles.length}>{tiles}</div>
+    </div>
   );
 }

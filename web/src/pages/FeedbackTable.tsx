@@ -8,7 +8,7 @@ import {
   Text,
 } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
-import { IconEye, IconMessages, IconPencil } from "@tabler/icons-react";
+import { IconEye, IconLock, IconMessages, IconPencil, IconWorld } from "@tabler/icons-react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { getUserId } from "../api/session";
@@ -33,6 +33,7 @@ import { ALL_VISIBILITIES } from "../utils/feedbackVisibility";
 import { feedbackEditLink, feedbackViewLink } from "../utils/feedbackLinks";
 import { feedbackSubjectNames, feedbackSubjects, type FeedbackSubjectRef } from "../utils/feedbackSubjects";
 import { loadErrorMessage } from "../utils/saveError";
+import classes from "./FeedbackTable.module.css";
 
 const SORT_FIELDS = [
   "requesterName",
@@ -186,6 +187,16 @@ const VIEW_CONFIG: Record<
   },
 };
 
+function FeedbackVisibilityCell({ visibility }: { visibility: FeedbackVisibility }) {
+  const Icon = visibility === "PUBLIC" ? IconWorld : IconLock;
+  return (
+    <Group gap={6} wrap="nowrap">
+      <Icon className={classes.visibilityIcon} size={16} stroke={1.75} aria-hidden="true" />
+      <VisibilityBadge visibility={visibility} />
+    </Group>
+  );
+}
+
 export default function FeedbackTable({
   view,
   providerId,
@@ -326,6 +337,7 @@ export default function FeedbackTable({
   });
 
   const total = data?.total ?? 0;
+  const sortDirection = sortDir === "asc" ? "ascending" : "descending";
 
   return (
     <Stack gap="md">
@@ -382,10 +394,25 @@ export default function FeedbackTable({
 
       {/* `normal`, not `wide` (v4.18.1): at a 1280px laptop the expanded nav leaves the table
           ~1,000px, under `wide`'s 68rem, and every row stacked into a card. */}
-      <ResponsiveTable density="normal">
+      <ResponsiveTable
+        density="normal"
+        className={classes.table}
+        data-person-columns={config.personColumns.length}
+      >
+        <colgroup>
+          <col className={classes.requesterColumn} />
+          {config.personColumns.map((col) => (
+            <col key={col.field} className={classes.personColumn} />
+          ))}
+          <col className={classes.previewColumn} />
+          <col className={classes.visibilityColumn} />
+          <col className={classes.statusColumn} />
+          <col className={classes.modifiedColumn} />
+          <col className={classes.actionsColumn} />
+        </colgroup>
         <ResponsiveTable.Thead>
           <ResponsiveTable.Tr>
-            <ResponsiveTable.Th sortable>
+            <ResponsiveTable.Th sortable aria-sort={sortField === "requesterName" ? sortDirection : undefined}>
               <SortHeader
                 field="requesterName"
                 label={t("common.field.requester")}
@@ -395,7 +422,11 @@ export default function FeedbackTable({
               />
             </ResponsiveTable.Th>
             {config.personColumns.map((col) => (
-              <ResponsiveTable.Th key={col.field} sortable>
+              <ResponsiveTable.Th
+                key={col.field}
+                sortable
+                aria-sort={sortField === col.field ? sortDirection : undefined}
+              >
                 <SortHeader
                   field={col.field}
                   label={t(col.labelKey)}
@@ -406,7 +437,7 @@ export default function FeedbackTable({
               </ResponsiveTable.Th>
             ))}
             <ResponsiveTable.Th>{t("common.field.preview")}</ResponsiveTable.Th>
-            <ResponsiveTable.Th sortable>
+            <ResponsiveTable.Th sortable aria-sort={sortField === "visibility" ? sortDirection : undefined}>
               <SortHeader
                 field="visibility"
                 label={t("common.field.visibility")}
@@ -415,7 +446,7 @@ export default function FeedbackTable({
                 onToggle={toggleSort}
               />
             </ResponsiveTable.Th>
-            <ResponsiveTable.Th sortable>
+            <ResponsiveTable.Th sortable aria-sort={sortField === "status" ? sortDirection : undefined}>
               <SortHeader
                 field="status"
                 label={t("common.field.status")}
@@ -424,7 +455,7 @@ export default function FeedbackTable({
                 onToggle={toggleSort}
               />
             </ResponsiveTable.Th>
-            <ResponsiveTable.Th sortable>
+            <ResponsiveTable.Th sortable aria-sort={sortField === "lastModified" ? sortDirection : undefined}>
               <SortHeader
                 field="lastModified"
                 label={t("common.field.lastModified")}
@@ -472,7 +503,7 @@ export default function FeedbackTable({
                   </Text>
                 </ResponsiveTable.Td>
                 <ResponsiveTable.Td label={t("common.field.visibility")}>
-                  <VisibilityBadge visibility={f.visibility} />
+                  <FeedbackVisibilityCell visibility={f.visibility} />
                 </ResponsiveTable.Td>
                 <ResponsiveTable.Td label={t("common.field.status")}>
                   <StatusBadge status={f.status} />

@@ -33,7 +33,7 @@ function NavLeafLink({ leaf, active, rail, onNavigate, setActiveTarget }: LeafPr
           active={active}
           aria-current={active ? "page" : undefined}
           aria-label={label}
-          leftSection={<Icon size={20} stroke={1.5} />}
+          leftSection={<Icon size={20} stroke={1.75} aria-hidden="true" />}
           data-tour={leaf.tourId}
           className={classes.railLink}
           onClick={onNavigate}
@@ -50,7 +50,7 @@ function NavLeafLink({ leaf, active, rail, onNavigate, setActiveTarget }: LeafPr
       active={active}
       aria-current={active ? "page" : undefined}
       label={label}
-      leftSection={<Icon size={18} stroke={1.5} />}
+      leftSection={<Icon size={18} stroke={1.75} aria-hidden="true" />}
       data-tour={leaf.tourId}
       onClick={onNavigate}
       {...intentPreload(leaf.to)}
@@ -104,10 +104,10 @@ function NavGroupLink({
       <NavLink
         component="button"
         label={t(entry.label)}
-        leftSection={<GroupIcon size={18} stroke={1.5} />}
+        leftSection={<GroupIcon size={18} stroke={1.75} aria-hidden="true" />}
         opened={opened}
         onChange={setOpened}
-        childrenOffset={28}
+        childrenOffset={22}
         data-tour={entry.tourId}
       >
         {entry.children.map(({ to, label, icon: Icon }) => {
@@ -120,7 +120,7 @@ function NavGroupLink({
               active={active}
               aria-current={active ? "page" : undefined}
               label={t(label)}
-              leftSection={<Icon size={18} stroke={1.5} />}
+              leftSection={<Icon size={18} stroke={1.75} aria-hidden="true" />}
               onClick={onNavigate}
               {...intentPreload(to)}
               ref={active ? setActiveTarget : undefined}
@@ -158,7 +158,7 @@ function NavGroupMenu({
             aria-label={label}
             aria-haspopup="menu"
             active={childActive}
-            leftSection={<GroupIcon size={20} stroke={1.5} />}
+            leftSection={<GroupIcon size={20} stroke={1.75} aria-hidden="true" />}
             data-tour={entry.tourId}
             className={classes.railLink}
             ref={childActive ? setActiveTarget : undefined}
@@ -172,7 +172,7 @@ function NavGroupMenu({
             key={to}
             component={RouterLink}
             to={to}
-            leftSection={<Icon size={16} stroke={1.5} />}
+            leftSection={<Icon size={16} stroke={1.75} aria-hidden="true" />}
             aria-current={to === activeTo ? "page" : undefined}
             onClick={onNavigate}
             {...intentPreload(to)}

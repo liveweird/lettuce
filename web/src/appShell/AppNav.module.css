@@ -1,8 +1,7 @@
 /* The grouped navigation (AppNav.tsx, v3.3.0). */
 .sectionLabel {
-  padding: 0 10px;
+  padding-inline: 10px;
   margin-bottom: 4px;
-  letter-spacing: 0.02em;
 }
 
 /* The 64px icon rail: icon-only links (the label lives in the tooltip + aria-label). */

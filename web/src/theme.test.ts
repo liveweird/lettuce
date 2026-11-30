@@ -35,6 +35,17 @@ const DARK_BODY = DEFAULT_THEME.colors.dark[7];
 const AA = 4.5;
 
 describe("theme colour tokens (WCAG AA)", () => {
+  it("keeps subdued navigation labels and active destinations readable", () => {
+    const sage = scaleOf("sage")!;
+    const lettuce = scaleOf("lettuce")!;
+    const dark = DEFAULT_THEME.colors.dark;
+
+    expect(contrast(LIGHT_TOKENS.dimmed, sage[0])).toBeGreaterThanOrEqual(AA);
+    expect(contrast(lettuce[9], sage[1])).toBeGreaterThanOrEqual(AA);
+    expect(contrast(DARK_TOKENS.dimmed, dark[7])).toBeGreaterThanOrEqual(AA);
+    expect(contrast(lettuce[2], dark[6])).toBeGreaterThanOrEqual(AA);
+  });
+
   it("light text tokens clear 4.5:1 on white, the canvas, and the surface tint", () => {
     // The surface tint is the FilterPanelBody ground (v3.5.2) — dimmed labels sit on it.
     const surfaces = [WHITE, LIGHT_TOKENS.canvas, LIGHT_TOKENS.surfaceTint];

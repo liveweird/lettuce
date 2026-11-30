@@ -4,9 +4,54 @@
    stays visible in forced colors too. */
 .tile {
   display: block;
+  min-block-size: 5.5rem;
   color: inherit;
   text-decoration: none;
   background-color: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-xs);
+}
+
+.summary {
+  container-type: inline-size;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+  gap: var(--mantine-spacing-sm);
+}
+
+/* Six metrics fit on one wide row or two balanced rows at laptop widths. */
+@container (44.25rem <= width < 66.75rem) {
+  .grid[data-metrics="6"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.skeleton {
+  min-block-size: 5.5rem;
+}
+
+.content {
+  min-width: 0;
+  inline-size: 100%;
+}
+
+.icon {
+  flex: 0 0 auto;
+}
+
+.value {
+  min-width: 0;
+  font-size: clamp(1.25rem, 5cqi, 1.625rem);
+  overflow-wrap: anywhere;
+}
+
+/* A pending request or open survey is an action, not an error: use the brand surface and
+   stronger icon treatment while keeping the same metric-card structure. */
+.tile[data-actionable] {
+  border-color: light-dark(var(--mantine-color-sage-3), var(--mantine-color-lettuce-7));
+  background-color: light-dark(var(--mantine-color-lettuce-0), var(--mantine-color-dark-6));
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -45,8 +90,8 @@
   }
 }
 
-/* Always reserve two label lines so the values sit on one baseline across the row,
-   whether a label wraps or not (PL labels are longer than EN). */
+/* Reserve two lines for alignment, but allow longer translations to grow instead of clipping. */
 .label {
   min-height: 2lh;
+  overflow-wrap: anywhere;
 }
