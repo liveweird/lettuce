@@ -131,6 +131,61 @@ spec:
                   name: lettuce-secrets
                   key: SMTP_PASSWORD
                   optional: true
+            # Optional OIDC sign-in. See the run-stack playbook before enabling it.
+            - name: SSO_ENABLED
+              valueFrom:
+                configMapKeyRef:
+                  name: lettuce-config
+                  key: SSO_ENABLED
+                  optional: true
+            - name: SSO_LABEL
+              valueFrom:
+                configMapKeyRef:
+                  name: lettuce-config
+                  key: SSO_LABEL
+                  optional: true
+            - name: SSO_ISSUER
+              valueFrom:
+                configMapKeyRef:
+                  name: lettuce-config
+                  key: SSO_ISSUER
+                  optional: true
+            - name: SSO_CLIENT_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: lettuce-config
+                  key: SSO_CLIENT_ID
+                  optional: true
+            - name: SSO_REDIRECT_URI
+              valueFrom:
+                configMapKeyRef:
+                  name: lettuce-config
+                  key: SSO_REDIRECT_URI
+                  optional: true
+            - name: SSO_POST_LOGOUT_REDIRECT_URI
+              valueFrom:
+                configMapKeyRef:
+                  name: lettuce-config
+                  key: SSO_POST_LOGOUT_REDIRECT_URI
+                  optional: true
+            - name: SSO_SCOPES
+              valueFrom:
+                configMapKeyRef:
+                  name: lettuce-config
+                  key: SSO_SCOPES
+                  optional: true
+            - name: SSO_ALLOWED_EMAIL_DOMAINS
+              valueFrom:
+                configMapKeyRef:
+                  name: lettuce-config
+                  key: SSO_ALLOWED_EMAIL_DOMAINS
+                  optional: true
+            - name: SSO_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: lettuce-secrets
+                  key: SSO_CLIENT_SECRET
+                  optional: true
             # Microsoft Teams direct messages (v4.5.0, the third notification channel). Ships
             # disabled — set "botframework" to enable once the tenant's bot exists (runbook:
             # .claude/docs/features/teams-notifications.md). The tenant and app ids come from the

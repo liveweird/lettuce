@@ -1,23 +1,27 @@
 import type { ParseKeys } from "i18next";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";
-import { Alert, Box, Grid, Group, Paper, Skeleton, Stack, Text } from "@mantine/core";
-import { useQuery } from "@tanstack/react-query";
+import { Alert, Box, Button, Grid, Group, Paper, Skeleton, Stack, Text } from "@mantine/core";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useOwnSuccessionPlans } from "../hooks/useOwnSuccessionPlans";
 import { IconUsersGroup } from "@tabler/icons-react";
-import { canAudit, getUserId } from "../api/session";
-import { listUsers, type UserPage } from "../api/users";
+import { canAudit, getUserId, isAdmin } from "../api/session";
+import { getUser, listUsers, unlinkUserSso, type UserPage } from "../api/users";
 import { listAllTeamMembers, listTeams } from "../api/teams";
 import EmptyState from "../components/EmptyState";
 import InactivePill from "../components/InactivePill";
 import PageHeader from "../components/PageHeader";
+import ConfirmActionModal from "../components/ConfirmActionModal";
 import PersonCard from "../components/PersonCard";
 import PersonCardActions, { type PersonCardActionsProps } from "../components/PersonCardActions";
 import { hasVisibleActions } from "../components/personCardSupport";
 import PersonCardBody from "../components/PersonCardStats";
 import { groupTeamRows, type PersonCard as PersonCardData } from "../utils/teamRows";
 import { userDetailsLink } from "../utils/userLinks";
-import { loadErrorMessage } from "../utils/saveError";
+import { loadErrorMessage, saveErrorMessage } from "../utils/saveError";
+import { showSuccessToast } from "../utils/toast";
+import { invalidateUser } from "../utils/userQueries";
 import { resolveBackLink } from "../utils/backLink";
 import { safeBackParam, boundedReturnPath, readFromParam } from "../utils/url";
 
@@ -95,6 +99,74 @@ async function fetchUserDetails(userId: number): Promise<UserDetailsData> {
     },
     relationship: null,
   };
+}
+
+function SsoAdminPanel({ userId, selfView }: { userId: number; selfView: boolean }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [opened, setOpened] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const admin = isAdmin();
+  const { data: account } = useQuery({
+    queryKey: ["user", userId],
+    queryFn: () => getUser(userId),
+    enabled: Number.isFinite(userId) && userId > 0 && admin && !selfView,
+    retry: false,
+  });
+
+  async function confirm() {
+    setPending(true);
+    setError(null);
+    try {
+      await unlinkUserSso(userId);
+      setOpened(false);
+      showSuccessToast(t("users.toast.ssoUnlinked"));
+      await invalidateUser(queryClient, userId);
+    } catch (err) {
+      setError(saveErrorMessage(err, t, {
+        notFound: "users.unlinkGone",
+        conflict: "users.unlinkNeedsPassword",
+        failedStatus: "common.error.actionFailedStatus",
+        failed: "common.error.actionFailed",
+      }));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (!admin || selfView || !account?.sso) return null;
+  return (
+    <>
+      <Paper withBorder p="md" radius="md">
+        <Stack gap="xs">
+          <Text size="sm" fw={500}>{t("users.ssoBadge")}</Text>
+          {account.hasPassword === false && <Text size="sm" c="dimmed">{t("users.noPasswordHint")}</Text>}
+          <Button variant="outline" color="red" onClick={() => { setError(null); setOpened(true); }}>
+            {t("users.unlinkSso")}
+          </Button>
+        </Stack>
+      </Paper>
+      <ConfirmActionModal
+        opened={opened}
+        onClose={() => setOpened(false)}
+        title={t("users.unlinkTitle")}
+        message={
+          <>
+            {t(account.hasPassword === false ? "users.unlinkBodyNoPassword" : "users.unlinkBody", {
+              name: account.name,
+              email: account.email,
+            })}
+            {error && <Text c="red" mt="sm" role="alert">{error}</Text>}
+          </>
+        }
+        cancelLabel={t("common.action.cancel")}
+        confirmLabel={t("users.unlinkConfirm")}
+        onConfirm={() => void confirm()}
+        loading={pending}
+      />
+    </>
+  );
 }
 
 // The relationship-aware read-only view of one user: the same person card the Dashboard
@@ -321,6 +393,7 @@ export default function UserDetails() {
                   </Stack>
                 </Paper>
               )}
+              <SsoAdminPanel userId={userId} selfView={selfView} />
             {canAudit() && !selfView && person != null && auditBlockHasActions && (
               // The HR auditor entry point: read-only drill-downs into EVERYTHING this person
               // is a party to (both directions, every status), regardless of the viewer's own

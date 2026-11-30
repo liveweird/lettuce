@@ -1,6 +1,7 @@
 package ch.nokillswit.infra.db
 
 import ch.nokillswit.auth.hashPassword
+import ch.nokillswit.auth.sso.SsoStoreKey
 import ch.nokillswit.infra.crypto.EncryptedAtRest
 import ch.nokillswit.daysoff.DaysOffServiceKey
 import ch.nokillswit.feedbacks.FeedbackServiceKey
@@ -117,6 +118,7 @@ suspend fun Application.configureBootstrap() {
         attributes[PulseResponseServiceKey],
         attributes[ImpactLogServiceKey],
         attributes[SuccessionPlanServiceKey],
+        attributes[SsoStoreKey],
     )
     encryptedAtRest.forEach { service ->
         val encrypted = service.encryptLegacyRows(reencryptAll = rotating)

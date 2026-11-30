@@ -1,5 +1,32 @@
 ### Security details
 
+**OpenID Connect sign-in** (`auth/sso/`) is opt-in. Authorization codes are exchanged
+server-side with PKCE S256, a sealed HttpOnly attempt cookie, and an OIDC nonce.
+The signed ID token is validated before account resolution. The callback admits
+each state once. The SPA exchanges a short-lived, browser-bound hand-off for the usual
+Lettuce JWT pair. Replay markers and hand-offs are stored in PostgreSQL so several
+app instances can share the flow. Credentials and raw callback queries stay out of app
+logs and traces. See the [operator notes](../skills/run-stack/SKILL.md#okta-single-sign-on)
+for ingress logging and Okta configuration.
+
+SSO JWTs reference an SSO session in PostgreSQL. Refresh preserves the session ID.
+Logout ends that session and uses the retained provider ID token for provider sign-out
+where supported. The field cipher encrypts that token at rest, and expiry pruning
+limits its retention to the lifetime of the hand-off or session. Password-only
+sessions continue to use the normal token blocklist.
+
+An eligible existing account links by verified email on first sign-in only when its
+stored address is approved for matching. Admin creation, CSV import and OIDC provisioning
+approve the initial address. An existing address with no recorded approval needs an admin
+decision. A self-service email change always clears approval. Later sign-ins use the issuer
+and subject. New users start without a local password and with no extra
+roles. Accounts with an extra role, app email MFA, or deactivation are ineligible.
+Changes to email, roles, password, MFA eligibility, or deactivation revoke outstanding
+SSO sessions and hand-offs through the account's SSO version. Password reset sends no
+email for passwordless users. An administrator can set a password for those users.
+A deleted account keeps its issuer and subject until an administrator explicitly
+unlinks it. Unlink also advances the SSO version.
+
 The on-demand companion of `.claude/docs/security.md` (the dev/prod posture, the fail-closed startup checks, payload validation and encryption at rest — always loaded). Read this before touching authentication flows, outbound email/Teams, rate limits, the proxy/CORS contract, or the seeds.
 
 **Login password verification** (`auth/Passwords.kt` + `auth/AuthRoutes.kt`): an unknown email still performs bcrypt verification against a dummy hash at the default password work factor before returning the same `401` as a wrong password (API-ERR-003 / API-ERR-006). Missing accounts always fail, even if the submitted password matches that dummy hash. The 71-byte UTF-8 limit remains a uniform early rejection for both known and unknown accounts. An email longer than 254 characters (after the canonical fold) is likewise rejected uniformly and early — but as a `400`, not the password rule's `401` — BEFORE the lockout reservation (checkup #37 C1 — `login_lockouts.email` is `VARCHAR(254)`, so reserving one used to `500` with an ERROR stack; length reveals nothing about whether an account exists); every other malformed email stays the uniform `401`. This removes the skipped-bcrypt timing difference; it is not a constant-time guarantee for the entire HTTP request. Lockout checks still run before password verification, and correct-password deactivation and MFA handling retain their existing behavior.

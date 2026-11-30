@@ -59,6 +59,10 @@ export default function UserFeatures() {
   async function onSave() {
     if (enabled == null) return;
     setError(null);
+    if (data?.hasPassword === false && enabled.MFA) {
+      setError(t("users.passwordRequiredForProtection"));
+      return;
+    }
     setSubmitting(true);
     try {
       await updateUserFeatures(id, FEATURES.filter((f) => !enabled[f]));

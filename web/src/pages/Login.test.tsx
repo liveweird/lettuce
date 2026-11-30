@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
+import { useLocation } from "react-router-dom";
 import { renderAppAt, renderWithProviders, screen, waitFor, within } from "../test/render";
 import Login from "./Login";
 
@@ -10,13 +11,32 @@ vi.mock("react-joyride", () => ({
   STATUS: {},
 }));
 
+let authFetch: ReturnType<typeof vi.fn<(url: string, init?: RequestInit) => Promise<Response>>>;
+let ssoOptions: { sso: null | { label: string } };
+
+function HashProbe() {
+  return <span data-testid="hash">{useLocation().hash}</span>;
+}
+
+function LocationProbe() {
+  const { pathname, search } = useLocation();
+  return <span data-testid="location">{pathname + search}</span>;
+}
+
 describe("Login page", () => {
   beforeEach(() => {
-    vi.stubGlobal("fetch", vi.fn());
+    authFetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
+    ssoOptions = { sso: null };
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) =>
+      url === "/api/v1/login/options"
+        ? Promise.resolve(Response.json(ssoOptions))
+        : authFetch(url, init),
+    ));
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    sessionStorage.clear();
   });
 
   test("the sign-in fields carry the autofill contract (username/current-password) and the page is titled", () => {
@@ -45,7 +65,7 @@ describe("Login page", () => {
   });
 
   test("stores the token on successful login", async () => {
-    const mockFetch = globalThis.fetch as ReturnType<typeof vi.fn>;
+    const mockFetch = authFetch;
     mockFetch.mockResolvedValueOnce(
       new Response(
         JSON.stringify({ token: "abc.def.ghi", expiresAt: 0, userId: 1, roles: [] }),
@@ -70,7 +90,7 @@ describe("Login page", () => {
   });
 
   test("surfaces an error on failed login", async () => {
-    const mockFetch = globalThis.fetch as ReturnType<typeof vi.fn>;
+    const mockFetch = authFetch;
     mockFetch.mockResolvedValueOnce(
       new Response("{}", { status: 401, headers: { "Content-Type": "application/json" } }),
     );
@@ -89,7 +109,7 @@ describe("Login page", () => {
   });
 
   test("a 403 surfaces the deactivated-account message", async () => {
-    const mockFetch = globalThis.fetch as ReturnType<typeof vi.fn>;
+    const mockFetch = authFetch;
     mockFetch.mockResolvedValueOnce(
       new Response("{}", { status: 403, headers: { "Content-Type": "application/json" } }),
     );
@@ -107,7 +127,7 @@ describe("Login page", () => {
   });
 
   test("a lockout 429 surfaces the too-many-attempts message", async () => {
-    const mockFetch = globalThis.fetch as ReturnType<typeof vi.fn>;
+    const mockFetch = authFetch;
     mockFetch.mockResolvedValueOnce(
       new Response(
         JSON.stringify({ detail: "Too many failed login attempts for this account — try again later" }),
@@ -127,7 +147,7 @@ describe("Login page", () => {
   });
 
   test("a pending-codes 429 (v3.13.3) surfaces the sign-in-code cap message, not the lockout one", async () => {
-    const mockFetch = globalThis.fetch as ReturnType<typeof vi.fn>;
+    const mockFetch = authFetch;
     mockFetch.mockResolvedValueOnce(
       new Response(
         JSON.stringify({
@@ -150,7 +170,7 @@ describe("Login page", () => {
   });
 
   test("surfaces a generic message for a non-401 server error", async () => {
-    const mockFetch = globalThis.fetch as ReturnType<typeof vi.fn>;
+    const mockFetch = authFetch;
     mockFetch.mockResolvedValueOnce(
       new Response("{}", { status: 500, headers: { "Content-Type": "application/json" } }),
     );
@@ -168,7 +188,7 @@ describe("Login page", () => {
   });
 
   test("validates email format client-side without calling the API", async () => {
-    const mockFetch = globalThis.fetch as ReturnType<typeof vi.fn>;
+    const mockFetch = authFetch;
 
     const user = userEvent.setup();
     renderWithProviders(<Login />, { route: "/login" });
@@ -189,8 +209,55 @@ describe("Login page", () => {
     );
   });
 
+  test("shows the configured SSO provider above the unchanged password form", async () => {
+    ssoOptions = { sso: { label: "Okta" } };
+    renderWithProviders(<Login />, { route: "/login" });
+
+    const provider = await screen.findByRole("button", { name: "Sign in with Okta" });
+    const email = screen.getByLabelText("Email");
+    expect(provider.compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("or")).toBeInTheDocument();
+    expect(email).toHaveAttribute("autocomplete", "username");
+    expect(screen.getByLabelText("Password")).toHaveAttribute("autocomplete", "current-password");
+  });
+
+  test("lets passwordless users retry if the single sign-on options fail to load", async () => {
+    vi.mocked(globalThis.fetch)
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ sso: { label: "Okta" } }));
+    renderWithProviders(<Login />, { route: "/login" });
+    const retry = await screen.findByRole("button", { name: "Retry single sign-on" });
+    expect(screen.getByLabelText("Password", { selector: "input" })).toBeVisible();
+    await userEvent.click(retry);
+    expect(await screen.findByRole("button", { name: "Sign in with Okta" })).toBeVisible();
+  });
+
+  test.each([
+    ["cancelled", /sign-in was cancelled/i],
+    ["expired", /took too long and expired/i],
+    ["failed", /single sign-on failed/i],
+    ["not_allowed", /cannot sign in through single sign-on/i],
+    ["unknown", /single sign-on failed/i],
+  ])("renders #sso_error=%s and strips the fragment", async (code, message) => {
+    renderWithProviders(<><Login /><HashProbe /></>, { route: `/login#sso_error=${code}` });
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("hash")).toHaveTextContent(/^$/));
+  });
+
+  test("password fallback after a cancelled SSO attempt restores the original path", async () => {
+    sessionStorage.setItem("lettuce.sso.returnTo", JSON.stringify({ pathname: "/teams", search: "?page=2" }));
+    authFetch.mockResolvedValueOnce(Response.json({ token: "access", userId: 1, roles: [] }));
+    const user = userEvent.setup();
+    renderWithProviders(<><Login /><LocationProbe /></>, { route: "/login#sso_error=cancelled" });
+    await user.type(screen.getByLabelText("Email"), "alice@example.com");
+    await user.type(screen.getByLabelText("Password"), "password123");
+    await user.click(screen.getByRole("button", { name: /^Sign in$/ }));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/teams?page=2"));
+    expect(sessionStorage.getItem("lettuce.sso.returnTo")).toBeNull();
+  });
+
   test("shows a 'signed out' banner after the user logs out, hidden on first interaction", async () => {
-    const mockFetch = globalThis.fetch as ReturnType<typeof vi.fn>;
+    const mockFetch = authFetch;
     mockFetch.mockResolvedValueOnce(new Response(null, { status: 204 }));
 
     localStorage.setItem("lettuce.auth.token", "fake-token");
@@ -217,7 +284,7 @@ describe("Login page", () => {
   });
 
   test("an MFA challenge switches to the code step and verifying stores the token", async () => {
-    const mockFetch = globalThis.fetch as ReturnType<typeof vi.fn>;
+    const mockFetch = authFetch;
     mockFetch
       .mockResolvedValueOnce(
         new Response(
@@ -272,7 +339,7 @@ describe("Login page", () => {
   });
 
   test("a wrong code shows the invalid-code error and back returns to the password step", async () => {
-    const mockFetch = globalThis.fetch as ReturnType<typeof vi.fn>;
+    const mockFetch = authFetch;
     mockFetch
       .mockResolvedValueOnce(
         new Response(
@@ -305,7 +372,7 @@ describe("Login page", () => {
   });
 
   test("returns the user to the page they tried to reach before login", async () => {
-    const mockFetch = globalThis.fetch as ReturnType<typeof vi.fn>;
+    const mockFetch = authFetch;
     mockFetch.mockResolvedValueOnce(
       new Response(
         JSON.stringify({ token: "abc.def.ghi", expiresAt: 0, userId: 1, roles: [] }),

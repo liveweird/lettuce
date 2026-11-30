@@ -1,5 +1,8 @@
 package ch.nokillswit.infra.db
 
+import ch.nokillswit.auth.sso.SsoStore
+import ch.nokillswit.auth.sso.SsoStoreKey
+
 import ch.nokillswit.activity.AccountEventService
 import ch.nokillswit.activity.AccountEventServiceKey
 import ch.nokillswit.activity.ActivityService
@@ -291,8 +294,7 @@ private fun Application.accountEventService(database: R2dbcDatabase): AccountEve
 }
 
 suspend fun Application.configureDatabase() {
-    val database = connectPooled()
-    attributes.put(R2dbcDatabaseKey, database)
+    val database = publishDatabase()
     val userService = UserService(database)
     attributes.put(UserServiceKey, userService)
     attributes.put(CareerPositionServiceKey, CareerPositionService(database))
@@ -411,4 +413,11 @@ suspend fun Application.configureDatabase() {
     attributes.put(ShareAccessKey, ShareAccess(shareService, userService))
     attributes.put(AlertServiceKey, AlertService(database))
     attributes.put(TokenBlocklistServiceKey, TokenBlocklistService(database))
+}
+
+private fun Application.publishDatabase(): R2dbcDatabase {
+    val database = connectPooled()
+    attributes.put(R2dbcDatabaseKey, database)
+    attributes.put(SsoStoreKey, SsoStore(database, attributes[FieldCipherKey]))
+    return database
 }

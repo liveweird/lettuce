@@ -106,7 +106,7 @@ export async function loginWithPassword(
   const loggedIn = userMenu(page);
   const limited = page.getByText(RATE_LIMIT_ALERT);
   for (let attempt = 0; attempt < RATE_LIMIT_RETRIES; attempt++) {
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     // Authenticated: the app shell (with the header user menu) is up.
     await expect(loggedIn.or(limited).first()).toBeVisible({ timeout: 15_000 });
     if (await loggedIn.isVisible()) {
@@ -140,7 +140,7 @@ export async function expectLoginRejected(
   const invalid = page.getByText(expected);
   const limited = page.getByText(RATE_LIMIT_ALERT);
   for (let attempt = 0; attempt < RATE_LIMIT_RETRIES; attempt++) {
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(invalid.or(limited).first()).toBeVisible({ timeout: 15_000 });
     if (await invalid.isVisible()) return;
     await page.waitForTimeout(RATE_LIMIT_WAIT_MS);
@@ -168,7 +168,7 @@ export async function openUserMenu(page: Page): Promise<void> {
 export async function logout(page: Page): Promise<void> {
   await openUserMenu(page);
   await page.getByRole("menuitem", { name: "Logout" }).click();
-  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
 }
 
 /**

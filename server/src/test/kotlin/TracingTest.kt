@@ -8,6 +8,7 @@ import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 import io.opentelemetry.api.OpenTelemetry
+import io.opentelemetry.api.common.AttributeKey
 import io.opentelemetry.api.trace.SpanKind
 import io.opentelemetry.sdk.OpenTelemetrySdk
 import io.opentelemetry.sdk.autoconfigure.spi.ConfigProperties
@@ -101,6 +102,28 @@ class TracingTest {
         val pool = ConnectionFactories.get(options)
         assertSame(pool, tracedConnectionFactory(pool, options, false) { error("must not be read when disabled") })
         assertNotSame(pool, tracedConnectionFactory(pool, options, true) { OpenTelemetry.noop() })
+    }
+
+    @Test
+    fun `SSO callback secrets are omitted from server traces`() = testApplication {
+        val previous = System.getProperty("otel.traces.exporter")
+        System.setProperty("otel.traces.exporter", "lettuce-test-collector")
+        try {
+            configureApp()
+            startApplication()
+            SpanCollector.spans.clear()
+            val sdk = application.attributes[OpenTelemetryKey] as OpenTelemetrySdk
+            val callback = "/api/v1/login/sso/callback"
+            client.get("$callback?code=private-authorization-code&state=private-state")
+            val path = AttributeKey.stringKey("url.path")
+            val query = AttributeKey.stringKey("url.query")
+            val spans = awaitSpans(sdk) { all -> all.any { it.attributes[path] == callback } }
+            val span = assertNotNull(spans.singleOrNull { it.kind == SpanKind.SERVER && it.attributes[path] == callback })
+            assertEquals("[redacted]", span.attributes[query])
+            assertFalse(span.attributes.toString().contains("private-authorization-code"))
+        } finally {
+            if (previous == null) System.clearProperty("otel.traces.exporter") else System.setProperty("otel.traces.exporter", previous)
+        }
     }
 
     @Test

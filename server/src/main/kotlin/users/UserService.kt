@@ -1,5 +1,6 @@
 package ch.nokillswit.users
 
+import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.dictionaries.DEFAULT_LANGUAGE
 import ch.nokillswit.dictionaries.Dictionary
 import ch.nokillswit.dictionaries.DictionaryEntry
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.toSet
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.core.dao.id.UIntIdTable
+import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption
 import org.jetbrains.exposed.v1.r2dbc.*
 import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
@@ -76,7 +78,11 @@ class UserService(val database: R2dbcDatabase) {
         // so a soft-deleted user frees its email. Exposed table defs are query-only (not DDL),
         // so this column carries no `.uniqueIndex()`.
         val email = varchar("email", length = 254)
-        val passwordHash = varchar("password_hash", length = 255)
+        val passwordHash = varchar("password_hash", length = 255).nullable()
+        val ssoIssuer = varchar("sso_issuer", length = 512).nullable()
+        val ssoSubject = varchar("sso_subject", length = 255).nullable()
+        val ssoVersion = long("sso_version").default(0)
+        val ssoEmailLinkAllowed = bool("sso_email_link_allowed").default(false)
         val markedAsDeleted = bool("marked_as_deleted").default(false)
         // Reversible admin disable (V44) — orthogonal to the soft-delete: blocks login/refresh
         // and NEW assignments, but the user stays fully readable and keeps their email reserved.
@@ -125,6 +131,9 @@ class UserService(val database: R2dbcDatabase) {
             it[name] = user.name
             it[email] = user.email
             it[passwordHash] = user.passwordHash
+            it[ssoIssuer] = user.ssoIssuer
+            it[ssoSubject] = user.ssoSubject
+            it[ssoEmailLinkAllowed] = user.ssoEmailLinkAllowed
             it[uniqueId] = user.uniqueId
             it[language] = user.language
         }
@@ -169,12 +178,84 @@ class UserService(val database: R2dbcDatabase) {
         }
     }
 
-    suspend fun update(id: UInt, user: User): Int = suspendTransaction(database) {
+    /**
+     * Lock the same account row as the SSO linker and session creator before inspecting
+     * eligibility. Feature/role writers use this lock before changing their child tables.
+     */
+    private suspend fun lockedUser(predicate: () -> Op<Boolean>): ResultRow? =
+        Users.selectAll()
+            .where(predicate)
+            .forUpdate(ForUpdateOption.PostgreSQL.ForNoKeyUpdate)
+            .toList()
+            .singleOrNull()
+
+    internal suspend fun resolveSsoIdentity(issuer: String, subject: String, email: String): SsoLookup =
+        suspendTransaction(database) {
+            val identity = lockedUser { (Users.ssoIssuer eq issuer) and (Users.ssoSubject eq subject) }
+            if (identity != null) {
+                val id = identity[Users.id].value
+                if (identity[Users.markedAsDeleted]) return@suspendTransaction SsoLookup.Deleted(id)
+                return@suspendTransaction if (identity.toUser(rolesOf(id), featuresOf(id)).ssoAllowed) {
+                    SsoLookup.Existing(id, identity[Users.ssoVersion])
+                } else {
+                    SsoLookup.LinkRefused
+                }
+            }
+
+            val account = lockedUser { (Users.email eq canonicalEmail(email)) and active() }
+                ?: return@suspendTransaction SsoLookup.Unknown
+            val id = account[Users.id].value
+            if (!account.toUser(rolesOf(id), featuresOf(id)).ssoAllowed) return@suspendTransaction SsoLookup.LinkRefused
+            if (account[Users.ssoIssuer] != null) {
+                // Another callback can link the very same identity while this one waits on the row.
+                return@suspendTransaction if (account[Users.ssoIssuer] == issuer && account[Users.ssoSubject] == subject) {
+                    SsoLookup.Existing(id, account[Users.ssoVersion])
+                } else {
+                    SsoLookup.SubjectConflict
+                }
+            }
+            if (!account[Users.ssoEmailLinkAllowed]) return@suspendTransaction SsoLookup.EmailApprovalRequired
+            Users.update({ Users.id eq id }) {
+                it[ssoIssuer] = issuer
+                it[ssoSubject] = subject
+            }
+            SsoLookup.Linked(id, account[Users.ssoVersion])
+        }
+
+    internal suspend fun unlinkSso(id: UInt): UnlinkedSsoIdentity? = suspendTransaction(database) {
+        val row = lockedUser { Users.id eq id } ?: return@suspendTransaction null
+        val issuer = row[Users.ssoIssuer] ?: return@suspendTransaction null
+        val deleted = row[Users.markedAsDeleted]
+        if (!deleted && (rolesOf(id).isNotEmpty() || Feature.MFA !in featuresOf(id))) {
+            requireLocalPassword(row)
+        }
+        Users.update({ Users.id eq id }) {
+            it[ssoIssuer] = null
+            it[ssoSubject] = null
+            it[ssoVersion] = row[ssoVersion] + 1
+        }
+        UnlinkedSsoIdentity(issuer, deleted)
+    }
+
+    private fun requireLocalPassword(row: ResultRow) {
+        if (row[Users.passwordHash] == null) {
+            throw ConflictException("An administrator must set a password for this account first")
+        }
+    }
+
+    suspend fun update(id: UInt, user: User, ssoEmailLinkAllowed: Boolean? = null): Int = suspendTransaction(database) {
+        val existing = lockedUser { (Users.id eq id) and active() } ?: return@suspendTransaction 0
+        val rolesChanged = rolesOf(id) != user.roles
+        val emailChanged = user.email != existing[Users.email]
+        if (user.roles.isNotEmpty()) requireLocalPassword(existing)
         val affected = Users.update({ (Users.id eq id) and (Users.markedAsDeleted eq false) }) {
             it[name] = user.name
             it[email] = user.email
-            it[passwordHash] = user.passwordHash
             it[uniqueId] = user.uniqueId
+            if (rolesChanged || emailChanged) it[ssoVersion] = existing[ssoVersion] + 1
+            if (emailChanged || ssoEmailLinkAllowed != null) {
+                it[Users.ssoEmailLinkAllowed] = ssoEmailLinkAllowed ?: false
+            }
             // Deliberately NO language write: the whole-user PUT never flips it (V61) —
             // PUT /users/{id}/language via setLanguage is the only writer after create.
             // Likewise nothing about paid days off (v2.32.0/v3.2.0): the per-user pools live
@@ -193,6 +274,7 @@ class UserService(val database: R2dbcDatabase) {
             it[this.passwordHash] = passwordHash
             // Invalidates outstanding refresh tokens: /refresh rejects iat < passwordChangedAt.
             it[passwordChangedAt] = System.currentTimeMillis()
+            it.update(ssoVersion, ssoVersion + 1L)
         }
     }
 
@@ -214,6 +296,7 @@ class UserService(val database: R2dbcDatabase) {
             Users.update({ (Users.email eq email) and (Users.passwordHash eq expectedHash) and active() }) {
                 it[passwordHash] = newHash
                 it[passwordChangedAt] = System.currentTimeMillis()
+                it.update(ssoVersion, ssoVersion + 1L)
             }
         }
 
@@ -285,6 +368,7 @@ class UserService(val database: R2dbcDatabase) {
                 // too — the person signs in again. The cutoff is the START of the next second,
                 // so a token minted in the deactivation's own second is cut off as well.
                 it[passwordChangedAt] = (System.currentTimeMillis() / 1000 + 1) * 1000
+                it.update(ssoVersion, ssoVersion + 1L)
             }
         }
     }
@@ -295,11 +379,12 @@ class UserService(val database: R2dbcDatabase) {
      * replace, not a transition (no 409, unlike [setDeactivated]'s route).
      */
     suspend fun setDisabledFeatures(id: UInt, features: Set<Feature>): Int = suspendTransaction(database) {
-        val exists = Users.select(Users.id)
-            .where { (Users.id eq id) and active() }
-            .toList()
-            .isNotEmpty()
-        if (!exists) return@suspendTransaction 0
+        val row = lockedUser { (Users.id eq id) and active() } ?: return@suspendTransaction 0
+        val mfaDisabled = Feature.MFA in features
+        if (!mfaDisabled) requireLocalPassword(row)
+        if (mfaDisabled != (Feature.MFA in featuresOf(id))) {
+            Users.update({ Users.id eq id }) { it[ssoVersion] = row[ssoVersion] + 1 }
+        }
         UserDisabledFeatures.deleteWhere { UserDisabledFeatures.userId eq id }
         features.forEach { f ->
             UserDisabledFeatures.insert {
@@ -563,6 +648,10 @@ class UserService(val database: R2dbcDatabase) {
         emailNotificationsEnabled = this[Users.emailNotificationsEnabled],
         uniqueId = this[Users.uniqueId],
         language = this[Users.language],
+        ssoIssuer = this[Users.ssoIssuer],
+        ssoSubject = this[Users.ssoSubject],
+        ssoVersion = this[Users.ssoVersion],
+        ssoEmailLinkAllowed = this[Users.ssoEmailLinkAllowed],
     )
 
     /**

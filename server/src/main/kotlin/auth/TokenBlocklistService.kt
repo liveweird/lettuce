@@ -1,5 +1,8 @@
 package ch.nokillswit.auth
 
+import ch.nokillswit.auth.sso.SsoStore
+import ch.nokillswit.users.Feature
+import ch.nokillswit.users.UserService
 import ch.nokillswit.users.UserService.Users
 import io.ktor.util.AttributeKey
 import kotlinx.coroutines.flow.firstOrNull
@@ -51,5 +54,39 @@ class TokenBlocklistService(val database: R2dbcDatabase) {
                     NotExists(revoked)
             }
             .firstOrNull() != null
+    }
+
+    /**
+     * The SSO-only bearer check: ordinary revocation plus a live server-side SSO family, the
+     * account's current identity/version, and the permanent SSO eligibility policy. One query,
+     * so a role/MFA/deactivation/unlink change takes effect on the next request on every instance.
+     */
+    suspend fun isSsoSessionLive(
+        jti: String,
+        userId: UInt,
+        sessionId: String,
+        ssoVersion: Long,
+        providerHash: String,
+    ): Boolean = suspendTransaction(database) {
+        val revoked = RevokedTokens.select(RevokedTokens.jti).where { RevokedTokens.jti eq jti }
+        val roles = UserService.UserRoles.select(UserService.UserRoles.userId).where {
+            UserService.UserRoles.userId eq userId
+        }
+        val mfaDisabled = UserService.UserDisabledFeatures.select(UserService.UserDisabledFeatures.userId).where {
+            (UserService.UserDisabledFeatures.userId eq userId) and
+                (UserService.UserDisabledFeatures.feature eq Feature.MFA.name)
+        }
+        val session = SsoStore.Sessions.select(SsoStore.Sessions.id).where {
+            (SsoStore.Sessions.id eq sessionId) and (SsoStore.Sessions.userId eq userId) and
+                (SsoStore.Sessions.ssoVersion eq ssoVersion) and
+                (SsoStore.Sessions.providerHash eq providerHash) and
+                (SsoStore.Sessions.expiresAt greater System.currentTimeMillis())
+        }
+        Users.select(Users.id).where {
+            (Users.id eq userId) and (Users.ssoVersion eq ssoVersion) and
+                Users.ssoIssuer.isNotNull() and Users.ssoSubject.isNotNull() and
+                (Users.deactivated eq false) and (Users.markedAsDeleted eq false) and
+                NotExists(revoked) and NotExists(roles) and Exists(mfaDisabled) and Exists(session)
+        }.firstOrNull() != null
     }
 }

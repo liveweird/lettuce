@@ -106,7 +106,7 @@ The following convention docs are imported into this file — treat them exactly
 
 ### Feature deep-dives (on demand — MANDATORY reads)
 
-Each feature's authoritative deep-dive lives in `.claude/docs/features/`. **Before designing, changing, or reviewing anything in a feature — its server package, SPA pages/components, spec paths, or tests — read that feature's doc first.** The summaries below only tell you which doc you need; the docs hold the invariants (status machines, authz nuances, list scopes, events, notifications, SPA structure, test maps). See "Migration catalog" in `.claude/docs/features/migrations.md` for the per-migration V1–V95 history.
+Each feature's authoritative deep-dive lives in `.claude/docs/features/`. **Before designing, changing, or reviewing anything in a feature — its server package, SPA pages/components, spec paths, or tests — read that feature's doc first.** The summaries below only tell you which doc you need; the docs hold the invariants (status machines, authz nuances, list scopes, events, notifications, SPA structure, test maps). See "Migration catalog" in `.claude/docs/features/migrations.md` for the per-migration V1–V97 history.
 
 - **Feedbacks** (`feedbacks/`) → `.claude/docs/features/feedbacks.md` — five-status lifecycle, create invariants, up to four recipients (V72), list views, `feedback_events`.
 - **1:1 meetings** (`oneonones/`) → `.claude/docs/features/one-on-ones.md` — latest-only editing, chronological rule, action-item carry-over chains, event history.
@@ -128,7 +128,7 @@ Each feature's authoritative deep-dive lives in `.claude/docs/features/`. **Befo
 - **Telemetry** (`telemetry/`) → `.claude/docs/features/telemetry.md` — sampler, registry, retention, read API (ADMIN, 30/min), layering.
 - **Per-resource authorization rules** → `.claude/docs/authorization-resources.md` — who may read/write every endpoint; read it before adding or changing any route guard, read preamble or capability flag.
 - **Security details** → `.claude/docs/security-details.md` — login/session flows, rate limits, outbound email/Teams, Swagger gate, integration keys, CORS/CSRF + proxy contract, seeds, encrypted columns, config range checks. Read it before touching `auth/`, `infra/mail/`, `infra/teams/`, `plugins/Http.kt`/`Security.kt`, `infra/db/Bootstrap.kt`, rate limits, or proxy/probe/header policy.
-- **Migration catalog** → `.claude/docs/features/migrations.md` — the per-migration V1–V95 history. Read it before adding a migration or reasoning about schema history.
+- **Migration catalog** → `.claude/docs/features/migrations.md` — the per-migration V1–V97 history. Read it before adding a migration or reasoning about schema history.
 - **Persistence & testing details** → `.claude/docs/persistence-details.md` (the pool's full rationale, the hung-database bounds, the soft-delete/hard-delete table lists, the per-feature consistency enumeration) and `.claude/docs/testing-details.md` (the Schemathesis fuzz recipe).
 - **Audit event catalog** → `.claude/docs/audit-events.md` — every `audit(...)` event emitted today, by area. MANDATORY read before adding, renaming or removing an audit event.
 - **List-endpoint details** → `.claude/docs/list-endpoints-details.md` — the per-endpoint row enrichments (teams/members, users, teams `asOf`, kudos, days-off, activity) and the project-state notes on filters. MANDATORY read before adding or changing a list endpoint's params or row fields.

@@ -20,7 +20,7 @@ import LoadingSpinner from "../components/LoadingSpinner";
 import { matchesField, useForm } from "@mantine/form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../api/http";
-import { getUserId, isAdmin } from "../api/session";
+import { getUserId, hasPassword, isAdmin } from "../api/session";
 import { changeUserPassword, getUser } from "../api/users";
 import { showSuccessToast } from "../utils/toast";
 import DiscardGuard from "../components/DiscardGuard";
@@ -96,6 +96,7 @@ export default function ChangeUserPassword() {
           // For a self-change a 403 means the current password didn't verify.
           forbidden: isSelf ? "users.wrongCurrentPassword" : "users.noPermissionChangePassword",
           notFound: "users.userNoLongerExists",
+          conflict: "users.passwordNotSet",
           failedStatus: "users.changeFailedStatus",
           failed: "users.changeFailedNetwork",
         }),
@@ -142,6 +143,17 @@ export default function ChangeUserPassword() {
               <FormFooter>
                 <Button component={RouterLink} to={returnTo} variant="default">
                   {t("users.backToUsers")}
+                </Button>
+              </FormFooter>
+            </Stack>
+          ) : isSelf && !hasPassword() ? (
+            <Stack>
+              <Alert color="blue" variant="light">
+                {t("users.passwordNotSet")}
+              </Alert>
+              <FormFooter>
+                <Button component={RouterLink} to={returnTo} variant="default">
+                  {t("common.action.cancel")}
                 </Button>
               </FormFooter>
             </Stack>

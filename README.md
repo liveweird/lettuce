@@ -191,6 +191,55 @@ If the server starts successfully, you'll see the following output:
 2024-12-04 14:32:45.682 [main] INFO  Application - Responding at http://0.0.0.0:8080
 ```
 
+## Sign in with Okta
+
+Lettuce supports optional OpenID Connect sign-in. It ships disabled and continues to offer
+password sign-in when enabled.
+
+1. In Okta, create an **OIDC Web Application** integration with the Authorization Code grant,
+   using client secret authentication. Assign the people or groups that should have access.
+2. Register `https://<lettuce-host>/api/v1/login/sso/callback` as a sign-in redirect URI and
+   `https://<lettuce-host>/login` as a sign-out redirect URI. Use the actual public host and
+   the exact URLs you configure below. [Okta setup guide](https://developer.okta.com/docs/guides/sign-into-web-app-redirect/)
+3. Configure the Lettuce server and restart it. Keep the client secret in the deployment's
+   secret store. A request to `GET /api/v1/login/options` returns the configured button label
+   when enabled.
+
+| Environment variable | Value |
+|---|---|
+| `SSO_ENABLED` | `true` to enable OIDC sign-in |
+| `SSO_ISSUER` | The exact issuer reported by Okta discovery, such as `https://<org>.okta.com` or `https://<org>.okta.com/oauth2/default` |
+| `SSO_CLIENT_ID` | Client ID from the OIDC Web Application |
+| `SSO_CLIENT_SECRET` | Client secret from the OIDC Web Application |
+| `SSO_REDIRECT_URI` | Defaults to `MAIL_APP_URL`'s origin plus `/api/v1/login/sso/callback` |
+| `SSO_POST_LOGOUT_REDIRECT_URI` | Defaults to the callback origin plus `/login` |
+| `SSO_ALLOWED_EMAIL_DOMAINS` | Comma-separated domains, for example `example.com`. If empty, rely on your provider's app assignments. |
+| `SSO_LABEL` | Defaults to `Okta` |
+| `SSO_SCOPES` | Defaults to `openid email profile`. Lettuce requires a verified email in the ID token. |
+
+On first sign-in, an approved address can link an eligible existing account to a verified
+matching Okta email. New accounts with no matching address start as regular passwordless
+users. Addresses supplied in admin creation and CSV import are preapproved. For accounts
+that predate this feature or have since changed email, an administrator confirms address
+ownership and selects **Allow single sign-on to link by email** on the user's edit form.
+Changing an email clears approval unless the administrator explicitly approves the new address.
+Subsequent sign-ins use the provider's issuer and subject. Lettuce
+manages roles locally. Deactivated users, users with an additional role (ADMIN or HR), and
+users with Lettuce email MFA enabled are ineligible for SSO. Active ADMIN, HR, and
+MFA-enabled users use the password flow.
+An administrator sets a local password before giving a passwordless account an additional
+role or enabling email MFA.
+
+An administrator can open a user profile and unlink its SSO identity. This ends its SSO
+sessions, and a later eligible sign-in can link it again by verified email. To revoke access at
+the identity provider, remove the user's app assignment and deactivate their Lettuce account
+if immediate local revocation is needed. When the provider advertises a sign-out endpoint,
+signing out of an SSO session also redirects to the provider.
+
+On Kubernetes, put the `SSO_CLIENT_SECRET` key in `lettuce-secrets` and the other settings in
+`lettuce-config`. See the [operator notes](.claude/skills/run-stack/SKILL.md#okta-single-sign-on)
+for verification and rollback.
+
 ## Integration API (read-only, for other apps)
 
 Other systems can read lettuce data — users with career history, teams with

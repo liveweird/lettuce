@@ -88,6 +88,11 @@ export async function deleteUser(id: number): Promise<void> {
   await voidRequest(`/api/v1/users/${id}`, { method: "DELETE" });
 }
 
+/** Detach another user's SSO identity (ADMIN-only). */
+export async function unlinkUserSso(id: number): Promise<void> {
+  await voidRequest(`/api/v1/users/${id}/sso`, { method: "DELETE" });
+}
+
 // Reversible account disable — the goalTransition shape (POST action endpoints, ADMIN-only).
 async function userAccountTransition(id: number, action: "deactivate" | "activate"): Promise<void> {
   await voidRequest(`/api/v1/users/${id}/${action}`, { method: "POST" });

@@ -96,6 +96,7 @@ const PulseCycles = lazyPage(() => import("./pages/PulseCycles"));
 const PublicHolidays = lazyPage(() => import("./pages/PublicHolidays"));
 const DaysOffPoolTypes = lazyPage(() => import("./pages/DaysOffPoolTypes"));
 const Login = lazyPage(() => import("./pages/Login"));
+const SsoCallback = lazyPage(() => import("./pages/SsoCallback"));
 const ResetPassword = lazyPage(() => import("./pages/ResetPassword"));
 const CreateUser = lazyPage(() => import("./pages/CreateUser"));
 const ImportUsers = lazyPage(() => import("./pages/ImportUsers"));
@@ -200,9 +201,9 @@ function Shell() {
 
   async function handleLogout() {
     flagSignedOut();
-    const revoke = logout();
-    navigate("/login", { replace: true });
-    await revoke;
+    const endSessionUrl = await logout();
+    if (endSessionUrl !== null) window.location.assign(endSessionUrl);
+    else navigate("/login", { replace: true });
   }
 
   // While any alerts are visible, the banner strip occupies a permanent row above the header;
@@ -344,6 +345,7 @@ export const appRoutes = createRoutesFromElements(
             </RedirectIfAuthed>
           }
         />
+        <Route path="/login/sso" element={<SsoCallback />} />
         <Route
           path="/reset-password"
           element={

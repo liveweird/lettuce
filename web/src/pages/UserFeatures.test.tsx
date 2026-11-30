@@ -40,6 +40,7 @@ const EXISTING_USER = {
   email: "alice@example.com",
   roles: [] as string[],
   disabledFeatures: ["GOALS", "DAYS_OFF"] as string[],
+  hasPassword: true,
 };
 
 describe("UserFeatures page", () => {
@@ -132,6 +133,16 @@ describe("UserFeatures page", () => {
       await screen.findByText("You don't have permission to change this user's features."),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("probe")).toBeNull();
+  });
+
+  test("does not enable MFA for a passwordless account", async () => {
+    mockApi({ user: { ...EXISTING_USER, hasPassword: false } });
+    const user = userEvent.setup();
+    renderUserFeatures(7);
+
+    await user.click(await screen.findByRole("button", { name: /^save$/i }));
+    expect(await screen.findByText(/set a password.*before.*email sign-in codes/i)).toBeInTheDocument();
+    expect(mockFetch.mock.calls.some(([, init]) => (init as RequestInit)?.method === "PUT")).toBe(false);
   });
 
   test("a 404 user shows the not-found state", async () => {

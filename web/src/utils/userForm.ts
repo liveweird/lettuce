@@ -25,6 +25,8 @@ export type UserFormValues = {
   // The user's language (v2.21.0) — drives their UI at sign-in and every email sent to
   // them. On edit it rides the dedicated PUT /users/{id}/language, never the whole-user PUT.
   language: SupportedLanguage;
+  // The exact email an administrator has approved for SSO matching on this edit.
+  ssoApprovedEmail?: string | null;
   // No career fields (v2.15.0): career history lives on /users/:id/career, managed by the
   // person's management chain, not by admins.
 };

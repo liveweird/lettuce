@@ -62,7 +62,7 @@ val OPT_IN_FEATURES: Set<Feature> = setOf(Feature.MFA, Feature.TEAMS_NOTIFICATIO
 data class User(
     val name: String,
     val email: String,
-    val passwordHash: String,
+    val passwordHash: String?,
     val roles: Set<UserRole> = emptySet(),
     // Per-user feature flags (V46) — the DISABLED set, empty = full access. Rides the domain
     // object like roles so /login and /refresh mint the claim from the same read. Never
@@ -98,7 +98,14 @@ data class User(
     // client-settable via PUT — set at create, then flipped only by
     // PUT /users/{id}/language (target user or ADMIN).
     val language: String = "en",
+    val ssoIssuer: String? = null,
+    val ssoSubject: String? = null,
+    val ssoVersion: Long = 0,
+    val ssoEmailLinkAllowed: Boolean = false,
 )
+
+internal val User.ssoAllowed: Boolean
+    get() = !deactivated && roles.isEmpty() && Feature.MFA in disabledFeatures
 
 /** A bare (id, name) user reference — the share-candidates direct-manager edge (v4.10.0). */
 @Serializable
@@ -164,6 +171,7 @@ data class UserUpdateRequest(
     // inexpressible. A clash with an active user is 409. (The career refs left this request
     // in v2.15.0, the paid days-off allowance in v2.32.0 — PUT /days-off/allowance owns it.)
     val uniqueId: String? = null,
+    val ssoEmailLinkAllowed: Boolean? = null,
 )
 
 /** Body of PUT /users/{id}/features — a wholesale replace of the user's disabled set. */
@@ -281,6 +289,15 @@ data class UserResponse(
     // as when genuinely unset. Read-only; never accepted on create/update. Deliberately NOT on
     // GET /api/v1/users (list scope) — only the single-user GET and /teams/members carry it.
     val lastLoginAt: Long?,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val sso: Boolean? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val hasPassword: Boolean? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val ssoEmailLinkAllowed: Boolean? = null,
 )
 
 typealias UserPageResponse = PageResponse<UserResponse>
@@ -290,7 +307,13 @@ typealias UserPageResponse = PageResponse<UserResponse>
  * `null` when the caller may not see it or when it is genuinely unset; the caller resolves
  * both before calling (see `GET /users/{id}` in `users/UserRoutes.kt`).
  */
-fun User.toResponse(id: UInt, profile: CareerProfile?, lastLoginAt: Long? = null) = UserResponse(
+fun User.toResponse(
+    id: UInt,
+    profile: CareerProfile?,
+    lastLoginAt: Long? = null,
+    showSignInMethods: Boolean = false,
+    showSsoApproval: Boolean = false,
+) = UserResponse(
     id,
     name,
     email,
@@ -304,4 +327,7 @@ fun User.toResponse(id: UInt, profile: CareerProfile?, lastLoginAt: Long? = null
     uniqueId = uniqueId,
     language = language,
     lastLoginAt = lastLoginAt,
+    sso = (ssoIssuer != null).takeIf { showSignInMethods && (ssoIssuer != null || passwordHash == null) },
+    hasPassword = (passwordHash != null).takeIf { showSignInMethods && (ssoIssuer != null || passwordHash == null) },
+    ssoEmailLinkAllowed = ssoEmailLinkAllowed.takeIf { showSsoApproval },
 )

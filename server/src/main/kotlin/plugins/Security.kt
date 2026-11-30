@@ -2,6 +2,9 @@ package ch.nokillswit.plugins
 
 import ch.nokillswit.auth.TOKEN_TYPE_ACCESS
 import ch.nokillswit.auth.TokenBlocklistServiceKey
+import ch.nokillswit.auth.SsoSessionClaims
+import ch.nokillswit.auth.sso.SsoRuntimeKey
+import ch.nokillswit.auth.ssoSessionClaims
 import ch.nokillswit.infra.catchingFailures
 import ch.nokillswit.infra.config.MAX_DURATION_SECONDS
 import ch.nokillswit.infra.config.requireConfigLong
@@ -101,12 +104,24 @@ fun Application.configureSecurity() {
                 val userId = credential.payload.getClaim("userId").asLong()
                     ?.takeIf { it in 0..UInt.MAX_VALUE.toLong() }?.toUInt()
                     ?: return@validate null
+                val ssoClaims = credential.payload.ssoSessionClaims()
+                if (ssoClaims == SsoSessionClaims.Malformed) return@validate null
                 // ONE lookup: the jti is not revoked AND the account is still active — neither
                 // deactivated nor soft-deleted — so deactivation ends a live session on its next
                 // request rather than at the access token's expiry. A cancelled call (client
                 // gone) mid-lookup unwinds — catchingFailures never swallows cancellation.
                 val live = catchingFailures({
-                    application.attributes[TokenBlocklistServiceKey].isSessionLive(jti, userId)
+                    val blocklist = application.attributes[TokenBlocklistServiceKey]
+                    when (ssoClaims) {
+                        SsoSessionClaims.Absent -> blocklist.isSessionLive(jti, userId)
+                        SsoSessionClaims.Malformed -> false
+                        is SsoSessionClaims.Valid -> {
+                            val runtime = application.attributes.getOrNull(SsoRuntimeKey)
+                            runtime != null && blocklist.isSsoSessionLive(
+                                jti, userId, ssoClaims.sessionId, ssoClaims.version, runtime.providerHash,
+                            )
+                        }
+                    }
                 }) { cause ->
                     // The lookup itself failed (database unreachable, pool acquire timeout) —
                     // that is an outage, not an invalid token. Ktor's JWT provider turns ANY

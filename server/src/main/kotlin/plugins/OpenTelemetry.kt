@@ -1,9 +1,11 @@
 package ch.nokillswit.plugins
 
 import ch.nokillswit.DEFAULT_TRACES_EXPORTER
+import ch.nokillswit.auth.sso.SSO_CALLBACK_PATH
 import ch.nokillswit.getOpenTelemetry
 import io.ktor.http.*
 import io.ktor.server.application.*
+import io.ktor.server.request.path
 import io.ktor.util.AttributeKey
 import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.instrumentation.ktor.v3_0.KtorServerTelemetry
@@ -47,7 +49,19 @@ fun Application.configureOpenTelemetry() {
             }
             onEnd {
                 attributes.put("end-time", System.currentTimeMillis())
+                // Overwrite the HTTP extractor's start attribute before the span is exported.
+                // The authorization code and state arrive in the OIDC callback query.
+                val path = request.path()
+                if (path == SSO_CALLBACK_PATH || normalizedCallback(path)) {
+                    attributes.put("url.query", "[redacted]")
+                }
             }
         }
     }
+}
+
+private fun normalizedCallback(path: String): Boolean {
+    if ('%' !in path && "//" !in path && !path.endsWith('/')) return false
+    val normalized = path.split('/').filter(String::isNotEmpty).joinToString("/", prefix = "/")
+    return runCatching { normalized.decodeURLPart() }.getOrNull() == SSO_CALLBACK_PATH
 }

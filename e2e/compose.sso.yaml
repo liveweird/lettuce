@@ -1,0 +1,68 @@
+# Opt-in SSO browser-test overlay. This is only for a disposable development stack; the value
+# below is deliberately shared with the test IdP and is not a deployable credential.
+#
+# Invoke from the repository root (Compose 2.24.4+; `!override` replaces inherited port lists):
+#   docker compose -p lettuce-sso -f docker-compose.yaml -f e2e/compose.sso.yaml up -d --build
+#
+# The browser reaches /authorize on the published localhost port, while Lettuce reaches discovery,
+# /token and /jwks over the Compose network. The issuer must therefore use the in-network origin;
+# discovery advertises the separate public authorization/logout origin.
+services:
+  # The base file uses fixed container names and default-demo host ports. Override every one so
+  # this project can run beside that demo; !override is essential because ordinary Compose port
+  # merging would append these bindings to the inherited ones.
+  postgres:
+    container_name: lettuce-sso-postgres
+    ports: !override
+      - "127.0.0.1:${SSO_E2E_POSTGRES_PORT:-15432}:5432"
+
+  mailpit:
+    container_name: lettuce-sso-mailpit
+    ports: !override
+      - "127.0.0.1:${SSO_E2E_MAILPIT_PORT:-18025}:8025"
+
+  teams-stub:
+    container_name: lettuce-sso-teams-stub
+    ports: !override
+      - "127.0.0.1:${SSO_E2E_TEAMS_STUB_PORT:-18089}:8080"
+
+  stub-idp:
+    container_name: lettuce-sso-stub-idp
+    image: node:26-alpine@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797
+    command: ["node", "/stub/server.mjs"]
+    restart: unless-stopped
+    volumes:
+      - ./e2e/stub-idp:/stub:ro
+    environment:
+      # Fixed container port and issuer: Lettuce calls this origin over the project network.
+      # Only the published browser-facing port is configurable.
+      STUB_IDP_PORT: "18090"
+      STUB_IDP_ISSUER: "http://stub-idp:18090"
+      STUB_IDP_PUBLIC_URL: "http://localhost:${SSO_E2E_STUB_PORT:-18090}"
+      STUB_IDP_CLIENT_ID: lettuce-e2e
+      STUB_IDP_CLIENT_SECRET: e2e-only-not-a-secret
+      STUB_IDP_POST_LOGOUT_REDIRECT_URIS: "http://localhost:${SSO_E2E_APP_PORT:-18081}/login"
+    ports: !override
+      - "127.0.0.1:${SSO_E2E_STUB_PORT:-18090}:18090"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:$${STUB_IDP_PORT}/healthz > /dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    container_name: lettuce-sso-app
+    depends_on:
+      stub-idp:
+        condition: service_healthy
+    environment:
+      SSO_ENABLED: "true"
+      SSO_LABEL: Okta
+      SSO_ISSUER: "http://stub-idp:18090"
+      SSO_CLIENT_ID: lettuce-e2e
+      SSO_CLIENT_SECRET: e2e-only-not-a-secret
+      SSO_REDIRECT_URI: "http://localhost:${SSO_E2E_APP_PORT:-18081}/api/v1/login/sso/callback"
+      SSO_POST_LOGOUT_REDIRECT_URI: "http://localhost:${SSO_E2E_APP_PORT:-18081}/login"
+      MAIL_APP_URL: "http://localhost:${SSO_E2E_APP_PORT:-18081}"
+    ports: !override
+      - "127.0.0.1:${SSO_E2E_APP_PORT:-18081}:8080"

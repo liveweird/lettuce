@@ -1,5 +1,10 @@
 package ch.nokillswit.plugins
 
+import ch.nokillswit.auth.sso.SSO_CALLBACK_PATH
+import ch.nokillswit.auth.sso.SSO_ERROR_FAILED
+import ch.nokillswit.auth.sso.ssoErrorLocation
+import io.ktor.server.response.respondRedirect
+
 import ch.nokillswit.audit.audit
 import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.authz.ForbiddenException
@@ -189,7 +194,7 @@ private suspend fun ApplicationCall.respondDbFailure(cause: Throwable) = when {
 /** The catch-all's 500: logged with the cause, answered with the fixed problem body. Module-visible
  *  because the JWT challenge in plugins/Security.kt reuses it for a failed blocklist lookup. */
 internal suspend fun ApplicationCall.respondInternalError(cause: Throwable) {
-    application.log.error("Unhandled exception while processing ${request.local.method.value} ${request.local.uri}", cause)
+    application.log.error("Unhandled exception while processing ${request.local.method.value} ${request.path()}", cause)
     respondProblem(HttpStatusCode.InternalServerError, "An unexpected error occurred")
 }
 
@@ -248,7 +253,7 @@ private fun ApplicationCall.logClientDisconnect(cause: Throwable) {
         "Client disconnected mid-response ({}): {} {}",
         cause.message,
         request.local.method.value,
-        request.local.uri,
+        request.path(),
     )
 }
 
@@ -260,6 +265,10 @@ fun Application.configureErrorHandling() {
         // go through TooManyRequestsException below (handled calls are marked and skipped),
         // never a direct respondProblem, or their specific detail would be replaced.
         status(HttpStatusCode.TooManyRequests) { call, status ->
+            if (call.request.path() == SSO_CALLBACK_PATH) {
+                call.respondRedirect(ssoErrorLocation(SSO_ERROR_FAILED))
+                return@status
+            }
             call.respondProblem(status, "Rate limit exceeded — retry later")
         }
         // Routing's wrong-method-on-an-existing-path rejection is a bodiless 405; give it the
@@ -302,7 +311,7 @@ fun Application.configureErrorHandling() {
             audit(
                 "authz.denied",
                 "method" to call.request.local.method.value,
-                "path" to call.request.local.uri,
+                "path" to call.request.path(),
                 "userId" to call.principal<JWTPrincipal>()?.payload?.getClaim("userId")?.asLong(),
                 "detail" to cause.message,
             )
