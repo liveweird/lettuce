@@ -1,5 +1,5 @@
 {
-  "status": "candidate",
+  "status": "accepted",
   "stage": 2,
   "applicationVersion": "4.22.1 (displayed version pinned to 0.0.0)",
   "sourceRevision": "8e1f285fd948e2b6bfe226f3f50acecc1e3105e4",
@@ -18,49 +18,49 @@
       "width": 1280,
       "height": 1000,
       "sha256": "a6485c94a1001cc10229ebff595bd205705fe1fa5a0eec81f96f02563f291e83",
-      "status": "candidate"
+      "status": "accepted"
     },
     {
       "file": "candidates/forms.spec.ts/feedback-draft-edit-multi-recipient-en-light-1440.png",
       "width": 1440,
       "height": 1000,
       "sha256": "1c35ceeeb19cafec834aad90ffe99a365c173c3fe1dda77b742c7a62f8c123f9",
-      "status": "candidate"
+      "status": "accepted"
     },
     {
       "file": "candidates/forms.spec.ts/feedback-sent-detail-provider-en-light-1280.png",
       "width": 1280,
       "height": 1000,
       "sha256": "0d5bb29ea08d5aae9a5f09d96b84e57bd289d72c49533c2b5a94a9884dc5b048",
-      "status": "candidate"
+      "status": "accepted"
     },
     {
       "file": "candidates/forms.spec.ts/team-create-invalid-empty-admin-en-light-1280.png",
       "width": 1280,
       "height": 1000,
       "sha256": "e53b0e7bedd5391150286132f6f54d4898b88acc4f49d970c703acbd86b5eda4",
-      "status": "candidate"
+      "status": "accepted"
     },
     {
       "file": "candidates/forms.spec.ts/team-detail-member-roster-en-light-1280.png",
       "width": 1280,
       "height": 1000,
       "sha256": "2a9ba968877f8a85fe270b8655353d942f9e307bf4eb1f573a5ea91d456a36a7",
-      "status": "candidate"
+      "status": "accepted"
     },
     {
       "file": "candidates/forms.spec.ts/user-detail-subordinate-person-card-en-light-1440.png",
       "width": 1440,
       "height": 1000,
       "sha256": "80c98020c726bfbf764d19152ee927f2f334228e72cfe41ed150e11caf88269c",
-      "status": "candidate"
+      "status": "accepted"
     },
     {
       "file": "candidates/lists.spec.ts/dictionary-career-paths-admin-en-light-1280.png",
       "width": 1280,
       "height": 1000,
       "sha256": "44a701146f5764bbf74d821fd4a8708e8d90fc9cc459d36d833a282141fe8362",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/lists.spec.ts/dictionary-career-paths-admin-en-light-1280.png"
     },
     {
@@ -68,7 +68,7 @@
       "width": 1440,
       "height": 1000,
       "sha256": "7e84439cd1cae6bca8c9ef3d42a5dbeec2ff65c7bbc7eab1a447d22eba96dea1",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/lists.spec.ts/dictionary-career-paths-admin-en-light-1440.png"
     },
     {
@@ -76,7 +76,7 @@
       "width": 1280,
       "height": 1000,
       "sha256": "738f82653c072ed35477b0a28577da665aa43879755ec1471165c0d8c55704e0",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/lists.spec.ts/dictionary-career-paths-member-en-dark-1280.png"
     },
     {
@@ -84,7 +84,7 @@
       "width": 1280,
       "height": 1000,
       "sha256": "b92bd35cdcba8bb3fd3c24cb7c80892563a4910c30b5de4a05a607fcd22665a6",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/lists.spec.ts/dictionary-career-paths-member-en-light-1280.png"
     },
     {
@@ -92,7 +92,7 @@
       "width": 1280,
       "height": 1000,
       "sha256": "f97bde9261c173939b93540fb0f3ed1b0b69c1a7920a10628e95e709517fbfa1",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/lists.spec.ts/dictionary-career-specializations-member-en-light-1280.png"
     },
     {
@@ -100,7 +100,7 @@
       "width": 1280,
       "height": 1000,
       "sha256": "d9ef899cf9160a40c3e71ac7a3184bff62d21eee71c5c4afff617ba1f815479c",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/lists.spec.ts/dictionary-pulse-rotating-questions-member-en-light-1280.png"
     },
     {
@@ -108,7 +108,7 @@
       "width": 1280,
       "height": 1000,
       "sha256": "105b6ab18a145f876f12ae7c46ad1f3b3a3f9a3700e8d01b92adb244a3235354",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/lists.spec.ts/dictionary-seniority-levels-member-en-light-1280.png"
     },
     {
@@ -116,7 +116,7 @@
       "width": 1280,
       "height": 1000,
       "sha256": "00daaf44e3677249767b60a466ff028676cd62ee3d56e9b5be42720a978c5979",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/lists.spec.ts/feedback-provided-en-light-1280.png"
     },
     {
@@ -124,7 +124,7 @@
       "width": 1440,
       "height": 1000,
       "sha256": "5260780654d6f58a3414c3e3784cc4de12c31b9919405286b07f36bb34297342",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/lists.spec.ts/feedback-provided-en-light-1440.png"
     },
     {
@@ -132,7 +132,7 @@
       "width": 1280,
       "height": 1000,
       "sha256": "b32c4ef75ebf2375d56169cd75c8474be8fdaa1b02828cfbb4817ac079a40efc",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/lists.spec.ts/feedback-provided-pl-light-1280.png"
     },
     {
@@ -140,7 +140,7 @@
       "width": 1280,
       "height": 1000,
       "sha256": "fbb4e905722ba637f4ce2f1282d17b9c0900d5db783489117905cf537d98f89c",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/lists.spec.ts/feedback-received-en-light-1280.png"
     },
     {
@@ -148,7 +148,7 @@
       "width": 1440,
       "height": 1000,
       "sha256": "8b1252dbc9d8009c07ef1298974e72b915aea64e8c87608cb190627d3faea27d",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/lists.spec.ts/feedback-received-en-light-1440.png"
     },
     {
@@ -156,7 +156,7 @@
       "width": 1280,
       "height": 1338,
       "sha256": "b230015ee17b04e056f64de445e5eff742c631ac06226b2faef496762d905208",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/people.spec.ts/dashboard-manager-en-light-1280.png"
     },
     {
@@ -164,7 +164,7 @@
       "width": 1440,
       "height": 1000,
       "sha256": "2cd15f3dcece344c35b9e70651727dea99eee18b239c71f05f56c438f58e773a",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/people.spec.ts/dashboard-member-en-light-1440.png"
     },
     {
@@ -172,7 +172,7 @@
       "width": 1440,
       "height": 1000,
       "sha256": "aa7473579d261800584516e6565f60fc68517c3841059ef0be5430deddabac98",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/people.spec.ts/teams-admin-en-light-1440.png"
     },
     {
@@ -180,7 +180,7 @@
       "width": 1280,
       "height": 1000,
       "sha256": "1449d3152688986565d5de19e7dc8bd5d3d01ab11fe648c188b344a411f712be",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/people.spec.ts/teams-member-en-light-1280.png"
     },
     {
@@ -188,7 +188,7 @@
       "width": 1440,
       "height": 1000,
       "sha256": "d15b82ce0607a1a648e4fa28b6d902941d2625143d96e84cac923d3d282d40e9",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/people.spec.ts/users-admin-en-light-1440.png"
     },
     {
@@ -196,8 +196,14 @@
       "width": 1280,
       "height": 1000,
       "sha256": "4693b0cd444d7462549df23992d63c47f778fd0afc7b9f4b26a1c38b991c62e6",
-      "status": "candidate",
+      "status": "accepted",
       "previous": "snapshots/people.spec.ts/users-member-en-light-1280.png"
     }
-  ]
+  ],
+  "approval": {
+    "date": "2026-11-30",
+    "reference": "Repository owner approved the 24 screenshot candidates for the UI refresh in Codex: \"OK, I approve.\"",
+    "reviewedArtifactsCommit": "c27afe961d7fed657c76fc44129c3c15b0538761",
+    "scope": "All 24 desktop images for the navigation, shared page headers, dashboard summary and Feedback list refresh."
+  }
 }

@@ -35,6 +35,11 @@ to the new baselines"). The whole-head lettuce mark replaced the single leaf in 
 Pixel comparison confined all differences to the logo, and both candidate comparisons passed
 all 21 tests. The promoted PNGs match candidate commit `8c32ca90` byte for byte.
 
+On 2026-11-30 the owner approved all 24 screenshots for the UI refresh ("OK, I approve.").
+The changes cover the narrower sidebar, responsive page titles, Dashboard summary and tabs,
+and Feedback column layout. The promoted PNGs match candidate commit `c27afe96` byte for byte.
+Both repeat comparisons passed all 21 desktop visual tests and four additional browser checks.
+
 Open the [review gallery](review.html) and [validation/approval record](expansion-review.md).
 The current gallery shows the 24 approved baselines. The historical v4.15.2 review is
 preserved at [review-history/v4.15.2/review.html](review-history/v4.15.2/review.html), with its
