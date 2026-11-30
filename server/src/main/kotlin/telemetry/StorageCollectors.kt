@@ -11,7 +11,7 @@ internal val STORAGE_GROUPS: Map<String, List<String>> = linkedMapOf(
     "people" to listOf(
         "users", "user_roles", "user_disabled_features", "user_notification_preferences", "user_teams_identities",
         "user_career_positions", "career_position_events", "account_events", "revoked_tokens", "login_lockouts",
-        "password_reset_requests", "mfa_challenges", "integration_clients",
+        "password_reset_requests", "mfa_challenges", "sso_seen_states", "sso_handoffs", "sso_sessions", "integration_clients",
     ),
     "teams" to listOf("teams", "team_memberships", "team_manager_periods", "team_structure_events"),
     "feedback" to listOf("feedbacks", "feedback_subjects", "feedback_events", "impact_log_entries", "impact_log_events"),
