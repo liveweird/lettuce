@@ -1,0 +1,20 @@
+/* Feedback has two kinds of high-information columns: people and the content preview. The
+   shared list table deliberately uses fixed layout, so declare the intended proportions here
+   instead of letting low-information status and action columns receive an equal share. */
+.table[data-person-columns="1"] .requesterColumn { width: 15%; }
+.table[data-person-columns="1"] .personColumn { width: 18%; }
+.table[data-person-columns="1"] .previewColumn { width: 28%; }
+
+.table[data-person-columns="2"] .requesterColumn { width: 13%; }
+.table[data-person-columns="2"] .personColumn { width: 14%; }
+.table[data-person-columns="2"] .previewColumn { width: 20%; }
+
+.visibilityColumn { width: 11%; }
+.statusColumn { width: 11%; }
+.modifiedColumn { width: 11%; }
+.actionsColumn { width: 6%; }
+
+.visibilityIcon {
+  flex: 0 0 auto;
+  color: var(--mantine-color-dimmed);
+}

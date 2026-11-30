@@ -2,13 +2,21 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-weight: 600;
+  font: inherit;
   min-width: 0;
   max-width: 100%;
   white-space: normal;
   /* Mantine's UnstyledButton sets `text-align: start`; `left` is equivalent in this LTR-only
      app. Same specificity as Mantine's class, so the module's later import order decides. */
   text-align: left;
+}
+
+.button[data-active-sort] {
+  color: light-dark(var(--mantine-color-lettuce-9), var(--mantine-color-lettuce-2));
+}
+
+.button > svg {
+  flex: none;
 }
 
 /* Vertical orientation for numeric matrix columns (e.g. the five rating columns on the

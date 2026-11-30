@@ -99,3 +99,14 @@ set is commit `8c32ca90`, captured from artwork revision `bfdad2e0`. Every chang
 inside the sidebar logo, including the darker tile in dark mode. The canonical capture and
 both unchanged candidate comparisons passed all 21 tests. The promoted PNGs match the candidate
 hashes in the [baseline manifest](baseline-manifest.json).
+
+## UI refresh approval (2026-11-30)
+
+The owner replied **“OK, I approve.”** after reviewing the updated Dashboard and Feedback
+previews and the 24 screenshot candidates. Candidate commit `c27afe96` was captured from UI
+revision `8e1f285f`. The approved changes cover the app navigation, shared page headings and
+list controls, Dashboard summary and relationship tabs, and Feedback table columns and icons.
+Two unchanged canonical comparisons passed all 21 desktop visual tests. Four additional
+browser checks covered the manager dashboard at laptop and phone widths, Polish feedback on a
+phone, dark-mode feedback, and the desktop-to-stacked table threshold. The promoted PNGs match
+the reviewed candidates byte for byte. [Baseline hashes](baseline-manifest.json)

@@ -67,8 +67,24 @@ describe("DashboardHero", () => {
 
     const requestsTile = screen.getByText("Feedback requests for you").closest("a");
     expect(requestsTile).toHaveAttribute("href", "/feedback?tab=provided");
+    expect(requestsTile).toHaveAttribute("data-actionable", "true");
     const reviewsTile = screen.getByText("Reviews · current period").closest("a");
     expect(reviewsTile).toHaveAttribute("href", "/performance?tab=managed");
+  });
+
+  test("an open survey receives actionable emphasis while zero requests do not", async () => {
+    setupMocks({
+      ...MANAGER_SUMMARY,
+      pendingFeedbackRequests: 0,
+      pulseOpenCloseDate: "2026-10-15",
+      pulseSubmitted: false,
+    });
+    renderHero();
+
+    const requestsTile = (await screen.findByText("Feedback requests for you")).closest("a");
+    const surveyTile = screen.getByText("Pulse survey open until").closest("a");
+    expect(requestsTile).not.toHaveAttribute("data-actionable");
+    expect(surveyTile).toHaveAttribute("data-actionable", "true");
   });
 
   test("a non-manager sees only the three universal tiles", async () => {

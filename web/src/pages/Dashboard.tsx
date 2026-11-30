@@ -1,7 +1,9 @@
-import { Stack, Tabs, Title } from "@mantine/core";
+import { Stack, Tabs } from "@mantine/core";
+import { IconUserDown, IconUserStar, IconUsers, IconUsersGroup } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useSearchParams } from "react-router-dom";
 import DashboardHero from "../components/DashboardHero";
+import PageHeader from "../components/PageHeader";
 import { isOneOf, useStoredState } from "../hooks/useStoredState";
 import ManagersTable from "./ManagersTable";
 import MyTeamsTable from "./MyTeamsTable";
@@ -38,20 +40,32 @@ export default function Dashboard() {
 
   return (
     <Stack gap="md">
-      <Title order={1} size="h2">{t("dashboard.title")}</Title>
+      <PageHeader title={t("dashboard.title")} />
       <DashboardHero />
       <Tabs value={activeTab} onChange={selectTab} keepMounted={false}>
         <Tabs.List>
-          <Tabs.Tab value="managers" data-tour="dashboard-managers">
+          <Tabs.Tab
+            value="managers"
+            data-tour="dashboard-managers"
+            leftSection={<IconUserStar size={16} aria-hidden="true" />}
+          >
             {t("dashboard.tabs.managers")}
           </Tabs.Tab>
-          <Tabs.Tab value="peers">
+          <Tabs.Tab value="peers" leftSection={<IconUsers size={16} aria-hidden="true" />}>
             {t("dashboard.tabs.peers")}
           </Tabs.Tab>
-          <Tabs.Tab value="subordinates" data-tour="dashboard-subordinates">
+          <Tabs.Tab
+            value="subordinates"
+            data-tour="dashboard-subordinates"
+            leftSection={<IconUserDown size={16} aria-hidden="true" />}
+          >
             {t("dashboard.tabs.subordinates")}
           </Tabs.Tab>
-          <Tabs.Tab value="myTeams" data-tour="dashboard-myTeams">
+          <Tabs.Tab
+            value="myTeams"
+            data-tour="dashboard-myTeams"
+            leftSection={<IconUsersGroup size={16} aria-hidden="true" />}
+          >
             {t("dashboard.tabs.myTeams")}
           </Tabs.Tab>
         </Tabs.List>

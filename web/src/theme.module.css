@@ -50,15 +50,13 @@
 .tableHead th {
   font-size: var(--mantine-font-size-xs);
   font-weight: 600;
-  letter-spacing: 0.02em;
   color: var(--mantine-color-dimmed);
   white-space: nowrap;
   padding-block: 8px;
   border-bottom: 1px solid var(--lettuce-border-strong);
 }
 
-/* The shell: white (dark: dark-7) header + navbar surfaces over a faintly tinted main canvas,
-   separated by hairlines — surfaces (Papers, tables) lift off the canvas instead of blending. */
+/* The header and canvas stay neutral while the navigation uses a quiet sage surface. */
 .appMain {
   background-color: var(--lettuce-canvas);
 }
@@ -69,8 +67,15 @@
 }
 
 .appNavbar {
-  background-color: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
-  border-right: 1px solid var(--mantine-color-default-border);
+  background-color: light-dark(var(--mantine-color-sage-0), var(--mantine-color-dark-7));
+  border-inline-end: 1px solid var(--mantine-color-default-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appMain,
+  .appNavbar {
+    transition-duration: 0s;
+  }
 }
 
 /* Navbar items: compact, rounded, with a confident active state (the active fill is Mantine's
@@ -85,6 +90,34 @@
 
 .navLink[data-active] {
   font-weight: 600;
+}
+
+.appNavbar .navLink {
+  position: relative;
+  color: var(--mantine-color-dimmed);
+}
+
+@media (hover: hover) {
+  .appNavbar .navLink:hover {
+    background-color: light-dark(var(--mantine-color-sage-1), var(--mantine-color-dark-6));
+    color: var(--mantine-color-text);
+  }
+}
+
+.appNavbar .navLink[data-active] {
+  background-color: light-dark(var(--mantine-color-sage-1), var(--mantine-color-dark-6));
+  color: light-dark(var(--mantine-color-lettuce-9), var(--mantine-color-lettuce-2));
+}
+
+.appNavbar .navLink[data-active]::before {
+  content: "";
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-start: 0;
+  inline-size: 3px;
+  border-radius: 0 3px 3px 0;
+  background-color: currentColor;
+  pointer-events: none;
 }
 
 /* Sentence-case pills: Mantine's default uppercase + 700 weight reads as shouting in a dense

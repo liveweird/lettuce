@@ -25,18 +25,18 @@ export type PageHeaderProps = {
  * description. Pages title themselves with `order={1}` (v4.21.0 — one h1 per page, styled with
  * `size="h2"`; tests pin the level) and the
  * primary action always lives here, never below the list. Rendered as `<header>` inside
- * `<main>`, so it is not a landmark (the app header keeps the `banner` role).
+ * `<main>` with a presentational wrapper so the app header is the only banner landmark.
  */
 export default function PageHeader({ title, tourId, description, back, badge, actions, sticky = false, mb }: PageHeaderProps) {
   return (
-    <Box component="header" className={sticky ? `${classes.root} ${classes.sticky}` : classes.root} mb={mb}>
+    <Box component="header" role="presentation" className={sticky ? `${classes.root} ${classes.sticky}` : classes.root} mb={mb}>
       <Stack gap={4}>
         {back && (
-          <Anchor component={RouterLink} to={back.to} size="sm">
+          <Anchor component={RouterLink} to={back.to} size="sm" className={classes.back}>
             {back.label}
           </Anchor>
         )}
-        <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
+        <Group justify="space-between" align="center" wrap="wrap" gap="sm">
           <Group gap="sm" align="center" wrap="wrap" style={{ minWidth: 0, maxWidth: "100%" }}>
             <Title order={1} size="h2" data-tour={tourId} className={classes.title}>
               {title}
@@ -50,7 +50,7 @@ export default function PageHeader({ title, tourId, description, back, badge, ac
           )}
         </Group>
         {description && (
-          <Text size="sm" c="dimmed" maw={720} style={{ overflowWrap: "break-word" }}>
+          <Text size="sm" c="dimmed" className={classes.description}>
             {description}
           </Text>
         )}

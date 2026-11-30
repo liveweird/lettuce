@@ -104,6 +104,8 @@ describe("FeedbackTable (received view)", () => {
     expect(screen.getByText("Alice Provider")).toBeInTheDocument();
     expect(screen.getByText("Public")).toBeInTheDocument();
     expect(screen.getByText("Sent")).toBeInTheDocument();
+    expect(screen.getByLabelText("Visibility: Public")).toBeInTheDocument();
+    expect(screen.getByLabelText("Visibility: Provider + subject")).toBeInTheDocument();
 
     const urls = feedbackUrls(mockFetch);
     expect(urls.length).toBeGreaterThan(0);
@@ -292,16 +294,22 @@ describe("FeedbackTable (received view)", () => {
 
     await screen.findByText("Alice Provider");
     expect(feedbackUrls(mockFetch)[0]).toContain("sort=providerName");
+    const providerHeader = screen.getByRole("columnheader", { name: "Provider" });
+    const requesterHeader = screen.getByRole("columnheader", { name: "Requester" });
+    expect(providerHeader).toHaveAttribute("aria-sort", "ascending");
 
     await user.click(screen.getByRole("button", { name: /provider/i }));
     await waitFor(() => {
       expect(feedbackUrls(mockFetch).some((url) => url.includes("sort=-providerName"))).toBe(true);
     });
+    expect(providerHeader).toHaveAttribute("aria-sort", "descending");
 
     await user.click(screen.getByRole("button", { name: /requester/i }));
     await waitFor(() => {
       expect(feedbackUrls(mockFetch).some((url) => url.includes("sort=requesterName"))).toBe(true);
     });
+    expect(providerHeader).not.toHaveAttribute("aria-sort");
+    expect(requesterHeader).toHaveAttribute("aria-sort", "ascending");
   });
 
   test("pagination and page size controls update the query", async () => {

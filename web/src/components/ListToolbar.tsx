@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useFilterPanel } from "../hooks/useFilterPanel";
 import ClearableTextInput from "./ClearableTextInput";
 import { FilterPanelBody, FilterToggle } from "./FilterPanel";
+import classes from "./ListToolbar.module.css";
 
 export type ListToolbarProps = {
   /** The collapsible filter panel: its controls, the active count on the toggle, and the
@@ -40,18 +41,19 @@ export default function ListToolbar({ filters, search, right }: ListToolbarProps
   return (
     <Stack gap="sm">
       <Group justify="space-between" align="center" wrap="wrap" gap="sm">
-        <Group gap="xs" align="center" wrap="wrap">
+        <Group gap="xs" align="center" wrap="wrap" className={search ? classes.withSearch : classes.controls}>
           {search && (
-            <ClearableTextInput
-              hideLabel
-              label={search.label}
-              value={search.value}
-              onChange={search.onChange}
-              clearLabel={search.clearLabel}
-              placeholder={t("common.filter.search")}
-              leftSection={<IconSearch size={16} />}
-              w={260}
-            />
+            <div className={classes.search}>
+              <ClearableTextInput
+                hideLabel
+                label={search.label}
+                value={search.value}
+                onChange={search.onChange}
+                clearLabel={search.clearLabel}
+                placeholder={t("common.filter.search")}
+                leftSection={<IconSearch size={16} aria-hidden="true" />}
+              />
+            </div>
           )}
           {filters && (
             <FilterToggle
@@ -66,7 +68,7 @@ export default function ListToolbar({ filters, search, right }: ListToolbarProps
             </Button>
           )}
         </Group>
-        {right && <Group gap="sm">{right}</Group>}
+        {right && <Group gap="sm" className={classes.controls}>{right}</Group>}
       </Group>
       {filters && open && <FilterPanelBody>{filters.children}</FilterPanelBody>}
     </Stack>

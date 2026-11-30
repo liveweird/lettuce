@@ -29,12 +29,13 @@ export default function SortHeader<F extends string>({
   return (
     <UnstyledButton
       onClick={() => onToggle(field)}
+      data-active-sort={isActive || undefined}
       className={[classes.button, orientation === "vertical" ? classes.vertical : null]
         .filter(Boolean)
         .join(" ")}
     >
       <span>{label}</span>
-      <Icon style={{ flexShrink: 0 }} size={14} stroke={1.5} opacity={isActive ? 1 : 0.4} />
+      <Icon size={14} stroke={1.75} aria-hidden="true" />
     </UnstyledButton>
   );
 }

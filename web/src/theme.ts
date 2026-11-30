@@ -122,7 +122,7 @@ export const theme = createTheme({
       defaultProps: { highlightOnHover: true, verticalSpacing: "xs", horizontalSpacing: "sm", fz: "sm" },
       classNames: { table: classes.table, thead: classes.tableHead },
     } satisfies ExtendComponent<TableFactory>,
-    // The shell surfaces: white header/navbar over a tinted main canvas, crisp separators.
+    // The shell surfaces: a neutral header and canvas with sage-tinted navigation.
     AppShell: AppShell.extend({
       classNames: {
         main: classes.appMain,
