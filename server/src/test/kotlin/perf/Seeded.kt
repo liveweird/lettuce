@@ -103,6 +103,9 @@ val NOT_SEEDED: Map<String, String> = mapOf(
     "mfa_challenges" to RUNTIME,
     "password_reset_requests" to RUNTIME,
     "revoked_tokens" to RUNTIME,
+    "sso_seen_states" to RUNTIME,
+    "sso_handoffs" to RUNTIME,
+    "sso_sessions" to RUNTIME,
     "telemetry_processes" to RUNTIME,
     "telemetry_samples" to RUNTIME,
     "templates" to "$MIGRATION (V10/V14 feedback templates)",
@@ -135,4 +138,6 @@ val ENCRYPTED_COLUMNS: Map<String, List<String>> = mapOf(
     "succession_nominations" to listOf("competency_gaps"),
     "days_off_corrections" to listOf("comment"),
     "pulse_responses" to listOf("enps", "driver1", "driver2", "driver3", "driver4", "rotating", "comment"),
+    "sso_handoffs" to listOf("id_token"),
+    "sso_sessions" to listOf("id_token"),
 )

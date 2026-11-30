@@ -31,7 +31,8 @@ BEGIN
     ('days_off_corrections', 'comment'),
     ('pulse_responses', 'enps'), ('pulse_responses', 'driver1'), ('pulse_responses', 'driver2'),
     ('pulse_responses', 'driver3'), ('pulse_responses', 'driver4'), ('pulse_responses', 'rotating'),
-    ('pulse_responses', 'comment')
+    ('pulse_responses', 'comment'),
+    ('sso_handoffs', 'id_token'), ('sso_sessions', 'id_token')
   ) AS t(tbl, col) LOOP
     EXECUTE format('SELECT count(*) FROM %I WHERE %I IS NOT NULL AND %I NOT LIKE %L', c.tbl, c.col, c.col, 'enc:v1:%') INTO n;
     INSERT INTO verify_checks VALUES (format('envelope: %s.%s has no plaintext value', c.tbl, c.col), n);

@@ -1,6 +1,7 @@
 package ch.nokillswit.perf
 
 import ch.nokillswit.PostgresTestSupport
+import ch.nokillswit.auth.sso.SsoStore
 import ch.nokillswit.feedbacks.FeedbackService
 import ch.nokillswit.goals.GoalEventService
 import ch.nokillswit.goals.GoalService
@@ -103,6 +104,7 @@ class PerfSeedSmokeTest {
         FeedbackService(db, cipher), OneOnOneService(db, cipher), GoalService(db, cipher), GoalEventService(db, cipher),
         TeamKpiService(db, cipher), PerformanceReviewService(db, cipher), DaysOffService(db, cipher),
         PulseResponseService(db, cipher), ImpactLogService(db, cipher), SuccessionPlanService(db, cipher),
+        SsoStore(db, cipher),
     )
 
     @Test
