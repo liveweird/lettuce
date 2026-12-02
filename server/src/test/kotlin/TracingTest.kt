@@ -127,6 +127,31 @@ class TracingTest {
     }
 
     @Test
+    fun `with SSO enabled the real callback route's server span is redacted too, including a flow-refused attempt`() = testApplication {
+        val previous = System.getProperty("otel.traces.exporter")
+        System.setProperty("otel.traces.exporter", "lettuce-test-collector")
+        try {
+            ssoApp(StubIdp())
+            SpanCollector.spans.clear()
+            val sdk = application.attributes[OpenTelemetryKey] as OpenTelemetrySdk
+            val callback = "/api/v1/login/sso/callback"
+            val response = createClient { followRedirects = false }
+                .get("$callback?code=private-authorization-code&state=private-state&error_description=private-description")
+            assertEquals(HttpStatusCode.Found, response.status, "the SSO route is mounted and answers its failed redirect")
+            val path = AttributeKey.stringKey("url.path")
+            val query = AttributeKey.stringKey("url.query")
+            val spans = awaitSpans(sdk) { all -> all.any { it.attributes[path] == callback } }
+            val span = assertNotNull(spans.singleOrNull { it.kind == SpanKind.SERVER && it.attributes[path] == callback })
+            assertEquals("[redacted]", span.attributes[query])
+            for (secret in listOf("private-authorization-code", "private-state", "private-description")) {
+                assertFalse(spans.any { it.attributes.toString().contains(secret) }, "$secret reached a span")
+            }
+        } finally {
+            if (previous == null) System.clearProperty("otel.traces.exporter") else System.setProperty("otel.traces.exporter", previous)
+        }
+    }
+
+    @Test
     fun `a request's server span parents the DB client spans of its statements`() = testApplication {
         val previous = System.getProperty("otel.traces.exporter")
         System.setProperty("otel.traces.exporter", "lettuce-test-collector")

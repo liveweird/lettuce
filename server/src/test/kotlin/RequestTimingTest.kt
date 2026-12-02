@@ -37,6 +37,7 @@ import java.util.ServiceLoader
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -117,8 +118,29 @@ class RequestTimingTest {
     fun `no operation declared security-none answers with the header - a spec-driven sweep`() = testApplication {
         configureApp()
         startApplication()
-        val client = createClient { } // unvalidated: a bare `{}` body provokes 400/415s the conformance plugin would flag
+        sweepSecurityNone(createClient { }) // unvalidated: a bare `{}` body provokes 400/415s the conformance plugin would flag
+    }
+
+    /**
+     * The same sweep with SSO ENABLED: with SSO off `/login/sso/...` is unrouted, so the sweep would pass vacuously for the
+     * three routes whose statement counts could otherwise tell accounts apart (a callback that resolved an account vs one
+     * that did not). Here they are mounted, answer for real, and carry no timing.
+     */
+    @Test
+    fun `with SSO enabled the sweep reaches the real SSO routes and none of them answers with the header`() = testApplication {
+        ssoApp(StubIdp())
+        val client = createClient { followRedirects = false }
+        val answered = sweepSecurityNone(client)
+        listOf("/api/v1/login/sso/start", "/api/v1/login/sso/callback", "/api/v1/login/sso/exchange").forEach { path ->
+            val status = answered[path]
+            assertNotNull(status, "the sweep must reach $path")
+            assertNotEquals(HttpStatusCode.NotFound, status, "$path must be mounted when SSO is enabled")
+        }
+    }
+
+    private suspend fun sweepSecurityNone(client: io.ktor.client.HttpClient): Map<String, HttpStatusCode> {
         val leaks = mutableListOf<String>()
+        val answered = mutableMapOf<String, HttpStatusCode>()
         var swept = 0
         for ((rawPath, item) in OpenApiSpec.parsed.paths) {
             val ops = mapOf(
@@ -136,11 +158,13 @@ class RequestTimingTest {
                     }
                 }
                 swept++
+                answered[path] = response.status
                 if (response.headers["Server-Timing"] != null) leaks += "$method $path -> ${response.status}"
             }
         }
         assertTrue(swept >= 4, "the sweep must cover the login family, refresh and password reset (swept $swept)")
         assertTrue(leaks.isEmpty(), "anonymous operations leaked Server-Timing: $leaks")
+        return answered
     }
 
     private class ProductionRun(val authenticated: String?, val anonymous: String?, val warned: Boolean)
