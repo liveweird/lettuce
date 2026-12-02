@@ -41,7 +41,7 @@ internal class SsoFlow(
     private val store: SsoStore,
     private val accounts: SsoAccounts,
     private val onUnexpected: (Throwable) -> Unit = {},
-    private val signOutDeadline: Duration = SIGN_OUT_DEADLINE,
+    private val signOutDeadline: () -> Duration = { SIGN_OUT_DEADLINE },
 ) {
     fun newAttempt() = cookies.newAttempt()
     fun seal(attempt: SsoAttempt) = cookies.seal(attempt)
@@ -86,7 +86,10 @@ internal class SsoFlow(
         if (resolved.outcome == SsoOutcome.CREATED) {
             audit("user.created", "newUserId" to resolved.userId.toLong(), "email" to token.email, "via" to "sso")
         } else if (resolved.outcome == SsoOutcome.LINKED) {
-            audit("user.sso_linked", "userId" to resolved.userId.toLong(), "issuerHost" to URI(config.issuer).host)
+            audit(
+                "user.sso_linked", "userId" to resolved.userId.toLong(), "issuerHost" to URI(config.issuer).host,
+                "subject" to token.subject,
+            )
         }
         SsoCallbackResult(
             store.issueHandoff(resolved.userId, resolved.authVersion, bindHash(attempt.bind), resolved.outcome, rawIdToken),
@@ -94,7 +97,7 @@ internal class SsoFlow(
     }
 
     suspend fun endSessionUrl(idToken: String): ProviderSignOutResult = withContext(NonCancellable) {
-        withTimeoutOrNull(signOutDeadline) {
+        withTimeoutOrNull(signOutDeadline()) {
             catchingFailures(
                 { providerSignOut(discovery.endpoints(), idToken) },
                 { ProviderSignOutResult.Unavailable },

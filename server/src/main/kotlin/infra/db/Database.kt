@@ -1,8 +1,5 @@
 package ch.nokillswit.infra.db
 
-import ch.nokillswit.auth.sso.SsoStore
-import ch.nokillswit.auth.sso.SsoStoreKey
-
 import ch.nokillswit.activity.AccountEventService
 import ch.nokillswit.activity.AccountEventServiceKey
 import ch.nokillswit.activity.ActivityService
@@ -11,6 +8,8 @@ import ch.nokillswit.alerts.AlertService
 import ch.nokillswit.alerts.AlertServiceKey
 import ch.nokillswit.auth.TokenBlocklistService
 import ch.nokillswit.auth.TokenBlocklistServiceKey
+import ch.nokillswit.auth.sso.SsoStore
+import ch.nokillswit.auth.sso.SsoStoreKey
 import ch.nokillswit.daysoff.DaysOffCalendarShareable
 import ch.nokillswit.daysoff.DaysOffEventService
 import ch.nokillswit.daysoff.DaysOffEventServiceKey

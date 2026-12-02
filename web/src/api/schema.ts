@@ -194,7 +194,10 @@ export interface paths {
          *     neither server logs nor a Referer), and every failure redirects to
          *     `/login#sso_error=<cancelled|expired|failed|not_allowed>`; the precise reason goes to
          *     the audit trail only. The attempt cookie is kept on success (the exchange needs it) and
-         *     cleared on failure.
+         *     cleared on failure. Registered deviation (API-ERR-005): this operation never answers
+         *     `400` — a malformed, missing or oversized query parameter is simply another failed attempt
+         *     and redirects like any other failure, because the caller is a browser mid-redirect with no
+         *     way to render a problem body.
          */
         get: operations["completeSsoLogin"];
         put?: never;
@@ -226,7 +229,9 @@ export interface paths {
          *     with Lettuce email MFA enabled. Every failure (unknown, expired, replayed,
          *     wrong browser, account changed or deleted since the callback) is the uniform `401`; a
          *     code longer than any issued one (43 characters) is a plain `400` that never reaches the
-         *     hand-off. Never cached; rate-limited per client IP with the SSO bucket.
+         *     hand-off. Never cached; rate-limited per client IP with the SSO bucket. A `503` means
+         *     the active-SSO-session table is at its capacity (100 000 rows): the hand-off is consumed
+         *     and the user retries the sign-in later.
          */
         post: operations["exchangeSsoCode"];
         delete?: never;
@@ -4908,8 +4913,8 @@ export interface components {
             endSessionUrl: string;
         };
         LoginResponse: {
-            /** @description Whether the signed-in user has a local password. Defaults to true if omitted. */
-            hasPassword?: boolean;
+            /** @description Whether the signed-in user has a local password (false for an account created through single sign-on that never set one). */
+            hasPassword: boolean;
             /** @description Short-lived access token; send as the `Authorization: Bearer` value. */
             token: string;
             /**
@@ -7887,7 +7892,7 @@ export interface components {
              *     actual change) and `POOL_ARCHIVED`. `CAREER_POSITION` rows (V89) carry `POSITION_CREATED`,
              *     `POSITION_UPDATED` (only when the start date or a ref changed) and `POSITION_DELETED`. `ACCOUNT`
              *     rows (V90) carry `SIGNED_IN` (a completed sign-in; param `mfa` = "true" when the second factor
-             *     was used, else "false") and `SIGNED_OUT` (an explicit sign-out; no params).
+             *     was used, else "false"; a single-sign-on sign-in carries `sso` = "true" and no `mfa`) and `SIGNED_OUT` (an explicit sign-out; no params).
              *     `TEAM_MEMBERSHIP` rows (V94) carry one of eleven types: `TEAM_CREATED`, `TEAM_UPDATED` (only
              *     when the name, the manager or the roster changed), `TEAM_DELETED`, `MEMBER_ADDED`,
              *     `MEMBER_REMOVED`, `MEMBERSHIP_CREATED`, `MEMBERSHIP_UPDATED` (only when a bound changed),
@@ -7917,8 +7922,8 @@ export interface components {
              *     `{positionId, startDate, startDateFrom?, startDateTo?}` plus, per CHANGED ref,
              *     `<ref>From`/`<ref>FromName` (absent when it was unset) and `<ref>To`/`<ref>ToName`
              *     (absent when cleared) with `<ref>` one of `careerPath`, `careerSpecialization`,
-             *     `seniorityLevel`. `ACCOUNT` rows: `SIGNED_IN` `{mfa}` (`"true"` when the second factor
-             *     completed the sign-in, else `"false"`), `SIGNED_OUT` `{}`. `TEAM_MEMBERSHIP` rows (strings,
+             *     `seniorityLevel`. `ACCOUNT` rows: `SIGNED_IN` `{mfa}` or, for a single-sign-on sign-in, `{sso}` (`mfa`: `"true"` when the second factor
+             *     completed the sign-in, else `"false"`; `sso`: always `"true"`), `SIGNED_OUT` `{}`. `TEAM_MEMBERSHIP` rows (strings,
              *     frozen at the action; a date is absent when null — no `startDate` = since before records, no
              *     `endDate` = open-ended — and a person's `…Name` beside their id is the display name at that
              *     moment): every type carries `team` (the team's name then); `TEAM_CREATED` `{team, managerId,
@@ -9092,6 +9097,12 @@ export interface operations {
                 headers: {
                     /** @description The authorization URL, or the login page's error location */
                     Location?: string;
+                    /**
+                     * @description The signed attempt cookie (`__Host-lettuce_sso` in production, `lettuce_sso` in
+                     *     development; HttpOnly, SameSite=Lax, ten minutes). Absent when the redirect is
+                     *     the `/login#sso_error=failed` failure, which starts no attempt.
+                     */
+                    "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -9122,6 +9133,11 @@ export interface operations {
                 headers: {
                     /** @description A relative login-page location */
                     Location?: string;
+                    /**
+                     * @description On a failure that ends the attempt: the attempt cookie cleared (`Max-Age=0`). Absent on success (the
+                     *     cookie the start redirect set is kept for the exchange) and on a throttled request.
+                     */
+                    "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -9158,6 +9174,15 @@ export interface operations {
             413: components["responses"]["PayloadTooLarge"];
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalServerError"];
+            /** @description Single sign-on is temporarily unavailable (the active-session table is full) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
         };
     };
     refresh: {

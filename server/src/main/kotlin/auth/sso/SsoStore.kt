@@ -25,7 +25,11 @@ private const val HANDOFF_TTL_MILLIS = 60_000L
 private const val MAX_PENDING_HANDOFFS = 10_000L
 private const val MAX_TRACKED_STATES = 10_000L
 private const val MAX_ACTIVE_SESSIONS = 100_000L
-private const val STORE_ADVISORY_LOCK = 0x53534f4cL
+
+// The two-key advisory lock (like ShareService/TeamStructure): the key space is disjoint by arity from
+// MfaChallenges' one-key lock on a bare user id, and the namespace differs from the share (86) and team (93) ones.
+private const val SSO_LOCK_NAMESPACE = 97
+private const val SSO_STORE_LOCK_KEY = 1
 
 class SsoStore(
     private val database: R2dbcDatabase,
@@ -82,8 +86,14 @@ class SsoStore(
         SeenStates.deleteWhere { SeenStates.expiresAt lessEq now }
         val hash = sha256(state)
         if (SeenStates.selectAll().where { SeenStates.stateHash eq hash }.count() != 0L) return@suspendTransaction false
-        if (SeenStates.selectAll().count() >= stateCap) {
-            throw CapacityExceededException()
+        // At capacity the OLDEST rows go (never a refusal): this runs before authentication, so a full table must not
+        // become an anonymous lockout of every SSO sign-in. An evicted state is merely forgotten early; the attempt
+        // cookie's own signature and expiry still bound it.
+        val overflow = SeenStates.selectAll().count() - stateCap + 1
+        if (overflow > 0) {
+            val oldest = SeenStates.select(SeenStates.stateHash).orderBy(SeenStates.expiresAt).limit(overflow.toInt())
+                .toList().map { it[SeenStates.stateHash] }
+            SeenStates.deleteWhere { SeenStates.stateHash inList oldest }
         }
         SeenStates.insert {
             it[stateHash] = hash
@@ -194,27 +204,37 @@ class SsoStore(
         Handoffs.deleteWhere { expiresAt lessEq clock() }
         Sessions.deleteWhere { expiresAt lessEq clock() }
         SeenStates.deleteWhere { expiresAt lessEq clock() }
-        if (!reencryptAll) return@suspendTransaction 0
+        // Both columns are written enveloped since the table exists, so a plaintext value is not expected; the pass is still
+        // the registered contract (the content-neutral `notLike "enc:v1:%"` marker predicate): without a rotation it wraps
+        // only what is not yet enveloped, with one it re-wraps every row under the current key.
+        val enveloped = "${FieldCipher.PREFIX}%"
         var touched = 0
-        Handoffs.select(Handoffs.codeHash, Handoffs.idToken).where { Handoffs.idToken.isNotNull() }.toList().forEach { row ->
+        Handoffs.select(Handoffs.codeHash, Handoffs.idToken)
+            .where {
+                if (reencryptAll) Handoffs.idToken.isNotNull() else Handoffs.idToken.isNotNull() and (Handoffs.idToken notLike enveloped)
+            }
+            .toList().forEach { row ->
             val value = row[Handoffs.idToken] ?: return@forEach
-            if (reencryptAll || !value.startsWith(FieldCipher.PREFIX)) {
-                Handoffs.update({ Handoffs.codeHash eq row[Handoffs.codeHash] }) { it[idToken] = cipher.encrypt(cipher.decrypt(value)) }
-                touched++
-            }
+            Handoffs.update({ Handoffs.codeHash eq row[Handoffs.codeHash] }) { it[idToken] = cipher.encrypt(cipher.decrypt(value)) }
+            touched++
         }
-        Sessions.select(Sessions.id, Sessions.idToken).where { Sessions.idToken.isNotNull() }.toList().forEach { row ->
-            val value = row[Sessions.idToken] ?: return@forEach
-            if (reencryptAll || !value.startsWith(FieldCipher.PREFIX)) {
-                Sessions.update({ Sessions.id eq row[Sessions.id] }) { it[idToken] = cipher.encrypt(cipher.decrypt(value)) }
-                touched++
+        Sessions.select(Sessions.id, Sessions.idToken)
+            .where {
+                if (reencryptAll) Sessions.idToken.isNotNull() else Sessions.idToken.isNotNull() and (Sessions.idToken notLike enveloped)
             }
+            .toList().forEach { row ->
+            val value = row[Sessions.idToken] ?: return@forEach
+            Sessions.update({ Sessions.id eq row[Sessions.id] }) { it[idToken] = cipher.encrypt(cipher.decrypt(value)) }
+            touched++
         }
         touched
     }
 
     private suspend fun R2dbcTransaction.lockStore() {
-        exec("SELECT pg_advisory_xact_lock(?)", listOf(LongColumnType() to STORE_ADVISORY_LOCK))
+        exec(
+            "SELECT pg_advisory_xact_lock(?, ?)",
+            listOf(IntegerColumnType() to SSO_LOCK_NAMESPACE, IntegerColumnType() to SSO_STORE_LOCK_KEY),
+        )
     }
 
     private suspend fun lockEligibleUser(userId: UInt, version: Long): Boolean =

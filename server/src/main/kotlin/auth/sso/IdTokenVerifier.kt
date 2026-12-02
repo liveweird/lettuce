@@ -27,7 +27,9 @@ class IdTokenRejectedException(val reason: String, val email: String? = null, va
 private const val MIN_RSA_BITS = 2048
 private const val JWKS_TTL_MILLIS = 60 * 60 * 1000L
 private const val CLOCK_LEEWAY_SECONDS = 60L
-private const val MAX_ID_TOKEN_LENGTH = MAX_RETAINED_ID_TOKEN_CHARS
+// The VERIFY cap (Toadie's value) is deliberately larger than the RETENTION cap (MAX_RETAINED_ID_TOKEN_CHARS): a token
+// between the two signs the user in and is simply not kept, so logout falls back to the no-id_token_hint path.
+private const val MAX_ID_TOKEN_LENGTH = 16 * 1024
 private const val MAX_NAME_CLAIM = 200
 private const val MAX_SUBJECT_LENGTH = 255
 
@@ -38,7 +40,7 @@ class IdTokenVerifier(
     private val clock: Clock = Clock.systemUTC(),
 ) {
     private class Jwks(val keys: Map<String, RSAPublicKey?>)
-    private val jwks = StaleServingCache(JWKS_TTL_MILLIS, clock::millis) { fetchJwks() }
+    private val jwks = StaleServingCache(JWKS_TTL_MILLIS, clock = clock::millis) { fetchJwks() }
 
     suspend fun verify(raw: String, expectedNonce: String): VerifiedIdToken {
         if (raw.length > MAX_ID_TOKEN_LENGTH) throw invalid()

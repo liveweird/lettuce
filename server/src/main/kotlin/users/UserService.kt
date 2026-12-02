@@ -279,10 +279,10 @@ class UserService(val database: R2dbcDatabase) {
     }
 
     /**
-     * Stamp a login COMPLETION (V78) — called only from the two points a login actually
+     * Stamp a login COMPLETION (V78) — called only from the three points a login actually
      * completes (auth/AuthRoutes.kt: the non-MFA `/login` success and the `/login/mfa`
-     * code-exchange success), mirroring [updatePassword]. Never called from `/refresh` or the
-     * MFA password step.
+     * code-exchange success, plus the SSO code exchange in auth/sso/SsoRoutes.kt), mirroring
+     * [updatePassword]. Never called from `/refresh` or the MFA password step.
      */
     suspend fun updateLastLoginAt(id: UInt): Int = suspendTransaction(database) {
         Users.update({ (Users.id eq id) and active() }) {

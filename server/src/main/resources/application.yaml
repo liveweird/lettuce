@@ -88,6 +88,9 @@ security:
   # Set a number to pin it in either mode.
   rateLimit:
     loginPerMinute: "$LOGIN_RATE_LIMIT_PER_MINUTE:"
+    # The SSO sign-in bucket (start, callback, code exchange), same blank-follows-the-mode shape:
+    # 30/min in production, 1000/min in development; a number pins it in either mode.
+    ssoPerMinute: "$SSO_RATE_LIMIT_PER_MINUTE:"
   # Self-service password reset (POST /api/v1/password-reset): one request per
   # submitted email per interval, uniformly whether or not the account exists.
   # DB-backed since v3.11.0/V81, like the lockout above.

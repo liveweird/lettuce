@@ -15,7 +15,12 @@ internal class SsoAccountRefusedException(val reason: String, val userId: UInt? 
 
 internal data class SsoResolved(val userId: UInt, val outcome: SsoOutcome, val authVersion: Long)
 
-internal class SsoAccounts(private val users: UserService) {
+internal class SsoAccounts(
+    private val lookup: suspend (issuer: String, subject: String, email: String) -> SsoLookup,
+    private val creator: suspend (User) -> UInt,
+) {
+    constructor(users: UserService) : this(users::resolveSsoIdentity, users::create)
+
     // An overlapping first login can win either identity or email uniqueness. Retry the
     // complete lookup once, after the losing transaction has rolled back.
     suspend fun resolve(issuer: String, token: VerifiedIdToken): SsoResolved =
@@ -26,7 +31,7 @@ internal class SsoAccounts(private val users: UserService) {
 
     private suspend fun resolveOnce(issuer: String, token: VerifiedIdToken): SsoResolved {
         val email = canonicalEmail(token.email)
-        return when (val account = users.resolveSsoIdentity(issuer, token.subject, email)) {
+        return when (val account = lookup(issuer, token.subject, email)) {
             is SsoLookup.Existing -> SsoResolved(account.userId, SsoOutcome.EXISTING, account.authVersion)
             is SsoLookup.Linked -> SsoResolved(account.userId, SsoOutcome.LINKED, account.authVersion)
             is SsoLookup.Deleted -> throw SsoAccountRefusedException("account_deleted", account.userId)
@@ -45,7 +50,7 @@ internal class SsoAccounts(private val users: UserService) {
         } catch (_: BadRequestException) {
             throw SsoAccountRefusedException("account_invalid")
         }
-        val id = users.create(
+        val id = creator(
             User(name, email, passwordHash = null, ssoIssuer = issuer, ssoSubject = token.subject, ssoEmailLinkAllowed = true),
         )
         return SsoResolved(id, SsoOutcome.CREATED, authVersion = 0)

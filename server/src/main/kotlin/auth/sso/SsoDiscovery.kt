@@ -24,7 +24,7 @@ class SsoDiscovery(
     private val onWarn: (String) -> Unit = {},
     clock: () -> Long = System::currentTimeMillis,
 ) {
-    private val cache = StaleServingCache(DISCOVERY_TTL_MILLIS, clock) { fetch() }
+    private val cache = StaleServingCache(DISCOVERY_TTL_MILLIS, clock = clock) { fetch() }
 
     suspend fun endpoints(): SsoEndpoints = cache.get()
     fun cachedEndpoints(): SsoEndpoints? = cache.peekUsable()

@@ -333,7 +333,9 @@ fun Application.configureAuthRoutes() {
     val sharesBatchLimit = optionalConfigInt(
         environment.config, "sharing.batchRateLimitPerMinute", min = 1, max = MAX_RATE_LIMIT_PER_MINUTE,
     ) ?: DEFAULT_SHARES_BATCH_RATE_LIMIT
-    val ssoLimit = if (developmentMode) 1000 else 30
+    // The SSO start/callback/exchange bucket: same blank-follows-the-mode shape and range check as the login bucket.
+    val ssoLimit = optionalConfigInt(environment.config, "security.rateLimit.ssoPerMinute", min = 1, max = MAX_RATE_LIMIT_PER_MINUTE)
+        ?: if (developmentMode) 1000 else 30
 
     // Throttle login to blunt password brute-forcing, and refresh to blunt token abuse: a token
     // bucket per client host.
