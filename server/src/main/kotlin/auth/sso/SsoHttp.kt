@@ -46,6 +46,8 @@ class BoundedSsoHttp(
     private val allowHttp: Boolean,
     timeout: Duration = Duration.ofMillis(TIMEOUT_MILLIS.toLong()),
     deadline: Duration = Duration.ofMillis(DEADLINE_MILLIS),
+    // The process-wide bounded pool; a test passes its own (newSsoHttpExecutor()) so no other test's held worker leaks in.
+    private val executor: ThreadPoolExecutor = sharedExecutor,
 ) : SsoHttp {
     private val timeoutMillis = timeout.toMillis().coerceIn(1, Int.MAX_VALUE.toLong()).toInt()
     private val deadlineMillis = deadline.toMillis().coerceAtLeast(1)
@@ -160,10 +162,13 @@ class BoundedSsoHttp(
     private fun formEncode(value: String) = URLEncoder.encode(value, Charsets.UTF_8)
 
     private companion object {
-        val executor = ThreadPoolExecutor(
-            2, 2, 0, TimeUnit.MILLISECONDS, ArrayBlockingQueue(8),
-            { runnable -> Thread(runnable, "sso-http").apply { isDaemon = true } },
-            ThreadPoolExecutor.AbortPolicy(),
-        )
+        val sharedExecutor = newSsoHttpExecutor()
     }
 }
+
+/** Two workers and a queue of eight; anything beyond is a typed BUSY rejection (AbortPolicy). */
+internal fun newSsoHttpExecutor(): ThreadPoolExecutor = ThreadPoolExecutor(
+    2, 2, 0, TimeUnit.MILLISECONDS, ArrayBlockingQueue(8),
+    { runnable -> Thread(runnable, "sso-http").apply { isDaemon = true } },
+    ThreadPoolExecutor.AbortPolicy(),
+)

@@ -4,6 +4,7 @@ import ch.nokillswit.auth.sso.BoundedSsoHttp
 import ch.nokillswit.auth.sso.MAX_SSO_HTTP_BODY_BYTES
 import ch.nokillswit.auth.sso.SsoHttpException
 import ch.nokillswit.auth.sso.SsoHttpFailure
+import ch.nokillswit.auth.sso.newSsoHttpExecutor
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import com.sun.net.httpserver.HttpsConfigurator
@@ -358,16 +359,21 @@ class BoundedSsoHttpTest {
         }.use { fixture ->
             try {
                 runBlocking {
-                    val client = BoundedSsoHttp(allowHttp = true, timeout = Duration.ofSeconds(30), deadline = Duration.ofSeconds(60))
-                    // The shared pool is two workers with a queue of eight: ten calls fit, any further one is rejected. Twelve are
-                    // started so the assertion holds even when an earlier test's cancelled worker is still freeing itself.
+                    // A private pool of the production shape (two workers, a queue of eight): ten calls fit, any further one
+                    // is rejected. Private so no other test's still-held worker can change the arithmetic (CI flake, v4.23.0).
+                    val pool = newSsoHttpExecutor()
+                    val client = BoundedSsoHttp(
+                        allowHttp = true, timeout = Duration.ofSeconds(30), deadline = Duration.ofSeconds(60), executor = pool,
+                    )
                     val held = List(12) { async(Dispatchers.Default) { runCatching { client.getJson("${fixture.base}/held") } } }
                     withContext(Dispatchers.IO) {
                         val limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
                         while (running.get() < 1 && System.nanoTime() < limit) Thread.sleep(10)
                         assertTrue(running.get() >= 1, "a worker is held by the server")
                     }
-                    delay(500) // let every call reach a worker, the queue or the rejection
+                    // Wait (bounded) until every call reached a worker, the queue or the rejection.
+                    withTimeout(10_000) { while (pool.activeCount + pool.queue.size < 10) delay(20) }
+                    delay(200)
                     val rejected = held.count {
                         it.isCompleted && (it.await().exceptionOrNull() as? SsoHttpException)?.kind == SsoHttpFailure.BUSY
                     }
