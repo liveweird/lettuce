@@ -17,6 +17,20 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "4.23.0",
+    date: "2026-12-02",
+    en: `Sign in with your company account, if your organization turns it on.
+
+- **Sign in through Okta (SSO).** When your administrator enables single sign-on (SSO), the sign-in page offers a "Sign in with Okta" button above the password form; the password form still works for accounts that have a password. Your Activity log shows these sign-ins as "Signed in with SSO", and logging out also signs you out of Okta.
+- **Administrators approve the link.** An existing account is connected to a person's SSO identity by email address only after an administrator allows it on the account, and only when the provider has verified that same address. On a user's details page an administrator sees an SSO badge and can use "Unlink SSO identity", which ends that person's sessions.
+- **Accounts without a password.** Someone created through SSO has no password, so "Change password" is not offered to them. An administrator can set one later if needed, and an account with ADMIN or HR access, or with email sign-in codes switched on, must have a password first.`,
+    pl: `Logowanie kontem firmowym, jeśli Twoja organizacja je włączy.
+
+- **Logowanie przez Okta (SSO).** Gdy administrator/ka włączy logowanie jednokrotne (SSO), strona logowania pokazuje nad formularzem hasła przycisk "Zaloguj przez Okta"; formularz hasła nadal działa dla kont, które mają hasło. W Twoim dzienniku aktywności takie logowania widnieją jako "Zalogował/a się przez SSO", a wylogowanie wylogowuje Cię także z Okta.
+- **Administrator/ka zatwierdza powiązanie.** Istniejące konto łączy się z tożsamością SSO po adresie e-mail dopiero wtedy, gdy administrator/ka na to zezwoli na tym koncie, a dostawca logowania zweryfikuje ten sam adres. Na stronie szczegółów użytkownika/użytkowniczki administrator/ka widzi znacznik SSO i może użyć "Odłącz tożsamość SSO", co kończy sesje tej osoby.
+- **Konta bez hasła.** Osoba utworzona przez SSO nie ma hasła, więc nie zobaczy opcji "Zmień hasło". Administrator/ka może ustawić hasło później, a konto z dostępem ADMIN lub HR albo z włączonymi kodami logowania przez e-mail musi najpierw mieć hasło.`,
+  },
+  {
     version: "4.22.1",
     date: "2026-11-15",
     en: `A shorter left menu. "Change password" and "Changelog" are no longer listed at the bottom of the left menu, because both are in the account menu under your name in the top right, and the search box finds them too. The version number at the very bottom of the left menu still opens the changelog, and its red dot still tells you when there is something new.`,
