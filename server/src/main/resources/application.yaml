@@ -60,6 +60,7 @@ ktor:
       - ch.nokillswit.alerts.AlertRoutesKt.configureAlertRoutes
       - ch.nokillswit.integration.IntegrationClientRoutesKt.configureIntegrationClientRoutes
       - ch.nokillswit.auth.AuthRoutesKt.configureAuthRoutes
+      - ch.nokillswit.auth.sso.SsoRoutesKt.configureSso
       # — document sharing (after AuthRoutes: its mutation routes wrap the per-caller "shares" and
       #   "shares-batch" RateLimit buckets AuthRoutes' single install registers)
       - ch.nokillswit.sharing.ShareRoutesKt.configureShareRoutes
@@ -87,6 +88,9 @@ security:
   # Set a number to pin it in either mode.
   rateLimit:
     loginPerMinute: "$LOGIN_RATE_LIMIT_PER_MINUTE:"
+    # The SSO sign-in bucket (start, callback, code exchange), same blank-follows-the-mode shape:
+    # 30/min in production, 1000/min in development; a number pins it in either mode.
+    ssoPerMinute: "$SSO_RATE_LIMIT_PER_MINUTE:"
   # Self-service password reset (POST /api/v1/password-reset): one request per
   # submitted email per interval, uniformly whether or not the account exists.
   # DB-backed since v3.11.0/V81, like the lockout above.
@@ -252,6 +256,19 @@ teams:
   # blocked conversation) is cached before Lettuce tries that recipient again — bounds how often a
   # persistently unreachable user is hammered on every notification.
   unreachableRetryHours: "$TEAMS_UNREACHABLE_RETRY_HOURS:24"
+
+# Optional OpenID Connect sign-in. A deployment with SSO enabled must configure the
+# issuer, client credentials and the callback URI (derived from MAIL_APP_URL if omitted).
+sso:
+  enabled: "$SSO_ENABLED:false"
+  label: "$SSO_LABEL:Okta"
+  issuer: "$SSO_ISSUER:"
+  clientId: "$SSO_CLIENT_ID:"
+  clientSecret: "$SSO_CLIENT_SECRET:"
+  redirectUri: "$SSO_REDIRECT_URI:"
+  postLogoutRedirectUri: "$SSO_POST_LOGOUT_REDIRECT_URI:"
+  scopes: "$SSO_SCOPES:openid email profile"
+  allowedEmailDomains: "$SSO_ALLOWED_EMAIL_DOMAINS:"
 
 integration:
   # The read-only integration GraphQL API at POST /integration/graphql (contract:

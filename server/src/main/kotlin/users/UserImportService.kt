@@ -36,7 +36,7 @@ internal class UserImportService(
             val id = try {
                 // Each create is its own transaction, so one failing row never
                 // poisons its siblings.
-                userService.create(User(name, email, hashPassword(password)))
+                userService.create(User(name, email, hashPassword(password), ssoEmailLinkAllowed = true))
             } catch (e: Exception) {
                 rows += if (e.isUniqueViolation()) {
                     UserImportRow(line, name, email, UserImportStatus.DUPLICATE, "Email already in use")

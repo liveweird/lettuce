@@ -6,12 +6,16 @@ import ch.nokillswit.authz.ForbiddenException
 import ch.nokillswit.authz.NotFoundException
 import ch.nokillswit.authz.TooManyRequestsException
 import ch.nokillswit.authz.UnauthorizedException
+import ch.nokillswit.auth.sso.SSO_CALLBACK_PATH
+import ch.nokillswit.auth.sso.SSO_ERROR_FAILED
+import ch.nokillswit.auth.sso.ssoErrorLocation
 import io.ktor.server.auth.jwt.JWTPrincipal
 import io.ktor.server.auth.principal
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
+import io.ktor.http.URLDecodeException
 import io.ktor.http.decodeURLPart
 import io.ktor.http.withCharset
 import io.ktor.serialization.ContentConvertException
@@ -24,6 +28,7 @@ import io.ktor.server.request.contentLength
 import io.ktor.server.request.path
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
+import io.ktor.server.response.respondRedirect
 import io.ktor.util.cio.ChannelWriteException
 import io.ktor.utils.io.ClosedByteChannelException
 import io.r2dbc.spi.R2dbcException
@@ -189,7 +194,7 @@ private suspend fun ApplicationCall.respondDbFailure(cause: Throwable) = when {
 /** The catch-all's 500: logged with the cause, answered with the fixed problem body. Module-visible
  *  because the JWT challenge in plugins/Security.kt reuses it for a failed blocklist lookup. */
 internal suspend fun ApplicationCall.respondInternalError(cause: Throwable) {
-    application.log.error("Unhandled exception while processing ${request.local.method.value} ${request.local.uri}", cause)
+    application.log.error("Unhandled exception while processing ${request.local.method.value} ${request.path()}", cause)
     respondProblem(HttpStatusCode.InternalServerError, "An unexpected error occurred")
 }
 
@@ -248,8 +253,20 @@ private fun ApplicationCall.logClientDisconnect(cause: Throwable) {
         "Client disconnected mid-response ({}): {} {}",
         cause.message,
         request.local.method.value,
-        request.local.uri,
+        request.path(),
     )
+}
+
+/**
+ * The SSO callback answers a 302 for EVERY outcome (the spec's registered deviation). Routing decodes its query before the
+ * handler runs, so a malformed escape surfaces here — as Ktor's `BadRequestException("Unable to decode query parameters")`
+ * wrapping the `URLDecodeException`, or the bare exception — and is answered with the failed redirect, leaving the attempt
+ * cookie alone (a hostile page must not end a victim's attempt). Pinned by `MalformedEscapeTest`.
+ */
+private suspend fun ApplicationCall.respondSsoCallbackFailure(): Boolean {
+    if (request.normalizedPath() != SSO_CALLBACK_PATH) return false
+    respondRedirect(ssoErrorLocation(SSO_ERROR_FAILED))
+    return true
 }
 
 fun Application.configureErrorHandling() {
@@ -260,6 +277,10 @@ fun Application.configureErrorHandling() {
         // go through TooManyRequestsException below (handled calls are marked and skipped),
         // never a direct respondProblem, or their specific detail would be replaced.
         status(HttpStatusCode.TooManyRequests) { call, status ->
+            if (call.request.normalizedPath() == SSO_CALLBACK_PATH) {
+                call.respondRedirect(ssoErrorLocation(SSO_ERROR_FAILED))
+                return@status
+            }
             call.respondProblem(status, "Rate limit exceeded — retry later")
         }
         // Routing's wrong-method-on-an-existing-path rejection is a bodiless 405; give it the
@@ -276,11 +297,19 @@ fun Application.configureErrorHandling() {
         // body…", cause) with the PayloadTooLargeException as the cause — so it is checked BEFORE
         // the converter-failure vocabulary, or a chunked oversized body would answer a 400.
         exception<BadRequestException> { call, cause ->
+            if (call.respondSsoCallbackFailure()) return@exception
             if (cause.findCause<PayloadTooLargeException>() != null) {
                 call.respondPayloadTooLarge()
             } else {
                 call.respondProblem(HttpStatusCode.BadRequest, clientSafeBadRequestDetail(cause))
             }
+        }
+        // A malformed percent-escape in a query string or a cookie (`?q=%zz`, a cookie value `%`) is thrown by Ktor's lazy
+        // decoding wherever a handler first reads it: the client's doing, so a fixed-text 400 — never a 500 with an ERROR
+        // stack that would carry the raw input. (The path's own escapes are `normalizedPath()`'s, plugins/RequestPaths.kt.)
+        exception<URLDecodeException> { call, _ ->
+            if (call.respondSsoCallbackFailure()) return@exception
+            call.respondProblem(HttpStatusCode.BadRequest, "Request contains a malformed percent-encoding")
         }
         // The raw shape: the body limit's Content-Length precheck throws it before routing.
         exception<PayloadTooLargeException> { call, _ -> call.respondPayloadTooLarge() }
@@ -302,7 +331,7 @@ fun Application.configureErrorHandling() {
             audit(
                 "authz.denied",
                 "method" to call.request.local.method.value,
-                "path" to call.request.local.uri,
+                "path" to call.request.path(),
                 "userId" to call.principal<JWTPrincipal>()?.payload?.getClaim("userId")?.asLong(),
                 "detail" to cause.message,
             )

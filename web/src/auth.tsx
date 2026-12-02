@@ -7,6 +7,7 @@ import {
   getToken,
   subscribeSessionChange,
 } from "./api/session";
+import { internalReturnLocation } from "./utils/url";
 
 let pendingSignedOutBanner = false;
 
@@ -28,8 +29,6 @@ function useAuth(): { boundary: number; isAuthenticated: boolean } {
   };
 }
 
-type LocationStateWithFrom = { from?: { pathname?: string } } | null;
-
 export function RequireAuth(): ReactElement {
   const { boundary, isAuthenticated } = useAuth();
   const location = useLocation();
@@ -43,8 +42,7 @@ export function RedirectIfAuthed({ children }: { children: ReactElement }): Reac
   const { isAuthenticated } = useAuth();
   const location = useLocation();
   if (isAuthenticated) {
-    const from = (location.state as LocationStateWithFrom)?.from?.pathname;
-    return <Navigate to={from ?? "/"} replace />;
+    return <Navigate to={internalReturnLocation(location.state)} replace />;
   }
   return children;
 }

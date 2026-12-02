@@ -92,14 +92,19 @@ function mockApi(
       deactivated?: boolean;
     }>;
     teams?: Array<{ id: number; name: string }>;
+    account?: { id: number; name: string; email: string; roles: Array<"ADMIN">; sso?: boolean; hasPassword?: boolean };
     // The viewer's own OPEN plans pool (v2.47.0) — {planId, seat userId} pairs.
     ownPlans?: Array<{ id: number; userId: number; lastReviewedAt: number }>;
   },
 ) {
-  mockFetch.mockImplementation((url: string) => {
+  mockFetch.mockImplementation((url: string, init?: RequestInit) => {
     const u = String(url);
     const page = (items: unknown[]) =>
       jsonResponse(200, { items, page: 1, pageSize: 100, total: items.length });
+    if (u === "/api/v1/users/5/sso" && init?.method === "DELETE") {
+      return Promise.resolve(new Response(null, { status: 204 }));
+    }
+    if (u === "/api/v1/users/5") return Promise.resolve(jsonResponse(200, opts.account ?? {}));
     if (u.startsWith("/api/v1/teams/members?")) {
       const view = new URL(u, "http://localhost").searchParams.get("view");
       const items =
@@ -244,6 +249,24 @@ describe("UserDetails page", () => {
     // and no Succession-reviewed row (v2.47.2).
     expect(screen.queryByRole("link", { name: "Succession plan for Bob" })).toBeNull();
     expect(screen.queryByText("Succession reviewed")).toBeNull();
+  });
+
+  test("an admin can unlink another user's SSO identity from the authoritative details read", async () => {
+    localStorage.setItem(ROLE_KEY, JSON.stringify(["ADMIN"]));
+    mockApi(mockFetch, {
+      managed: [BOB_ROW],
+      account: { id: 5, name: "Bob", email: "bob@example.com", roles: [], sso: true, hasPassword: false },
+    });
+    const user = userEvent.setup();
+    renderDetails();
+
+    await user.click(await screen.findByRole("button", { name: "Unlink SSO identity" }));
+    expect(await screen.findByText(/set a password first if they must retain password access/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Unlink" }));
+    await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledWith(
+      "/api/v1/users/5/sso",
+      expect.objectContaining({ method: "DELETE" }),
+    ));
   });
 
   test("the subordinate card shows the last-login row with a relative time and absolute tooltip", async () => {

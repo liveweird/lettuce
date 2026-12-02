@@ -2,6 +2,7 @@
 // (transport in ./http, session state in ./session).
 
 import { asSupportedLanguage, loadLanguageWithin } from "../i18n";
+import { internalReturnLocation } from "../utils/url";
 import { API_BASE, ApiError, safeJson, timeoutSignal } from "./http";
 import type { components, paths } from "./schema";
 import {
@@ -16,6 +17,7 @@ type LoginBody = paths["/api/v1/login"]["post"]["requestBody"]["content"]["appli
 // Tokens, or (MFA-enabled accounts) a second-factor challenge — discriminate via isMfaChallenge.
 type LoginOk = paths["/api/v1/login"]["post"]["responses"]["200"]["content"]["application/json"];
 type LoginSuccess = components["schemas"]["LoginResponse"];
+type LogoutResponse = components["schemas"]["LogoutResponse"];
 export type MfaChallenge = components["schemas"]["MfaChallengeResponse"];
 
 export function isMfaChallenge(data: LoginOk): data is MfaChallenge {
@@ -101,22 +103,126 @@ export async function requestPasswordReset(email: string): Promise<void> {
   if (!res.ok) throw new ApiError(res.status, await safeJson(res));
 }
 
-export async function logout(): Promise<void> {
+/** Only an http(s) URL may be navigated to after provider logout. */
+function httpUrlOrNull(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  try {
+    const { protocol } = new URL(value);
+    return protocol === "https:" || protocol === "http:" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+// This only selects the logout retry. The server verifies the JWT and its SSO
+// session before it can renew or revoke anything.
+function isSsoRefreshToken(token: string): boolean {
+  const payload = token.split(".")[1];
+  if (!payload) return false;
+  try {
+    const claims = JSON.parse(atob(payload.replaceAll("-", "+").replaceAll("_", "/"))) as {
+      sid?: unknown;
+      ssoVersion?: unknown;
+    } | null;
+    return typeof claims?.sid === "string" && typeof claims.ssoVersion === "number";
+  } catch {
+    return false;
+  }
+}
+
+export async function logout(): Promise<string | null> {
   const { token, refreshToken } = captureSession();
   // Local sign-out is the security boundary and must not wait for a network round-trip.
   // It also clears partial/legacy sessions whose access token is already missing.
   clearSession();
-  if (!token) return;
+  if (!token) return null;
+  const signedOutSession = captureSession();
+  let endSessionUrl: string | null = null;
+  const signal = timeoutSignal();
+  const revoke = (accessToken: string) => fetch(`${API_BASE}/api/v1/logout`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ refreshToken }),
+    signal,
+  });
   try {
-    await fetch(`${API_BASE}/api/v1/logout`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      // Include the refresh token so an explicit logout revokes it too, not just the access token.
-      body: JSON.stringify({ refreshToken }),
-      signal: timeoutSignal(),
-    });
+    let res = await revoke(token);
+    if (res.status === 401 && refreshToken && isSsoRefreshToken(refreshToken)) {
+      // An idle SPA can be past its access-token expiry. Obtain a fresh bearer only
+      // for revocation. SSO logout revokes the whole family, including the new pair.
+      const refreshed = await fetch(`${API_BASE}/api/v1/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken }),
+        signal,
+      });
+      if (!refreshed.ok) return null;
+      const body = (await refreshed.json()) as Partial<LoginSuccess> | null;
+      if (typeof body?.token !== "string" || !body.token) return null;
+      res = await revoke(body.token);
+    }
+    if (res.status === 200 && res.headers?.get("Content-Type")?.includes("json")) {
+      endSessionUrl = httpUrlOrNull(((await res.json()) as Partial<LogoutResponse>).endSessionUrl);
+    }
   } catch {
     // Best-effort revoke: offline/timeout must not block the LOCAL sign-out — before v2.22.0
     // a rejected fetch skipped clearSession, leaving the user apparently signed in.
   }
+  // A new login while provider sign-out was pending owns the browser now.
+  return isSessionCurrent(signedOutSession) ? endSessionUrl : null;
+}
+
+export type LoginOptions = components["schemas"]["LoginOptionsResponse"];
+
+export async function loginOptions(): Promise<LoginOptions> {
+  const res = await fetch(`${API_BASE}/api/v1/login/options`, { signal: timeoutSignal() });
+  if (!res.ok) throw new ApiError(res.status, await safeJson(res));
+  return (await res.json()) as LoginOptions;
+}
+
+export async function exchangeSsoCode(code: string): Promise<LoginSuccess> {
+  const session = captureSession();
+  const body: components["schemas"]["SsoExchangeRequest"] = { code };
+  const res = await fetch(`${API_BASE}/api/v1/login/sso/exchange`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: timeoutSignal(),
+  });
+  if (!isSessionCurrent(session)) throw new SessionChangedError();
+  if (!res.ok) throw new ApiError(res.status, await safeJson(res));
+  const data = (await res.json()) as LoginSuccess;
+  await startSession(data, session);
+  return data;
+}
+
+const SSO_RETURN_KEY = "lettuce.sso.returnTo";
+
+export function startSsoLogin(from?: { pathname?: unknown; search?: unknown; hash?: unknown } | null): void {
+  try {
+    if (from && typeof from === "object") {
+      sessionStorage.setItem(SSO_RETURN_KEY, JSON.stringify({
+        pathname: from.pathname,
+        search: from.search,
+        hash: from.hash,
+      }));
+    } else {
+      sessionStorage.removeItem(SSO_RETURN_KEY);
+    }
+  } catch {
+    // Blocked storage only loses the post-login return location.
+  }
+  window.location.assign(`${API_BASE}/api/v1/login/sso/start`);
+}
+
+export function ssoReturnLocation(consume: boolean): string {
+  let from: unknown = null;
+  try {
+    const raw = sessionStorage.getItem(SSO_RETURN_KEY);
+    if (consume) sessionStorage.removeItem(SSO_RETURN_KEY);
+    if (raw !== null) from = JSON.parse(raw);
+  } catch {
+    // Unreadable or blocked storage reads as no remembered location.
+  }
+  return internalReturnLocation({ from });
 }

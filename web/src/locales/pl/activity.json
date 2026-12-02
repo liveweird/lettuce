@@ -138,6 +138,7 @@
     "careerRefChange": "{{label}}: {{from}} → {{to}}",
     "signedIn": "Zalogował/a się",
     "signedIn_mfa": "Zalogował/a się (z kodem logowania)",
+    "signedIn_sso": "Zalogował/a się przez SSO",
     "teamCreated": "Utworzył/a zespół {{team}}",
     "teamCreated_manager": "Utworzył/a zespół {{team}}, którym kieruje {{manager}}",
     "teamRenamed": "Zmienił/a nazwę zespołu {{from}} → {{to}}",

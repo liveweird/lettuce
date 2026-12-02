@@ -15,6 +15,7 @@ import {
   Alert,
   Button,
   Center,
+  Checkbox,
   Container,
   Paper,
   Stack,
@@ -34,6 +35,8 @@ import UserFormFields from "../components/UserFormFields";
 import { useDiscardGuard } from "../hooks/useDiscardGuard";
 import { saveErrorMessage } from "../utils/saveError";
 import { invalidateUser } from "../utils/userQueries";
+
+const canonicalEmail = (email: string) => email.trim().toLowerCase();
 
 export default function EditUser() {
   const { t } = useTranslation();
@@ -76,22 +79,32 @@ export default function EditUser() {
         roles: [...data.roles],
         uniqueId: data.uniqueId ?? "",
         language: asSupportedLanguage(data.language),
+        ssoApprovedEmail: data.ssoEmailLinkAllowed ? canonicalEmail(data.email) : null,
       });
-
   }
 
   if (!isAdmin()) return <Navigate to="/users" replace />;
   if (!idIsValid) return <Navigate to="/users" replace />;
 
+  const canApproveSso = typeof data?.ssoEmailLinkAllowed === "boolean";
+
   async function onSubmit(values: UserFormValues) {
     setError(null);
+    if (data?.hasPassword === false && values.roles.some((role) => role === "ADMIN" || role === "HR")) {
+      setError(t("users.passwordRequiredForProtection"));
+      return;
+    }
     setSubmitting(true);
     try {
+      const email = canonicalEmail(values.email);
+      const approved = values.ssoApprovedEmail === email;
+      const approvalChanged = approved !== data?.ssoEmailLinkAllowed || (approved && email !== canonicalEmail(data?.email ?? ""));
       await updateUser(id, {
         name: values.name,
         email: values.email,
         roles: values.roles,
         ...(values.uniqueId.trim() !== "" ? { uniqueId: values.uniqueId.trim() } : {}),
+        ...(canApproveSso && approvalChanged ? { ssoEmailLinkAllowed: approved } : {}),
       });
       // The language rides its own endpoint (v2.21.0) — saved only when actually changed,
       // AFTER the main update so a failed save never half-applies.
@@ -167,6 +180,18 @@ export default function EditUser() {
                 {/* The paid days-off allowance left this form in v2.32.0 — a manager edits
                     it on the person's days-off drill-down (/users/:id/days-off). */}
                 <UserFormFields form={form} />
+                {canApproveSso && (
+                  <Checkbox
+                    label={t("users.ssoEmailApproval")}
+                    description={t("users.ssoEmailApprovalHint")}
+                    disabled={!form.values.email.trim()}
+                    checked={form.values.ssoApprovedEmail === canonicalEmail(form.values.email)}
+                    onChange={(event) => form.setFieldValue(
+                      "ssoApprovedEmail",
+                      event.currentTarget.checked ? canonicalEmail(form.values.email) : null,
+                    )}
+                  />
+                )}
                 {error && (
                   <Alert color="red" variant="light">
                     {error}

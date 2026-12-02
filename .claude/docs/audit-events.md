@@ -5,17 +5,23 @@ The catalog of every audit event emitted today (moved verbatim from `.claude/doc
 #### Authentication and sessions
 
 - `login.success` / `login.failure` (with `reason`) / `login.lockout` / `login.rejected_locked`
-- `logout`
+- `login.sso_success` (userId, outcome: existing/linked/created) / `login.sso_failure` (reason, `ip` — the same source as `login.failure`'s — and, where available, userId, email, provider subject and host)
+- `logout` (SSO provider sign-out can also report `sso` as redirected, unsupported or unavailable)
 - `refresh.rejected` (with `reason`)
 - `password.changed` / `password.change_denied`
 - `password_reset.requested` / `password_reset.throttled` / `password_reset.unknown_email` / `password_reset.deactivated` (deactivated account silently skipped) / `password_reset.completed` / `password_reset.send_failed`
 - `login.mfa_challenge` / `login.mfa_success` / `login.mfa_failure` (with `reason`: unknown_challenge/expired/wrong_code/too_many_attempts/user_gone; also `ip` since checkup #36/C6 — the `login.failure` sibling field, missing from the other reasons until then) / `login.mfa_send_failed` / `login.mfa_unavailable` / `login.mfa_throttled` (with `ip`/`email`/`userId` — checkup #36 Tier D: the account already has `security.mfa.maxPendingChallenges` live pending challenges, so no new one is minted and no email sent) (the v2.4.0 email-MFA flow — never the code itself)
+
+- `password_reset.sso_only` records a skipped reset for a passwordless user (email and userId).
 
 #### Authorization
 
 - `authz.denied` (every 403, from the `StatusPages` handler, with method/path/caller)
 
 #### Users
+
+- `user.sso_linked` (userId, issuerHost and `subject` — the provider subject) / `user.sso_unlinked` (byUserId, targetUserId, host and deleted). Automatic provisioning records `user.created` with `via=sso`.
+- `user.sso_email_approval_changed` records administrator approval or revocation and automatic clearing after an email change (byUserId, targetUserId and approved).
 
 - `user.created` (also once per mass-import row) / `user.deleted` / `user.updated` (name/email changes, with `nameFrom`/`nameTo`, `emailFrom`/`emailTo` deltas only when they changed — email is the login identifier; the pre-v2.15.0 `careerPathFrom/To`-style entry-id deltas are historical — career changes moved to the `career_position.*` events) / `user.deactivated` / `user.reactivated` (the V44 reversible account disable; since v2.17.0 also `careerPositionId` + `careerPositionEndDate` on deactivate / `careerPositionId` on reactivate — only when a final career position was actually closed/reopened, omitted otherwise) / `user.roles_changed` (comma-joined sorted `from`/`to` sets, `""` = none) / `user.features_changed` (the V46 per-user feature flags — byUserId/targetUserId + comma-joined sorted `from`/`to` disabled sets, `""` = none; emitted only on an actual change)
 - `user.email_notifications_changed` (the V51 email-mirror opt-out — byUserId/targetUserId + boolean `from`/`to`; emitted only on an actual change)

@@ -1,5 +1,7 @@
 package ch.nokillswit
 
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -7,6 +9,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +28,27 @@ class AnonymousAccessTest {
     @Test
     fun `every bearer-authenticated operation answers 401 to an anonymous request`() = testApplication {
         usePostgresTestcontainer()
-        val client = jsonClient()
+        sweepAnonymous(jsonClient())
+    }
+
+    /**
+     * The same sweep with SSO ENABLED: the sign-in routes only exist then (`/login/sso/...` answers 404 when disabled), and the
+     * SSO-only operation `DELETE /users/{id}/sso` must be as closed to anonymous callers as every other bearer route. The
+     * SSO routes themselves are anonymous by design (`security: []`): they must be mounted - no 404 - and must answer
+     * without an Authorization header, never with a 5xx.
+     */
+    @Test
+    fun `with SSO enabled every bearer operation still answers 401 and the anonymous SSO routes are really mounted`() = testApplication {
+        ssoApp(StubIdp())
+        sweepAnonymous(jsonClient())
+        val browser = browser()
+        assertEquals(HttpStatusCode.OK, browser.get("/api/v1/login/options").status)
+        assertEquals(HttpStatusCode.Found, browser.get(START).status)
+        assertEquals(HttpStatusCode.Found, browser.get("$CALLBACK?state=x").status)
+        assertEquals(HttpStatusCode.Unauthorized, browser.exchange("x", null).status)
+    }
+
+    private suspend fun ApplicationTestBuilder.sweepAnonymous(client: HttpClient) {
         val paths = OpenApiSpec.parsed.paths
         var swept = 0
         val failures = mutableListOf<String>()

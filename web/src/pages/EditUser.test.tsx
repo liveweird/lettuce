@@ -43,6 +43,8 @@ const EXISTING_USER = {
   careerPath: null as Entry | null,
   careerSpecialization: null as Entry | null,
   seniorityLevel: null as Entry | null,
+  hasPassword: true,
+  ssoEmailLinkAllowed: undefined as boolean | undefined,
 };
 
 describe("EditUser page", () => {
@@ -151,6 +153,22 @@ describe("EditUser page", () => {
     const puts = mockFetch.mock.calls.filter(([, init]) => (init as RequestInit)?.method === "PUT");
     expect(puts.map(([url]) => url)).toEqual(["/api/v1/users/7", "/api/v1/users/7/language"]);
     expect(JSON.parse((puts[1][1] as { body: string }).body)).toEqual({ language: "pl" });
+  });
+
+  test.each([false, true])("a changed email requires fresh SSO approval (explicitly approved: %s)", async (approve) => {
+    mockApi({ user: { ...EXISTING_USER, ssoEmailLinkAllowed: true } });
+    const user = userEvent.setup();
+    renderEditUser();
+    const approval = await screen.findByRole("checkbox", { name: /allow sso to link/i });
+    expect(approval).toBeChecked();
+    const email = screen.getByRole("textbox", { name: "Email" });
+    await user.clear(email);
+    await user.type(email, "new@example.com");
+    expect(approval).not.toBeChecked();
+    if (approve) await user.click(approval);
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+    await waitFor(() => expect(screen.getByTestId("probe")).toHaveTextContent("/users"));
+    expect(putBody()).toMatchObject({ email: "new@example.com", ssoEmailLinkAllowed: approve });
   });
 
   test("an unchanged language sends no language PUT", async () => {
@@ -271,6 +289,17 @@ describe("EditUser page", () => {
 
     await waitFor(() => expect(screen.getByTestId("probe")).toHaveTextContent("/users"));
     expect(putBody().roles).toEqual(["ADMIN"]);
+  });
+
+  test("does not grant a protected role to a passwordless account", async () => {
+    mockApi({ user: { ...EXISTING_USER, roles: ["ADMIN"], hasPassword: false } });
+    const user = userEvent.setup();
+    renderEditUser(7);
+
+    await screen.findByRole("button", { name: "Remove role Admin" });
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+    expect(await screen.findByText(/set a password.*before granting admin or hr/i)).toBeInTheDocument();
+    expect(mockFetch.mock.calls.some(([, init]) => (init as RequestInit)?.method === "PUT")).toBe(false);
   });
 
   test("non-numeric id in URL redirects to /users without fetching", () => {

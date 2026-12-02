@@ -1,25 +1,35 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
+import { Link as RouterLink, parsePath, useLocation, useNavigate } from "react-router-dom";
 import {
   Alert,
   Anchor,
   Button,
   Center,
+  Divider,
   PasswordInput,
   PinInput,
   Stack,
   Text,
   TextInput,
 } from "@mantine/core";
+import { useQuery } from "@tanstack/react-query";
 import { isEmail, isNotEmpty, useForm } from "@mantine/form";
 import { ApiError } from "../api/http";
-import { isMfaChallenge, login, verifyMfa, type MfaChallenge } from "../api/auth";
+import { isMfaChallenge, login, loginOptions, ssoReturnLocation, startSsoLogin, verifyMfa, type MfaChallenge } from "../api/auth";
 import { SessionChangedError } from "../api/session";
 import { consumeSignedOut } from "../auth";
 import AuthCard from "../components/AuthCard";
+import { internalReturnLocation } from "../utils/url";
 
-type LocationState = { from?: { pathname?: string } } | null;
+const SSO_ERRORS = ["cancelled", "expired", "failed", "not_allowed"] as const;
+type SsoError = (typeof SSO_ERRORS)[number];
+
+function ssoErrorFromHash(hash: string): SsoError | null {
+  const code = new URLSearchParams(hash.slice(1)).get("sso_error");
+  if (code === null) return null;
+  return SSO_ERRORS.find((known) => known === code) ?? "failed";
+}
 
 export default function Login() {
   const { t } = useTranslation();
@@ -31,6 +41,18 @@ export default function Login() {
   // Email MFA (v2.4.0): non-null switches the card to the code-entry step.
   const [challenge, setChallenge] = useState<MfaChallenge | null>(null);
   const [code, setCode] = useState("");
+  const [ssoError, setSsoError] = useState<SsoError | null>(() => ssoErrorFromHash(location.hash));
+  const options = useQuery({ queryKey: ["loginOptions"], queryFn: loginOptions, retry: false, staleTime: 60_000 });
+  const sso = options.data?.sso ?? null;
+
+  useEffect(() => {
+    if (location.hash.includes("sso_error")) {
+      navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, state: location.state ?? { from: parsePath(ssoReturnLocation(false)) } },
+      );
+    }
+  }, [location.hash, location.pathname, location.search, location.state, navigate]);
 
   const form = useForm({
     initialValues: { email: "", password: "" },
@@ -41,12 +63,13 @@ export default function Login() {
   });
 
   function finishSignIn() {
-    const from = (location.state as LocationState)?.from?.pathname;
-    navigate(from ?? "/", { replace: true });
+    ssoReturnLocation(true);
+    navigate(internalReturnLocation(location.state), { replace: true });
   }
 
   async function onSubmit(values: { email: string; password: string }) {
     setError(null);
+    setSsoError(null);
     setSignedOut(false);
     setSubmitting(true);
     try {
@@ -159,6 +182,34 @@ export default function Login() {
 
   return (
     <AuthCard title={t("auth.signIn")}>
+      {ssoError && (
+        <Alert color="red" variant="light">
+          {t(`auth.ssoError.${ssoError}`)}
+        </Alert>
+      )}
+      {sso && (
+        <>
+          <Button
+            type="button"
+            variant="default"
+            fullWidth
+            onClick={() => startSsoLogin((location.state as { from?: Location } | null)?.from)}
+          >
+            {t("auth.ssoSignIn", { label: sso.label })}
+          </Button>
+          <Divider label={t("auth.ssoOr")} labelPosition="center" />
+        </>
+      )}
+      {!sso && options.isError && (
+        <Alert color="yellow" variant="light">
+          <Stack gap="xs" align="start">
+            {t("auth.ssoOptionsUnavailable")}
+            <Button type="button" size="compact-sm" variant="subtle" loading={options.isFetching} onClick={() => void options.refetch()}>
+              {t("auth.retrySsoOptions")}
+            </Button>
+          </Stack>
+        </Alert>
+      )}
       <form onSubmit={form.onSubmit(onSubmit)} noValidate>
         <Stack>
           <TextInput
@@ -168,6 +219,8 @@ export default function Login() {
             autoFocus
             autoComplete="username"
             spellCheck={false}
+            required
+            withAsterisk={false}
             maxLength={254}
             {...form.getInputProps("email")}
           />
@@ -175,6 +228,8 @@ export default function Login() {
             label={t("auth.password")}
             name="password"
             autoComplete="current-password"
+            required
+            withAsterisk={false}
             {...form.getInputProps("password")}
           />
           {signedOut && !form.isDirty() && !error && (

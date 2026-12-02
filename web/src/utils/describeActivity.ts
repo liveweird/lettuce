@@ -220,7 +220,9 @@ function careerSentence(entry: ActivityEntry, c: ActivityContext): string {
 
 function accountSentence(entry: ActivityEntry, c: ActivityContext): string {
   if (entry.eventType === "SIGNED_IN") {
-    return c.t("activity.event.signedIn", { context: entry.params.mfa === "true" ? "mfa" : undefined });
+    // An identity-provider sign-in skips email MFA, so the two never combine.
+    const context = entry.params.sso === "true" ? "sso" : entry.params.mfa === "true" ? "mfa" : undefined;
+    return c.t("activity.event.signedIn", { context });
   }
   if (entry.eventType === "SIGNED_OUT") return c.t("activity.event.signedOut");
   return entry.eventType;

@@ -8,6 +8,8 @@ import ch.nokillswit.alerts.AlertService
 import ch.nokillswit.alerts.AlertServiceKey
 import ch.nokillswit.auth.TokenBlocklistService
 import ch.nokillswit.auth.TokenBlocklistServiceKey
+import ch.nokillswit.auth.sso.SsoStore
+import ch.nokillswit.auth.sso.SsoStoreKey
 import ch.nokillswit.daysoff.DaysOffCalendarShareable
 import ch.nokillswit.daysoff.DaysOffEventService
 import ch.nokillswit.daysoff.DaysOffEventServiceKey
@@ -291,8 +293,7 @@ private fun Application.accountEventService(database: R2dbcDatabase): AccountEve
 }
 
 suspend fun Application.configureDatabase() {
-    val database = connectPooled()
-    attributes.put(R2dbcDatabaseKey, database)
+    val database = publishDatabase()
     val userService = UserService(database)
     attributes.put(UserServiceKey, userService)
     attributes.put(CareerPositionServiceKey, CareerPositionService(database))
@@ -411,4 +412,11 @@ suspend fun Application.configureDatabase() {
     attributes.put(ShareAccessKey, ShareAccess(shareService, userService))
     attributes.put(AlertServiceKey, AlertService(database))
     attributes.put(TokenBlocklistServiceKey, TokenBlocklistService(database))
+}
+
+private fun Application.publishDatabase(): R2dbcDatabase {
+    val database = connectPooled()
+    attributes.put(R2dbcDatabaseKey, database)
+    attributes.put(SsoStoreKey, SsoStore(database, attributes[FieldCipherKey]))
+    return database
 }

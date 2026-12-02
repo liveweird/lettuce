@@ -13,6 +13,7 @@ const ROLES_KEY = "lettuce.auth.roles";
 const LEGACY_ROLE_KEY = "lettuce.auth.role";
 const USER_ID_KEY = "lettuce.auth.userId";
 const SESSION_SYNC_KEY = "lettuce.auth.sessionSync";
+const HAS_PASSWORD_KEY = "lettuce.auth.hasPassword";
 
 export type SessionSnapshot = {
   generation: number;
@@ -299,6 +300,11 @@ export function hasFeature(feature: Feature): boolean {
   return !getDisabledFeatures().includes(feature);
 }
 
+/** False only for a passwordless account; an older session without the field keeps the affordance. */
+export function hasPassword(): boolean {
+  return localStorage.getItem(HAS_PASSWORD_KEY) !== "false";
+}
+
 export function isAdmin(): boolean {
   return getRoles().includes("ADMIN");
 }
@@ -319,6 +325,7 @@ export function clearSession(): void {
   localStorage.removeItem(LEGACY_ROLE_KEY);
   localStorage.removeItem(USER_ID_KEY);
   localStorage.removeItem(DISABLED_FEATURES_KEY);
+  localStorage.removeItem(HAS_PASSWORD_KEY);
   publishSessionChange(true);
 }
 
@@ -331,6 +338,7 @@ function writeSession(data: LoginSuccess, newSession: boolean): void {
   localStorage.setItem(ROLES_KEY, JSON.stringify(data.roles));
   localStorage.setItem(USER_ID_KEY, String(data.userId));
   localStorage.setItem(DISABLED_FEATURES_KEY, JSON.stringify(data.disabledFeatures ?? []));
+  localStorage.setItem(HAS_PASSWORD_KEY, String(data.hasPassword !== false));
   // Apply the user's stored language (V61) — one chokepoint covers login, the MFA step, and
   // the silent refresh (so an admin change propagates within the refresh window). The
   // data.language truthiness guard keeps a mid-deploy older server harmless (the

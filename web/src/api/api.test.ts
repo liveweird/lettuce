@@ -15,7 +15,7 @@ import {
   subscribeSessionBoundary,
   subscribeSessionChange,
 } from "./session";
-import { login, logout, verifyMfa } from "./auth";
+import { login, logout, ssoReturnLocation, startSsoLogin, verifyMfa } from "./auth";
 import { setUserLanguage, updateUserFeatures } from "./users";
 import i18n from "../i18n";
 import { listFeedbacks } from "./feedbacks";
@@ -281,6 +281,60 @@ describe("logout", () => {
 
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
+  });
+
+  test("returns a validated provider end-session URL after clearing locally", async () => {
+    localStorage.setItem(TOKEN_KEY, "jwt-123");
+    mockFetch.mockResolvedValue(Response.json({ endSessionUrl: "https://idp.example/logout" }));
+
+    await expect(logout()).resolves.toBe("https://idp.example/logout");
+    expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
+  });
+
+  test("ignores a non-http provider end-session URL", async () => {
+    localStorage.setItem(TOKEN_KEY, "jwt-123");
+    mockFetch.mockResolvedValue(Response.json({ endSessionUrl: "javascript:alert(1)" }));
+
+    await expect(logout()).resolves.toBeNull();
+  });
+
+  test("gets a fresh bearer for logout when the old bearer expired without restoring the session", async () => {
+    const refresh = `header.${btoa(JSON.stringify({ sid: "sso-session", ssoVersion: 0 }))}.signature`;
+    localStorage.setItem(TOKEN_KEY, "expired-access");
+    localStorage.setItem(REFRESH_TOKEN_KEY, refresh);
+    mockFetch
+      .mockResolvedValueOnce(jsonResponse(401, {}))
+      .mockResolvedValueOnce(jsonResponse(200, tokenPair()))
+      .mockResolvedValueOnce(Response.json({ endSessionUrl: "https://idp.example/logout" }));
+
+    await expect(logout()).resolves.toBe("https://idp.example/logout");
+    expect(mockFetch.mock.calls.map(([url]) => url)).toEqual([
+      "/api/v1/logout", "/api/v1/refresh", "/api/v1/logout",
+    ]);
+    const [, retry] = mockFetch.mock.calls[2];
+    expect(new Headers((retry as RequestInit).headers).get("Authorization")).toBe("Bearer new-access");
+    expect(JSON.parse((retry as RequestInit).body as string)).toEqual({ refreshToken: refresh });
+    expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
+    expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
+  });
+
+  test("does not mint another refresh token for an expired password session during logout", async () => {
+    localStorage.setItem(TOKEN_KEY, "expired-access");
+    localStorage.setItem(REFRESH_TOKEN_KEY, `header.${btoa(JSON.stringify({ typ: "refresh" }))}.signature`);
+    mockFetch.mockResolvedValueOnce(jsonResponse(401, {}));
+    await expect(logout()).resolves.toBeNull();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
+  });
+
+  test("does not redirect a newly signed-in browser when a previous logout finishes", async () => {
+    localStorage.setItem(TOKEN_KEY, "old-access");
+    const response = deferred<Response>();
+    mockFetch.mockReturnValueOnce(response.promise);
+    const signingOut = logout();
+    localStorage.setItem(TOKEN_KEY, "another-session");
+    response.resolve(Response.json({ endSessionUrl: "https://idp.example/logout" }));
+    await expect(signingOut).resolves.toBeNull();
   });
 });
 
@@ -727,5 +781,33 @@ describe("shouldRetryQuery", () => {
     expect(shouldRetryQuery(1, new ApiError(503, null))).toBe(true);
     expect(shouldRetryQuery(2, new ApiError(503, null))).toBe(false);
     expect(shouldRetryQuery(0, new SessionChangedError())).toBe(false);
+  });
+});
+
+describe("startSsoLogin", () => {
+  afterEach(() => {
+    sessionStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  test("remembers the return location, then navigates to the start endpoint", () => {
+    const assign = vi.spyOn(window.location, "assign").mockImplementation(() => undefined);
+    startSsoLogin({ pathname: "/teams", search: "?page=2", hash: "" });
+    expect(JSON.parse(sessionStorage.getItem("lettuce.sso.returnTo") ?? "null")).toEqual({
+      pathname: "/teams",
+      search: "?page=2",
+      hash: "",
+    });
+    expect(assign).toHaveBeenCalledWith("/api/v1/login/sso/start");
+    expect(ssoReturnLocation(true)).toBe("/teams?page=2");
+    expect(sessionStorage.getItem("lettuce.sso.returnTo")).toBeNull();
+  });
+
+  test("without a return location it clears any stale one", () => {
+    const assign = vi.spyOn(window.location, "assign").mockImplementation(() => undefined);
+    sessionStorage.setItem("lettuce.sso.returnTo", JSON.stringify({ pathname: "/old" }));
+    startSsoLogin(undefined);
+    expect(sessionStorage.getItem("lettuce.sso.returnTo")).toBeNull();
+    expect(assign).toHaveBeenCalledWith("/api/v1/login/sso/start");
   });
 });

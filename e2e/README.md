@@ -12,6 +12,7 @@ cd e2e
 npm install
 npm run install:browsers      # one-time: download Chromium
 npm test                      # brings the stack up (docker compose), runs specs, tears it down
+npm run test:sso              # opt-in: owns a disposable SSO stack + local stub IdP
 ```
 
 - `global-setup.ts` starts `docker compose up -d --build` and waits for `:8080` — **unless a stack
@@ -29,6 +30,16 @@ npm test                      # brings the stack up (docker compose), runs specs
   disables the demo users for good), and the three Mailpit specs skip unless something answers on
   the configured `E2E_MAILPIT_URL` — point it at that target's mail catcher, or at an unreachable
   address to skip those specs.
+- **SSO is deliberately separate from the ordinary suite.** `npm run test:sso` uses alternate
+  loopback ports (app `18081`, Mailpit `18025`, Teams stub `18089`, OIDC stub `18090`; Postgres is
+  not published on the host at all — `15432` belongs to the `lettuce-perf` stack), starts the base compose file plus
+  `e2e/compose.sso.yaml` as the disposable `lettuce-sso` project, runs only `sso.spec.ts`, and
+  removes the project and volumes afterward. The overlay uses the committed dependency-free
+  provider in `e2e/stub-idp/`; it never needs or contacts a real Okta tenant. Ordinary `npm test`
+  skips this spec unless `E2E_SSO=1`, so standard CI and the default demo on `8080` remain
+  untouched. Override an occupied alternate port with `SSO_E2E_APP_PORT`,
+  `SSO_E2E_MAILPIT_PORT`, `SSO_E2E_TEAMS_STUB_PORT`, or `SSO_E2E_STUB_PORT`; the runner checks
+  every published port before `up` and names the occupied ones instead of failing half-way.
 
 Two Docker-free static gates ride every spec change (2026-08 — run both before merging, like
 the web package's lint/knip):
@@ -50,6 +61,7 @@ files' tests are order-dependent, e.g. `users-import`); different files run conc
 only sound because **every spec file owns its server-side state exclusively** — the standing rule
 for any new or edited spec:
 
+- **`sso.spec.ts` is outside this pool.** It runs only through `npm run test:sso`, on its OWN disposable `lettuce-sso` stack (own database, own ports), never on the shared dev/e2e stack, so it shares no state with the four-worker suite and needs no ownership rows here; ordinary `npm test` skips it unless `E2E_SSO=1`. Its throwaway accounts use unique marker names and are deleted by the spec itself.
 - **Shared read-mostly actor**: `Manager CCC` signs in from `goals.spec.ts` (the skip-level chain create), `kudos.spec.ts`, and `pulse.spec.ts` — none of them mutates CCC's own account/team state, so no collision exists today; a future spec giving Manager CCC owned mutable state must check these three first.
 - **Feedbacks**: each file owns its provider × recipient pairs outright (the server's per-recipient no-duplicate rule since v3.1.0 — a draft from P naming X blocks every other open P→X draft, whatever the other recipients) — the server
   409s a create while an *open* (DRAFT/REQUESTED) duplicate exists, and identically-worded bell
@@ -158,6 +170,7 @@ scenario file is the design.
 - [`pulse-tutorial.spec.ts`](scenarios/pulse-tutorial.md) — the "How pulse surveys work" guided tutorial (v3.21.0, the first three-audience walk): the admin's 11-or-12-step (computed from whether the admin manages a team), the manager's 8-step, and the team member's 7-step read-only walks, landmark order, and the return to the Pulse surveys page with no non-GET API request issued during the walk.
 - [`succession-tutorial.spec.ts`](scenarios/succession-tutorial.md) — the "How succession plans work" guided tutorial (v3.22.0, the ninth and last feature-area tutorial): the manager's 13-step and the non-manager's 5-step read-only walk, landmark order, and the return to the Succession plans page with no non-GET API request issued during the walk.
 - [`sharing.spec.ts`](scenarios/sharing.md) — document sharing (v4.8.0) on a throwaway provider/subject/sharee trio: the provider shares a sent feedback with an end date from the view page, the sharee follows the bell notification to a read-only view (banner, no Share/Withdraw) and finds it on the Shared screen, the provider withdraws from the dialog, and the sharee's Active-filtered list is empty with the direct URL refused.
+- [`sso.spec.ts`](scenarios/sso.md) — opt-in OIDC SSO through the committed stub provider: JIT account creation and deep-link restoration, linking an existing password account without losing password fallback, admin unlink/relink of a passwordless identity, provider-session logout, and refusal for additional-role or Lettuce-MFA accounts. Runs only with `npm run test:sso` on its disposable stack.
 - [`mass-share.spec.ts`](scenarios/mass-share.md) — mass sharing of performance reviews (v4.10.0) on a throwaway manager/two-reports/sharee cast: the manager follows Team's performance → "Share reviews…", narrows by team, "Select all matching", shares both DRAFT reviews with an end date in one dialog ("New shares: 2"), the sharee gets ONE summary bell card to the Shared screen with two Active rows and reads one read-only ("Shared with you by", no Share button), the manager withdraws that one from the review's Share dialog, and the sharee's Active-filtered list keeps only the other. (An empty period timeline is filled once by ADMIN as a precondition.)
 - [`days-off-sharing.spec.ts`](scenarios/days-off-sharing.md) — days-off calendar sharing (v4.11.0) on a throwaway manager/two-reports/sharee cast: the manager shares one report's calendar from the row's Share icon on the managed calendar (a chain manager sees the pool's name on the cell), the sharee follows the bell card to the "Shared with me" scope (row highlighted, "Shared by", the absence as plain "Paid" — pool name redacted, entry read refused), the manager mass-shares both from the team tab's "Share calendars…" page (R1 already shared and left unchanged, "New shares: 1"), the sharee gets ONE summary card and lists both, then the report — the calendar's author — withdraws the manager's share from their own row's Share dialog and the sharee's scope keeps only the other.
 - [`org-chart.spec.ts`](scenarios/org-chart.md) — the org-chart canvas and its drill-downs, plus the v2.40.0 team collapse/expand (cascading fold of a hidden member's own subtree), and (v4.17.0) the "As of" date: a past day (`?asOf=`) still draws the seed teams, flags itself with the badge and Today button, and Today resets the URL.

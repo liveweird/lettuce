@@ -567,6 +567,46 @@ describe("App shell", () => {
       expect(screen.getByRole("menuitem", { name: /logout/i })).toBeInTheDocument();
     });
 
+    describe("logout", () => {
+      function mockLogout(body: Response) {
+        (globalThis.fetch as ReturnType<typeof vi.fn>).mockImplementation((url: string) =>
+          Promise.resolve(
+            url === "/api/v1/logout" ? body : new Response(JSON.stringify({ items: [] }), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            }),
+          ),
+        );
+      }
+
+      async function clickLogout() {
+        const user = userEvent.setup();
+        renderApp("/");
+        await user.click(await screen.findByRole("button", { name: /User menu/ }));
+        await user.click(await screen.findByRole("menuitem", { name: "Logout" }));
+      }
+
+      test("signs out locally and returns to the sign-in page without a provider redirect", async () => {
+        const assign = vi.spyOn(window.location, "assign").mockImplementation(() => undefined);
+        mockLogout(new Response(null, { status: 204 }));
+        await clickLogout();
+        expect(await screen.findByRole("button", { name: /^Sign in$/ })).toBeInTheDocument();
+        expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
+        expect(assign).not.toHaveBeenCalled();
+        assign.mockRestore();
+      });
+
+      test("an SSO session goes to the sign-in page at once, then to the provider's end-session URL", async () => {
+        const assign = vi.spyOn(window.location, "assign").mockImplementation(() => undefined);
+        mockLogout(Response.json({ endSessionUrl: "https://idp.example/logout" }));
+        await clickLogout();
+        expect(await screen.findByRole("button", { name: /^Sign in$/ })).toBeInTheDocument();
+        expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
+        await waitFor(() => expect(assign).toHaveBeenCalledWith("https://idp.example/logout"));
+        assign.mockRestore();
+      });
+    });
+
     test("shows the signed-in user's name in the header", async () => {
       localStorage.setItem(USER_ID_KEY, "7");
       const mockFetch = globalThis.fetch as ReturnType<typeof vi.fn>;

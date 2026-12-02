@@ -56,8 +56,8 @@ internal fun rollupSettleMillis(intervalMillis: Long): Long = maxOf(ROLLUP_SETTL
  * The advisory lock the cluster section of a tick takes (`pg_try_advisory_xact_lock`, the single-`bigint` form): the ASCII bytes of
  * "LettTele". One process per tick holds it, so a second replica would never repeat the cluster work. A row lock cannot do the
  * job: the work is "whoever gets here first this interval", with no row to lock until it has been done. It is disjoint from the
- * other advisory locks: MFA's single-`bigint` keys are user ids, and the share and team locks use the two-`int` form (PostgreSQL's
- * two keyspaces never overlap).
+ * other advisory locks: MFA's single-`bigint` keys are user ids, and the share, team and SSO-store locks (namespaces 86, 93
+ * and 97) use the two-`int` form (PostgreSQL's two keyspaces never overlap).
  */
 internal const val TELEMETRY_LOCK_KEY = 0x4C65747454656C65L
 

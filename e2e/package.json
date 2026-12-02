@@ -10,6 +10,7 @@
   },
   "scripts": {
     "test": "playwright test",
+    "test:sso": "node scripts/run-sso.mjs",
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",
     "perf": "playwright test -c playwright.perf.config.ts",

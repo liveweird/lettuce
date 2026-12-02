@@ -16,6 +16,7 @@ import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.authz.ForbiddenException
 import ch.nokillswit.authz.NotFoundException
 import ch.nokillswit.authz.caller
+import ch.nokillswit.authz.isAdmin
 import ch.nokillswit.authz.isHr
 import ch.nokillswit.authz.requireAdmin
 import ch.nokillswit.authz.requireCanAssignRoles
@@ -39,6 +40,7 @@ import ch.nokillswit.infra.paging.optionalString
 import ch.nokillswit.infra.paging.optionalUIntSet
 import ch.nokillswit.infra.paging.toPage
 import java.time.LocalDate
+import java.net.URI
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.resources.Resource
@@ -95,6 +97,10 @@ class Users {
         class Password(val parent: Id)
 
         @Serializable
+        @Resource("sso")
+        class Sso(val parent: Id)
+
+        @Serializable
         @Resource("deactivate")
         class Deactivate(val parent: Id)
 
@@ -127,6 +133,7 @@ private const val MAX_IMPORT_CSV_CHARS = 256 * 1024
 
 fun Application.configureUserRoutes() {
     val userService = attributes[UserServiceKey]
+    val ssoEnabled = environment.config.propertyOrNull("sso.enabled")?.getString()?.trim().toBoolean()
     val careerPositionService = attributes[CareerPositionServiceKey]
     // For the password-changed notification (published by configureDatabase, which loads earlier).
     val notificationService = attributes[NotificationServiceKey]
@@ -255,6 +262,7 @@ fun Application.configureUserRoutes() {
                     roles = req.roles?.toSet() ?: emptySet(),
                     uniqueId = uniqueId,
                     language = req.language ?: DEFAULT_LANGUAGE,
+                    ssoEmailLinkAllowed = true,
                 )
                 val id = userService.create(user)
                 val createdFields = mutableListOf<Pair<String, Any?>>(
@@ -349,7 +357,11 @@ fun Application.configureUserRoutes() {
                 // lastLoginAt follows the exact same visibility rule (v3.9.1) — self, chain
                 // manager, or HR; 0 (never logged in) maps to null like `never` everywhere.
                 val lastLoginAt = user.lastLoginAt.takeIf { canSeeSeniority && it != 0L }
-                call.respond(HttpStatusCode.OK, user.toResponse(route.id, visible, lastLoginAt))
+                val showSignInMethods = caller.userId == route.id || caller.isAdmin()
+                call.respond(
+                    HttpStatusCode.OK,
+                    user.toResponse(route.id, visible, lastLoginAt, showSignInMethods, ssoEnabled && caller.isAdmin()),
+                )
             }
             put<Users.Id> { route ->
                 val caller = call.caller()
@@ -360,6 +372,7 @@ fun Application.configureUserRoutes() {
                 // Authz before validation: an unauthorized roles/unique-id change is 403, not 400.
                 requireCanAssignRoles(caller, existing.roles, req.roles.toSet())
                 requireCanAssignUniqueId(caller, req.uniqueId, existing.uniqueId)
+                if (req.ssoEmailLinkAllowed != null) requireAdmin(caller)
                 // Canonical identity fields (v2.35.0, MT-001/MT-002) — after the guards
                 // (403 wins over 400), before validation and every use below.
                 val name = sanitizeSingleLine(req.name, "Name")
@@ -381,7 +394,7 @@ fun Application.configureUserRoutes() {
                     roles = req.roles.toSet(),
                     uniqueId = uniqueId ?: existing.uniqueId,
                 )
-                val updated = userService.update(route.id, user)
+                val updated = userService.update(route.id, user, req.ssoEmailLinkAllowed)
                 if (updated == 0) {
                     throw NotFoundException("User not found")
                 }
@@ -419,6 +432,15 @@ fun Application.configureUserRoutes() {
                         "to" to req.roles.toSet().joinedNames(),
                     )
                 }
+                val approved = req.ssoEmailLinkAllowed ?: (existing.ssoEmailLinkAllowed && email == existing.email)
+                if (approved != existing.ssoEmailLinkAllowed) {
+                    audit(
+                        "user.sso_email_approval_changed",
+                        "byUserId" to caller.userId.toLong(),
+                        "targetUserId" to route.id.toLong(),
+                        "approved" to approved,
+                    )
+                }
                 call.respond(HttpStatusCode.NoContent)
             }
             put<Users.Id.Password> { route ->
@@ -432,7 +454,9 @@ fun Application.configureUserRoutes() {
                 if (caller.userId == route.parent.id) {
                     val existing = userService.read(route.parent.id)
                         ?: throw NotFoundException("User not found")
-                    if (req.currentPassword == null || !verifyPassword(req.currentPassword, existing.passwordHash)) {
+                    if (req.currentPassword == null || existing.passwordHash == null ||
+                        !verifyPassword(req.currentPassword, existing.passwordHash)
+                    ) {
                         audit(
                             "password.change_denied",
                             "targetUserId" to route.parent.id.toLong(),
@@ -462,6 +486,21 @@ fun Application.configureUserRoutes() {
                         type = NotificationType.PASSWORD_CHANGED,
                         params = if (caller.userId == route.parent.id) emptyMap() else mapOf("self" to "admin"),
                     ),
+                )
+                call.respond(HttpStatusCode.NoContent)
+            }
+            delete<Users.Id.Sso> { route ->
+                val caller = call.caller()
+                requireAdmin(caller)
+                val target = route.parent.id
+                if (caller.userId == target) throw ForbiddenException("You cannot unlink your own identity")
+                val identity = userService.unlinkSso(target) ?: throw NotFoundException("Linked identity not found")
+                audit(
+                    "user.sso_unlinked",
+                    "byUserId" to caller.userId.toLong(),
+                    "targetUserId" to target.toLong(),
+                    "host" to URI(identity.issuer).host,
+                    "deleted" to identity.deleted,
                 )
                 call.respond(HttpStatusCode.NoContent)
             }

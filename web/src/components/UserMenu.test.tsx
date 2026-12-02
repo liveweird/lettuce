@@ -165,6 +165,14 @@ describe("UserMenu", () => {
     expect(screen.getByRole("menuitem", { name: "Changelog" })).toHaveAttribute("href", "/changelog");
   });
 
+  test("a passwordless session has no Change password destination", async () => {
+    localStorage.setItem("lettuce.auth.hasPassword", "false");
+    renderMenu();
+    await openMenu();
+    expect(screen.queryByRole("menuitem", { name: "Change password" })).not.toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Notification preferences" })).toBeInTheDocument();
+  });
+
   test("'Replay the tour' starts the tour", async () => {
     const { startTour } = renderMenu();
     const user = await openMenu();

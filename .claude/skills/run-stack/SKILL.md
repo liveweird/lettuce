@@ -47,6 +47,24 @@ Follow `.claude/docs/backup-and-restore.md` for the isolated rehearsal procedure
 verification evidence, and separate encryption-key recovery requirements. A successful
 local rehearsal does not establish off-host retention or point-in-time recovery.
 
+## Okta single sign-on
+
+Configure the provider and deployment variables from the [README](../../../README.md#sign-in-with-okta).
+Restrict app assignments and configure any required provider MFA policy. Keep a working Lettuce
+administrator password. The deployment template reads the OIDC secret from `lettuce-secrets`
+and the public settings from `lettuce-config`. Restart the app after updating them.
+
+Verify `GET /api/v1/login/options`, sign in as an assigned ordinary user, and sign out.
+Check that the provider returns to the registered Lettuce login URL. Preserve HTTPS at the
+public endpoints and configure the ingress or load balancer to omit query strings on
+`/api/v1/login/sso/callback` and the provider sign-out URL from access logs. The callback query
+contains a short-lived authorization code and state.
+
+To disable the feature, set `SSO_ENABLED=false` and restart. Administrators can still unlink
+accounts and set local passwords for passwordless users who need access. Before restoring a
+binary predating V96, set local passwords for every retained passwordless account or restore a
+compatible database backup. Older binaries assume `users.password_hash` is never null.
+
 ## Running the full stack
 
 Choose the workflow that matches the environment:

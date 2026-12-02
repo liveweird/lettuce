@@ -24,7 +24,7 @@ import {
   IconKey,
   IconLogout,
 } from "@tabler/icons-react";
-import { getRoles, getUserId, isAdmin } from "../api/session";
+import { getRoles, getUserId, hasPassword, isAdmin } from "../api/session";
 import { getCurrentUser, setUserLanguage } from "../api/users";
 import { asSupportedLanguage, NATIVE_LANGUAGE_NAMES, switchLanguage, SUPPORTED_LANGUAGES } from "../i18n";
 import { useChangelogUnseen } from "../hooks/useChangelogSeen";
@@ -158,9 +158,11 @@ export default function UserMenu({ onLogout }: { onLogout: () => void }) {
           </Menu.Item>
         ))}
         <Menu.Divider />
-        <Menu.Item component={RouterLink} to={`/users/${userId}/change-password`} leftSection={<IconKey size={14} />}>
-          {t("appShell.nav.changePassword")}
-        </Menu.Item>
+        {hasPassword() && (
+          <Menu.Item component={RouterLink} to={`/users/${userId}/change-password`} leftSection={<IconKey size={14} />}>
+            {t("appShell.nav.changePassword")}
+          </Menu.Item>
+        )}
         <Menu.Item
           component={RouterLink}
           to={`/users/${userId}/notification-preferences`}

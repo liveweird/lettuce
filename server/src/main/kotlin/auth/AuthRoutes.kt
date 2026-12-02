@@ -6,6 +6,9 @@ import ch.nokillswit.audit.audit
 import ch.nokillswit.authz.ForbiddenException
 import ch.nokillswit.authz.TooManyRequestsException
 import ch.nokillswit.authz.UnauthorizedException
+import ch.nokillswit.auth.sso.SsoRuntimeKey
+import ch.nokillswit.auth.sso.SsoStoreKey
+import ch.nokillswit.auth.sso.refreshSsoResponse
 import ch.nokillswit.infra.config.requireConfigInt
 import ch.nokillswit.infra.config.MAX_DURATION_SECONDS
 import ch.nokillswit.infra.config.optionalConfigInt
@@ -58,6 +61,7 @@ private const val LOGIN_RATE_LIMIT = "login"
 private const val REFRESH_RATE_LIMIT = "refresh"
 private const val PASSWORD_RESET_RATE_LIMIT = "password-reset"
 private const val MFA_RATE_LIMIT = "mfa"
+internal const val SSO_RATE_LIMIT = "sso"
 private const val DEFAULT_INTEGRATION_RATE_LIMIT = 120
 private const val DEFAULT_SHARES_RATE_LIMIT = 60
 private const val DEFAULT_SHARES_BATCH_RATE_LIMIT = 10
@@ -100,6 +104,11 @@ data class MfaVerifyRequest(val challengeId: String, val code: String)
 data class LogoutRequest(val refreshToken: String? = null)
 
 @Serializable
+class LogoutResponse(val endSessionUrl: String) {
+    override fun toString(): String = "LogoutResponse"
+}
+
+@Serializable
 data class LoginResponse(
     val token: String,
     val expiresAt: Long,
@@ -112,6 +121,7 @@ data class LoginResponse(
     val disabledFeatures: List<Feature>,
     /** The user's stored language (V61) — the SPA applies it to the UI on login/refresh. */
     val language: String,
+    val hasPassword: Boolean = true,
 )
 
 /** Ceiling for the configurable per-minute rate-limit buckets — far above any real need. */
@@ -126,6 +136,8 @@ private val REFRESH_REJECT_MESSAGES = mapOf(
     "malformed" to "Malformed refresh token",
     "user_gone" to "User no longer exists",
     "deactivated" to "Account is deactivated",
+    "sso_disabled" to "Single sign-on is disabled",
+    "sso_changed" to "Single sign-on session expired or revoked",
 )
 
 private fun JwtConfig.authResponse(
@@ -276,6 +288,10 @@ fun Application.configureAuthRoutes() {
                 audit("password_reset.deactivated", "email" to email)
                 return
             }
+            if (record.second.passwordHash == null) {
+                audit("password_reset.sso_only", "email" to email, "userId" to record.first.toLong())
+                return
+            }
             val (userId, user) = record
             val newPassword = generatePassword()
             // Send FIRST, then store: a delivery failure leaves the old password
@@ -317,6 +333,9 @@ fun Application.configureAuthRoutes() {
     val sharesBatchLimit = optionalConfigInt(
         environment.config, "sharing.batchRateLimitPerMinute", min = 1, max = MAX_RATE_LIMIT_PER_MINUTE,
     ) ?: DEFAULT_SHARES_BATCH_RATE_LIMIT
+    // The SSO start/callback/exchange bucket: same blank-follows-the-mode shape and range check as the login bucket.
+    val ssoLimit = optionalConfigInt(environment.config, "security.rateLimit.ssoPerMinute", min = 1, max = MAX_RATE_LIMIT_PER_MINUTE)
+        ?: if (developmentMode) 1000 else 30
 
     // Throttle login to blunt password brute-forcing, and refresh to blunt token abuse: a token
     // bucket per client host.
@@ -335,6 +354,10 @@ fun Application.configureAuthRoutes() {
         }
         register(RateLimitName(MFA_RATE_LIMIT)) {
             rateLimiter(limit = 10, refillPeriod = 60.seconds)
+            requestKey { call -> call.request.origin.remoteHost }
+        }
+        register(RateLimitName(SSO_RATE_LIMIT)) {
+            rateLimiter(limit = ssoLimit, refillPeriod = 60.seconds)
             requestKey { call -> call.request.origin.remoteHost }
         }
         // The integration API's per-key bucket (v3.0.0) lives in this install because RateLimit
@@ -526,6 +549,8 @@ fun Application.configureAuthRoutes() {
                     reject("wrong_token_type")
                 }
                 val rawUserId = decoded.getClaim("userId").asLong()
+                val ssoClaims = decoded.ssoSessionClaims()
+                if (ssoClaims is SsoSessionClaims.Malformed) reject("malformed", rawUserId)
                 // A refresh token without a jti could never be revoked by logout, and one without an
                 // exp would never expire (v4.5.2, the bearer-side rule in plugins/Security.kt) —
                 // Lettuce never mints either.
@@ -556,7 +581,25 @@ fun Application.configureAuthRoutes() {
                 if (issuedAtSec < user.passwordChangedAt / 1000) {
                     reject("predates_password_change", rawUserId)
                 }
-                call.respond(jwtConfig.authResponse(userId, user.email, user.roles, user.disabledFeatures, user.language))
+                when (ssoClaims) {
+                    SsoSessionClaims.Absent -> call.respond(
+                        jwtConfig.authResponse(userId, user.email, user.roles, user.disabledFeatures, user.language),
+                    )
+                    SsoSessionClaims.Malformed -> error("handled above")
+                    is SsoSessionClaims.Valid -> {
+                        val runtime = call.application.attributes.getOrNull(SsoRuntimeKey)
+                            ?: reject("sso_disabled", rawUserId)
+                        if (ssoClaims.version != user.ssoVersion) reject("sso_changed", rawUserId)
+                        val response = try {
+                            jwtConfig.refreshSsoResponse(
+                                userId, user, ssoClaims.sessionId, call.application.attributes[SsoStoreKey], runtime,
+                            )
+                        } catch (_: UnauthorizedException) {
+                            reject("sso_changed", rawUserId)
+                        }
+                        call.respond(response)
+                    }
+                }
             }
         }
         rateLimit(RateLimitName(PASSWORD_RESET_RATE_LIMIT)) {
@@ -593,6 +636,8 @@ fun Application.configureAuthRoutes() {
         authenticate {
             post("/api/v1/logout") {
                 val principal = call.principal<JWTPrincipal>()!!
+                val userId = principal.payload.getClaim("userId").asLong()
+                    ?.takeIf { it in 0..UInt.MAX_VALUE.toLong() }?.toUInt()
                 val jti = principal.payload.id
                 val exp = principal.payload.expiresAt?.time ?: System.currentTimeMillis()
                 if (jti != null) {
@@ -608,17 +653,34 @@ fun Application.configureAuthRoutes() {
                         if (rjti != null) blocklist.revoke(rjti, rexp)
                     }
                 }
+                val idToken = when (val claims = principal.payload.ssoSessionClaims()) {
+                    is SsoSessionClaims.Valid -> userId?.let {
+                        call.application.attributes[SsoStoreKey].revokeSession(claims.sessionId, it)
+                    }
+                    else -> null
+                }
+                val signOut = if (idToken != null) {
+                    call.application.attributes.getOrNull(ProviderSignOutKey)?.endSessionUrl(idToken)
+                        ?: ProviderSignOutResult.Unsupported
+                } else {
+                    null
+                }
                 audit(
                     "logout",
-                    "userId" to principal.payload.getClaim("userId").asLong(),
+                    "userId" to userId?.toLong(),
                     "email" to principal.payload.getClaim("email").asString(),
+                    "sso" to signOut?.auditWire,
                 )
                 // The activity-log sign-out event (best-effort — never fails the logout).
                 // Null-safe: a token without the claim must not 500 AFTER the revoke above.
-                principal.payload.getClaim("userId").asLong()?.toUInt()?.let {
+                userId?.let {
                     accountEvents().record(it, AccountEventType.SIGNED_OUT)
                 }
-                call.respond(HttpStatusCode.NoContent)
+                if (signOut is ProviderSignOutResult.Redirect) {
+                    call.respond(HttpStatusCode.OK, LogoutResponse(signOut.url))
+                } else {
+                    call.respond(HttpStatusCode.NoContent)
+                }
             }
         }
     }

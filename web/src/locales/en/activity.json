@@ -114,6 +114,7 @@
     "careerRefChange": "{{label}}: {{from}} → {{to}}",
     "signedIn": "Signed in",
     "signedIn_mfa": "Signed in (with a sign-in code)",
+    "signedIn_sso": "Signed in with SSO",
     "signedOut": "Signed out",
     "teamCreated": "Created team {{team}}",
     "teamCreated_manager": "Created team {{team}}, managed by {{manager}}",

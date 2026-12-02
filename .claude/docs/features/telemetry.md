@@ -46,7 +46,7 @@ The process's own vital signs: a bounded Dropwizard registry and log reporter, a
 
 | Group | Tables |
 |---|---|
-| `people` | users, user_roles, user_disabled_features, user_notification_preferences, user_teams_identities, user_career_positions, career_position_events, account_events, revoked_tokens, login_lockouts, password_reset_requests, mfa_challenges, integration_clients |
+| `people` | users, user_roles, user_disabled_features, user_notification_preferences, user_teams_identities, user_career_positions, career_position_events, account_events, revoked_tokens, login_lockouts, password_reset_requests, mfa_challenges, sso_seen_states, sso_handoffs, sso_sessions, integration_clients |
 | `teams` | teams, team_memberships, team_manager_periods, team_structure_events |
 | `feedback` | feedbacks, feedback_subjects, feedback_events, impact_log_entries, impact_log_events |
 | `meetings` | one_on_one_meetings, one_on_one_notes, one_on_one_action_items, one_on_one_events |

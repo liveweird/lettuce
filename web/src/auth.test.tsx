@@ -29,6 +29,7 @@ describe("authenticated session boundary", () => {
       userId: 7,
       disabledFeatures: [],
       language: "en",
+      hasPassword: true,
     });
     render(
       <MemoryRouter initialEntries={["/"]}>
