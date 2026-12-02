@@ -30,13 +30,16 @@ export default function OneOnOnes() {
 
   const requestedTab = searchParams.get("tab");
   const activeTab: OneOnOneTab =
-    isOneOnOneTab(requestedTab) && (requestedTab === "own" || isManager) ? requestedTab : "own";
+    isOneOnOneTab(requestedTab) && (requestedTab === "own" || requestedTab === "action-items" || isManager)
+      ? requestedTab
+      : "own";
 
   function selectTab(value: string | null) {
     if (!isOneOnOneTab(value)) return;
     setSearchParams((params) => {
       params.set("tab", value);
-      // The Dashboard badge link's person filter belongs to the action-items tab only.
+      // The Dashboard badge links' person filter belongs to the action-items tab only.
+      params.delete("with");
       params.delete("subordinateId");
       return params;
     });
@@ -77,11 +80,10 @@ export default function OneOnOnes() {
               {t("oneOnOne.tab.team")}
             </Tabs.Tab>
           )}
-          {isManager && (
-            <Tabs.Tab value="action-items" data-tour="one-on-one-action-items">
-              {t("oneOnOne.tab.actionItems")}
-            </Tabs.Tab>
-          )}
+          {/* Everyone's (v4.24.0): the open items of every 1:1 the caller is in, either side. */}
+          <Tabs.Tab value="action-items" data-tour="one-on-one-action-items">
+            {t("oneOnOne.tab.actionItems")}
+          </Tabs.Tab>
         </Tabs.List>
 
         {isManager && (
@@ -97,11 +99,9 @@ export default function OneOnOnes() {
             <OneOnOneTable view="team" />
           </Tabs.Panel>
         )}
-        {isManager && (
-          <Tabs.Panel value="action-items" pt="md">
-            <OpenActionItemsTable />
-          </Tabs.Panel>
-        )}
+        <Tabs.Panel value="action-items" pt="md">
+          <OpenActionItemsTable />
+        </Tabs.Panel>
       </Tabs>
     </Stack>
   );

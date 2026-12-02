@@ -30,25 +30,26 @@ describe("ONE_ON_ONES_TUTORIAL step list", () => {
     localStorage.removeItem(DISABLED_FEATURES_KEY);
   });
 
-  test("6 steps for a non-manager, 14 for a manager — exactly the managerOnly targets widen it", () => {
+  test("7 steps for a non-manager, 14 for a manager — exactly the managerOnly targets widen it", () => {
     const t = (k: string) => k;
     const nonManager = buildSteps(ONE_ON_ONES_TUTORIAL.steps, t, false);
     const manager = buildSteps(ONE_ON_ONES_TUTORIAL.steps, t, true);
 
-    // The seven DOM-anchored managerOnly steps ("edit" shares the "body" target with the
+    // The six DOM-anchored managerOnly steps ("edit" shares the "body" target with the
     // non-managerOnly concept steps, so it can't be asserted the same way — its presence is
     // covered by the body-step count below instead).
     const managerOnlyTargets = [
       '[data-tour="one-on-one-managed"]',
       '[data-tour="one-on-one-team"]',
-      '[data-tour="one-on-one-action-items"]',
       '[data-tour="one-on-one-new"]',
       '[data-tour="one-on-one-form"]',
       '[data-tour="one-on-one-form-actions"]',
       '[data-tour="dashboard-subordinates"]',
     ];
-    expect(nonManager).toHaveLength(6);
+    expect(nonManager).toHaveLength(7);
     expect(manager).toHaveLength(14);
+    // Open action items is everyone's since v4.24.0 (the report's side joined the list).
+    expect(nonManager.some((s) => s.target === '[data-tour="one-on-one-action-items"]')).toBe(true);
     for (const target of managerOnlyTargets) {
       expect(nonManager.some((s) => s.target === target), target).toBe(false);
       expect(manager.some((s) => s.target === target), target).toBe(true);
@@ -208,7 +209,6 @@ describe("1:1 meetings tutorial anchors exist on the real pages", () => {
     for (const target of [
       '[data-tour="one-on-one-managed"]',
       '[data-tour="one-on-one-team"]',
-      '[data-tour="one-on-one-action-items"]',
       '[data-tour="one-on-one-new"]',
     ]) {
       expect(document.querySelector(target), target).not.toBeNull();

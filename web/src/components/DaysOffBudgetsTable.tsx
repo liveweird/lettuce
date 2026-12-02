@@ -13,6 +13,13 @@ import EmptyState from "./EmptyState";
 import RowActions from "./RowActions";
 import PersonCell from "./PersonCell";
 import TableLoadingRow from "./TableLoadingRow";
+import AccountStatusSelect from "./AccountStatusSelect";
+import InactivePill from "./InactivePill";
+import {
+  isStatusFilterActive,
+  matchesAccountStatus,
+  useAccountStatusFilter,
+} from "../hooks/useAccountStatusFilter";
 
 const COLUMN_COUNT = 9;
 
@@ -43,6 +50,11 @@ export default function DaysOffBudgetsTable({
     queryKey: ["daysOffBudgets", "managed", year, includeIndirect],
     queryFn: () => listDaysOffBudgets("managed", year, { includeIndirect }),
   });
+  // The Status filter (v4.24.0): deactivated reports are hidden by default; the table is one
+  // unpaged read, so it filters client-side.
+  const [statusFilter, setStatusFilter] = useAccountStatusFilter("daysOff.budgets");
+  const rows = (data ?? []).filter((b) => matchesAccountStatus(statusFilter, b.deactivated === true));
+  const inactiveHidden = !isStatusFilterActive(statusFilter) && rows.length < (data?.length ?? 0);
   const days = (v: number) => formatDays(v, i18n.language);
   const poolsOf = (userId: number) =>
     (data ?? [])
@@ -58,15 +70,18 @@ export default function DaysOffBudgetsTable({
         <Text size="sm" fw={600}>
           {t("daysOff.budget.teamTitle")}
         </Text>
-        <Select
-          size="xs"
-          aria-label={t("daysOff.budget.year")}
-          data={[currentYear - 1, currentYear, currentYear + 1].map((y) => String(y))}
-          value={String(year)}
-          onChange={(v) => v && setYear(Number(v))}
-          allowDeselect={false}
-          w={90}
-        />
+        <Group gap="xs">
+          <Select
+            size="xs"
+            aria-label={t("daysOff.budget.year")}
+            data={[currentYear - 1, currentYear, currentYear + 1].map((y) => String(y))}
+            value={String(year)}
+            onChange={(v) => v && setYear(Number(v))}
+            allowDeselect={false}
+            w={90}
+          />
+          <AccountStatusSelect value={statusFilter} onChange={setStatusFilter} compact />
+        </Group>
       </Group>
 
       {isError && (
@@ -92,18 +107,21 @@ export default function DaysOffBudgetsTable({
         <ResponsiveTable.Tbody>
           {isLoading && !data ? (
             <TableLoadingRow colSpan={COLUMN_COUNT} />
-          ) : data && data.length > 0 ? (
-            data.map((b) => (
+          ) : rows.length > 0 ? (
+            rows.map((b) => (
               <ResponsiveTable.Tr key={`${b.userId}-${b.poolTypeId}`}>
                 <ResponsiveTable.Td label={t("daysOff.calendar.personColumn")}>
                   {/* The person cell repeats on every pool row — a sortable, filterable
                       flat table beats rowspans for the reading order. */}
-                  <PersonCell
-                    userId={b.userId}
-                    name={b.userName}
-                    deleted={b.userDeleted}
-                    currentUserId={currentUserId}
-                  />
+                  <Group gap="xs" wrap="nowrap">
+                    <PersonCell
+                      userId={b.userId}
+                      name={b.userName}
+                      deleted={b.userDeleted}
+                      currentUserId={currentUserId}
+                    />
+                    {b.deactivated && <InactivePill />}
+                  </Group>
                 </ResponsiveTable.Td>
                 <ResponsiveTable.Td label={t("teams.team")}>
                   <TeamBadges teams={b.teams ?? []} />
@@ -150,13 +168,18 @@ export default function DaysOffBudgetsTable({
               <ResponsiveTable.Td colSpan={COLUMN_COUNT}>
                 <EmptyState
                   icon={<IconBeach size={32} stroke={1.2} color="var(--mantine-color-dimmed)" />}
-                  label={t("daysOff.budget.noReports")}
+                  label={t(inactiveHidden ? "users.inactiveHiddenHint" : "daysOff.budget.noReports")}
                 />
               </ResponsiveTable.Td>
             </ResponsiveTable.Tr>
           ) : null}
         </ResponsiveTable.Tbody>
       </ResponsiveTable>
+      {inactiveHidden && rows.length > 0 && (
+        <Text size="sm" c="dimmed">
+          {t("users.inactiveHiddenHint")}
+        </Text>
+      )}
 
       <Modal
         opened={correctionsFor != null}

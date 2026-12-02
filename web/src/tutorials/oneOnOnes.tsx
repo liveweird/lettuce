@@ -65,7 +65,6 @@ const STEPS: readonly TourStepDef[] = [
     contentKey: "tutorials.oneOnOnes.steps.openItems",
     placement: "bottom",
     navTo: "/one-on-ones?tab=action-items",
-    managerOnly: true,
     feature: "ONE_ON_ONES",
   },
   {

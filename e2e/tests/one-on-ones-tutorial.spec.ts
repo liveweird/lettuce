@@ -81,7 +81,7 @@ test("the 1:1 meetings tutorial walks a manager through 14 read-only steps and r
   expect(writes).toEqual([]);
 });
 
-test("the 1:1 meetings tutorial shows a non-manager 6 steps without the team steps", async ({ page }) => {
+test("the 1:1 meetings tutorial shows a non-manager 7 steps without the team steps", async ({ page }) => {
   await login(page, AAA_ONE);
   await collapseAlertsBanner(page);
   await page.goto("/one-on-ones");
@@ -90,7 +90,9 @@ test("the 1:1 meetings tutorial shows a non-manager 6 steps without the team ste
 
   const seen = await walkTutorial(page);
 
-  expect(seen).toHaveLength(6);
+  expect(seen).toHaveLength(7);
+  // The Open action items tab is everyone's since v4.24.0 (the report's side of each 1:1).
+  expect(seen.some((text) => text.includes("Open action items lists"))).toBe(true);
   for (const text of seen) {
     expect(text).not.toContain("I'm a manager lists");
     expect(text).not.toContain("A new 1:1 starts here");

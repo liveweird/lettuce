@@ -6,6 +6,7 @@ import { getUserId } from "../api/session";
 import { todayIsoDate } from "../utils/datetime";
 import { formatDays } from "../utils/daysOffCost";
 import { useScrollEdgeFallback } from "../hooks/useScrollEdgeFallback";
+import InactivePill from "./InactivePill";
 import classes from "./DaysOffMonthGrid.module.css";
 import edges from "./scrollEdges.module.css";
 
@@ -159,6 +160,12 @@ export default function DaysOffMonthGrid({
                       <Text id={nameId} size="sm" fw={500} c={user.userDeleted ? "dimmed" : undefined}>
                         {name}
                       </Text>
+                      {/* Outside the name node, so the row header's accessible name stays the name. */}
+                      {user.deactivated && (
+                        <div>
+                          <InactivePill />
+                        </div>
+                      )}
                       {showTeams && !isYou && teamNames.length > 0 && (
                         <Text size="xs" c="dimmed" lineClamp={1} title={teamNames.join(" · ")}>
                           {teamNames.join(" · ")}

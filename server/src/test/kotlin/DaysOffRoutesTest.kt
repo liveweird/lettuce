@@ -484,6 +484,30 @@ class DaysOffRoutesTest {
     }
 
     @Test
+    fun `calendar and budget rows carry the deactivated flag - deactivated reports stay listed`() = testApplication {
+        usePostgresTestcontainer()
+        val mEmail = uniqueEmail("do-deact-m")
+        val mId = TestUsers.seed(mEmail, "pw", name = "Deact Mgr", roles = emptySet())
+        val aId = TestUsers.seed(uniqueEmail("do-deact-a"), "pw", name = "Deact Active", roles = emptySet())
+        val dId = TestUsers.seed(uniqueEmail("do-deact-d"), "pw", name = "Deact Gone", roles = emptySet())
+        val team = TestServices.teams.create(
+            Team(name = "do-deact-${java.util.UUID.randomUUID()}", managerId = mId, memberIds = listOf(aId, dId)),
+        )
+        check(team > 0u)
+        TestServices.users.setDeactivated(dId, true)
+        val m = authedClient(mEmail, "pw")
+
+        // The server keeps listing a deactivated report (the SPA hides them by default, v4.24.0).
+        val calendar = m.get("/api/v1/days-off/calendar?month=2064-06&scope=managed").body<DaysOffCalendarResponse>()
+        assertEquals(mapOf(aId to false, dId to true), calendar.users.associate { it.userId to it.deactivated })
+        val budgets = m.get("/api/v1/days-off/budgets?view=managed").body<DaysOffBudgetList>()
+        assertEquals(
+            mapOf(aId to false, dId to true),
+            budgets.items.filter { it.isDefault }.associate { it.userId to it.deactivated },
+        )
+    }
+
+    @Test
     fun `the calendar widens to the subtree with includeIndirect and names the scope teams`() = testApplication {
         usePostgresTestcontainer()
         // G manages team Y {M}; M manages team X {S, T}.

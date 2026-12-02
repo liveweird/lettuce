@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   applyCollapse,
   buildOrgGraph,
+  hideInactivePeople,
   layoutOrgGraph,
   personNodeId,
   PERSON_NODE_SIZE,
@@ -99,6 +100,31 @@ describe("buildOrgGraph", () => {
       USERS,
     );
     expect(nodes.filter((n) => n.kind === "person" && n.userId === 10)).toHaveLength(1);
+  });
+});
+
+describe("hideInactivePeople (v4.24.0)", () => {
+  test("nobody deactivated is the identity", () => {
+    const { nodes, edges } = buildOrgGraph(TEAMS, MEMBERSHIPS, USERS);
+    const result = hideInactivePeople(nodes, edges);
+    expect(result.nodes).toBe(nodes);
+    expect(result.edges).toBe(edges);
+    expect(result.hiddenCount).toBe(0);
+  });
+
+  test("drops deactivated members and unattached people with their edges, keeps a deactivated manager", () => {
+    // 1 = a member, 99 = the floater, 11 = Manager BBB (manages BBB, member of CCC).
+    const { nodes, edges } = buildOrgGraph(TEAMS, MEMBERSHIPS, USERS, new Set([1, 99, 11]));
+    const result = hideInactivePeople(nodes, edges);
+
+    const ids = result.nodes.map((n) => n.id);
+    expect(ids).not.toContain(personNodeId(1));
+    expect(ids).not.toContain(personNodeId(99));
+    expect(ids).toContain(personNodeId(11));
+    expect(ids).toContain(personNodeId(2));
+    expect(result.edges.some((e) => e.target === personNodeId(1))).toBe(false);
+    expect(result.edges.some((e) => e.source === personNodeId(11))).toBe(true);
+    expect(result.hiddenCount).toBe(2);
   });
 });
 

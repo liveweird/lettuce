@@ -9,6 +9,7 @@
   "noMatchingUsers": "Brak pasujących użytkowników",
   "noUsersAvailable": "Brak dostępnych użytkowników",
   "noMembersYet": "Brak członków",
+  "noMembersMatch": "Żaden członek zespołu nie pasuje do filtra Status.",
   "deletedSuffix": " (usunięty)",
   "rowsPerPage": "Wierszy na stronę",
   "pickManager": "Wybierz menedżera",

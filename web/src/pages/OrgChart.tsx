@@ -7,6 +7,7 @@ import {
   Box,
   Button,
   Center,
+  Checkbox,
   Group,
   Paper,
   Stack,
@@ -37,11 +38,13 @@ import { listAllUsers } from "../api/users";
 import { listAllTeams } from "../api/teams";
 import DateField from "../components/DateField";
 import EmptyState from "../components/EmptyState";
+import { isBoolean, useStoredState } from "../hooks/useStoredState";
 import InactivePill from "../components/InactivePill";
 import PersonaChip from "../components/PersonaChip";
 import {
   applyCollapse,
   buildOrgGraph,
+  hideInactivePeople,
   layoutOrgGraph,
   PERSON_NODE_SIZE,
   SECTION_NODE_SIZE,
@@ -290,6 +293,12 @@ export default function OrgChart() {
     queryKey: ["orgChart", asOf],
     queryFn: () => fetchOrg(asOf),
   });
+  // Deactivated people are hidden unless the viewer asks for them (v4.24.0); persisted per device.
+  const [showInactive, setShowInactive] = useStoredState("orgChart.showInactive", false, isBoolean);
+  const shown = useMemo(() => {
+    if (data == null) return null;
+    return showInactive ? { ...data, hiddenCount: 0 } : hideInactivePeople(data.nodes, data.edges);
+  }, [data, showInactive]);
 
   // Collapsed team node ids — client-side view state only, everything expanded by default.
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -304,18 +313,19 @@ export default function OrgChart() {
 
   // Collapse first, then lay out what's left — collapsing re-runs dagre on the visible subgraph.
   const visible = useMemo(() => {
-    if (data == null) return null;
-    const filtered = applyCollapse(data.nodes, data.edges, collapsed);
+    if (shown == null) return null;
+    const filtered = applyCollapse(shown.nodes, shown.edges, collapsed);
     return { positioned: layoutOrgGraph(filtered.nodes, filtered.edges), edges: filtered.edges };
-  }, [data, collapsed]);
-  // Member counts come from the FULL graph so a collapsed team still states what it hides.
+  }, [shown, collapsed]);
+  // Member counts come from the uncollapsed graph so a collapsed team still states what it
+  // hides (people the inactive filter hides are not counted — the chart does not show them).
   const memberCounts = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const e of data?.edges ?? []) {
+    for (const e of shown?.edges ?? []) {
       if (e.kind === "member") counts.set(e.source, (counts.get(e.source) ?? 0) + 1);
     }
     return counts;
-  }, [data]);
+  }, [shown]);
 
   const rfNodes: Node[] = useMemo(
     () =>
@@ -382,7 +392,7 @@ export default function OrgChart() {
   const rfInstance = useRef<ReactFlowInstance | null>(null);
   useEffect(() => {
     void rfInstance.current?.fitView({ duration: 200 });
-  }, [collapsed]);
+  }, [collapsed, showInactive]);
 
   return (
     <Stack gap="md" h="100%">
@@ -406,6 +416,18 @@ export default function OrgChart() {
             onChange={setAsOf}
             w={170}
           />
+          <Stack gap={2} justify="flex-end">
+            <Checkbox
+              label={t("org.showInactive")}
+              checked={showInactive}
+              onChange={(e) => setShowInactive(e.currentTarget.checked)}
+            />
+            {(shown?.hiddenCount ?? 0) > 0 && (
+              <Text size="xs" c="dimmed">
+                {t("org.inactiveHidden", { count: shown?.hiddenCount ?? 0 })}
+              </Text>
+            )}
+          </Stack>
           {offToday && (
             <>
               <Badge variant="light" color="lettuce" style={{ textTransform: "none" }}>

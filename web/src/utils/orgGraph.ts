@@ -138,6 +138,31 @@ export function buildOrgGraph(
 }
 
 /**
+ * The chart's default view (v4.24.0, the inactive-hidden rule): deactivated people drop out,
+ * with their member edges, until the viewer ticks "Show inactive people". One exception keeps
+ * the chart's shape honest: a deactivated person who still MANAGES a team stays (dimmed, with
+ * the Inactive pill) — hiding them would leave that team, and its whole subtree, without its
+ * manager. Pure; runs before the collapse filter and the layout.
+ */
+export function hideInactivePeople(
+  nodes: OrgNode[],
+  edges: OrgEdge[],
+): { nodes: OrgNode[]; edges: OrgEdge[]; hiddenCount: number } {
+  const managers = new Set(edges.filter((e) => e.kind === "manages").map((e) => e.source));
+  const hidden = new Set(
+    nodes
+      .filter((n) => n.kind === "person" && n.deactivated && !managers.has(n.id))
+      .map((n) => n.id),
+  );
+  if (hidden.size === 0) return { nodes, edges, hiddenCount: 0 };
+  return {
+    nodes: nodes.filter((n) => !hidden.has(n.id)),
+    edges: edges.filter((e) => !hidden.has(e.source) && !hidden.has(e.target)),
+    hiddenCount: hidden.size,
+  };
+}
+
+/**
  * The pure collapse filter, run BEFORE layout. Collapsing a team hides "the details within
  * the team": its member edges die, and any node whose every full-graph inbound edge is dead
  * hides too — computed as a fixpoint, so a hidden member's own managed teams and their

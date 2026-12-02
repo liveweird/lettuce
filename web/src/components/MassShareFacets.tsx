@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { MassShareFacetState } from "../hooks/useMassShareState";
+import AccountStatusSelect from "./AccountStatusSelect";
 import FilterMultiSelect from "./FilterMultiSelect";
 
-/** The five people facets of the mass-share toolbar, then the kind's own (`extra`). */
+/** The Status facet, the five people facets of the mass-share toolbar, then the kind's own (`extra`). */
 export default function MassShareFacets({ facets, extra }: { facets: MassShareFacetState; extra?: ReactNode }) {
   const { t } = useTranslation();
   return (
     <>
+      <AccountStatusSelect value={facets.accountStatus} onChange={facets.setAccountStatus} />
       <FilterMultiSelect
         label={t("sharing.massShare.facet.teams")}
         data={facets.teamOpts}

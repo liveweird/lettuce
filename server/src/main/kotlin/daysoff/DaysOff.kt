@@ -179,6 +179,9 @@ data class DaysOffCalendarUser(
     val userId: UInt,
     val userName: String,
     val userDeleted: Boolean,
+    // The account is deactivated (V44; v4.24.0) — the SPA hides such rows by default (the
+    // inactive-hidden rule); the server keeps listing them.
+    val deactivated: Boolean,
     // The teams via which the person is in the requested scope (v3.13.0) — the caller's own
     // teams (plus teams managed further down under includeIndirect) on scope=managed, the
     // teams shared with the caller on scope=member; non-deleted, name-ascending; may be
@@ -229,6 +232,8 @@ data class DaysOffBudget(
     val userId: UInt,
     val userName: String,
     val userDeleted: Boolean,
+    // The account is deactivated (V44; v4.24.0) — the SPA hides such rows by default.
+    val deactivated: Boolean,
     val year: Int,
     // The pool (v3.2.0): the ACTIVE grant row's id (null = no active grant — the ungranted
     // default kind, or a history-only archived pool), the kind, its current name, whether it

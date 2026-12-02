@@ -17,6 +17,20 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "4.24.0",
+    date: "2026-12-02",
+    en: `All your open action items in one place, and inactive people kept out of the way.
+
+- **Open action items for everyone.** The "Open action items" tab in 1:1 meetings now lists every unresolved item from your latest 1:1 with each person — your managers as well as your team members — so you no longer have to open meetings one by one to collect them. The "With" column names the other person, the "Owner" column says whether the item is yours, and you can filter by person or by owner. If you lead a team, the "Meetings" filter narrows the list to the 1:1s with your team members or with your managers.
+- **Jump there from the dashboard.** The open-items count on a card on My managers now opens the same list, filtered to that manager — just like the cards on My subordinates.
+- **Inactive people are hidden by default.** Wherever the app lists people, deactivated accounts are now hidden until you choose to show them: the team details roster, both mass share screens, the days-off calendar and the team budgets have a Status filter (set to Active), and the org chart has a "Show inactive people" checkbox. When you show them, they are marked "Inactive". A short note tells you when someone is hidden.`,
+    pl: `Wszystkie Twoje otwarte zadania w jednym miejscu, a nieaktywne osoby nie wchodzą Ci w drogę.
+
+- **Otwarte zadania dla wszystkich.** Karta "Otwarte zadania" w spotkaniach 1:1 pokazuje teraz każde nierozwiązane zadanie z Twojego ostatniego spotkania 1:1 z każdą osobą — zarówno z Twoimi menedżerami, jak i z członkami Twojego zespołu — więc nie musisz już otwierać spotkań po kolei, żeby je zebrać. Kolumna "Z kim" wskazuje drugą osobę, kolumna "Właściciel" mówi, czy zadanie należy do Ciebie, a listę możesz filtrować po osobie lub po właścicielu. Jeśli prowadzisz zespół, filtr "Spotkania" zawęża listę do spotkań z członkami Twojego zespołu albo z Twoimi menedżerami.
+- **Przejdź tam z pulpitu.** Liczba otwartych zadań na karcie w sekcji Moi menedżerowie otwiera teraz tę samą listę, zawężoną do tego menedżera — tak samo jak karty w sekcji Moi podwładni.
+- **Nieaktywne osoby są domyślnie ukryte.** Wszędzie, gdzie aplikacja pokazuje listę osób, dezaktywowane konta są teraz ukryte, dopóki nie zdecydujesz się ich pokazać: skład zespołu na stronie szczegółów, oba ekrany masowego udostępniania, kalendarz dni wolnych i budżety zespołu mają filtr Status (ustawiony na Aktywny), a schemat organizacyjny ma pole wyboru "Pokaż nieaktywne osoby". Gdy je pokażesz, są oznaczone jako "Nieaktywny". Krótka notka informuje Cię, gdy ktoś jest ukryty.`,
+  },
+  {
     version: "4.23.0",
     date: "2026-12-02",
     en: `Sign in with your company account, if your organization turns it on.

@@ -310,9 +310,12 @@ describe("ManagersTable", () => {
       expect(await screen.findByText("Last 1:1")).toBeInTheDocument();
       expect(screen.getByText("last week")).toBeInTheDocument(); // 11 days ago, week unit
       expect(screen.getByText("2 open items")).toBeInTheDocument();
-      // "My managers" cards never link the badge — the Open action items tab lists the
-      // viewer's own meetings as a manager only (v4.19.0).
-      expect(screen.queryByRole("link", { name: /open item/ })).toBeNull();
+      // Since v4.24.0 the badge links the viewer's Open action items, filtered to that manager
+      // (the tab lists the report's side too).
+      expect(screen.getByRole("link", { name: /open item/ })).toHaveAttribute(
+        "href",
+        "/one-on-ones?tab=action-items&with=1",
+      );
       expect(screen.getByText("Last feedback")).toBeInTheDocument();
       expect(screen.getByText("2 days ago")).toBeInTheDocument();
       // Exact values ride in the title attributes.

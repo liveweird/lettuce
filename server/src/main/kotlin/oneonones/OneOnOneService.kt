@@ -46,11 +46,25 @@ data class OneOnOneListFilter(
     val latestOnly: Boolean = false,
 )
 
-/** Filters of [OneOnOneService.listOpenActionItems]; all optional. */
+/**
+ * The caller's side of the pairs `GET /one-on-ones/action-items` lists (v4.24.0): [MANAGED] = the
+ * caller ran the meeting (the v4.19.0 behaviour and the default), [OWN] = the caller is the
+ * report, [BOTH] = either.
+ */
+enum class OpenActionItemView { MANAGED, OWN, BOTH }
+
+/**
+ * Filters of [OneOnOneService.listOpenActionItems]; all optional. [counterpartId]/[counterpartName]
+ * match the OTHER party of the pair (relative to the caller), [ownedByMe] whether the item's
+ * owner is the caller's side of the pair.
+ */
 data class OpenActionItemFilter(
     val owner: ActionItemOwner? = null,
     val subordinateId: UInt? = null,
     val subordinateName: String? = null,
+    val counterpartId: UInt? = null,
+    val counterpartName: String? = null,
+    val ownedByMe: Boolean? = null,
 )
 
 data class OpenActionItemListResult(
@@ -96,8 +110,12 @@ private val OPEN_ITEM_SORTABLE: Map<String, Column<*>> = mapOf(
     "id" to OneOnOneService.ActionItems.id,
     "dueDate" to OneOnOneService.ActionItems.dueDate,
     "meetingDate" to OneOnOneService.Meetings.meetingDate,
+    "managerName" to managerUsers[UserService.Users.name],
     "subordinateName" to subordinateUsers[UserService.Users.name],
 )
+
+/** The sort fields of `GET /one-on-ones/action-items`: the mapped columns plus the caller-relative `counterpartName`. */
+internal val OPEN_ITEM_SORT_FIELDS: Set<String> = OPEN_ITEM_SORTABLE.keys + "counterpartName"
 
 // The note/action-item content columns are encrypted at rest (see infra/crypto/FieldCipher.kt):
 // the cipher wraps every write and unwraps every read, so nothing above this service ever sees
@@ -613,35 +631,84 @@ class OneOnOneService(val database: R2dbcDatabase, private val cipher: FieldCiph
         OneOnOneListResult(items = items, total = total)
     }
 
+    /** [listOpenActionItems]' optional filters, ANDed (`Op.TRUE` when none is set). The caller is a
+     * party to every row, so "the other party" is the subordinate where the caller manages and the
+     * manager otherwise. */
+    private fun openItemFilters(callerUserId: UInt, filter: OpenActionItemFilter): Op<Boolean> {
+        val managerName = managerUsers[UserService.Users.name]
+        val subordinateName = subordinateUsers[UserService.Users.name]
+        val callerManages = Meetings.managerId eq callerUserId
+        var result: Op<Boolean> = Op.TRUE
+        filter.owner?.let { result = result and (ActionItems.owner eq it) }
+        filter.subordinateId?.let { result = result and (Meetings.subordinateId eq it) }
+        filter.subordinateName?.takeIf { it.isNotBlank() }?.let {
+            result = result and subordinateName.containsNormalized(it)
+        }
+        filter.counterpartId?.let {
+            result = result and (
+                (callerManages and (Meetings.subordinateId eq it)) or
+                    ((Meetings.subordinateId eq callerUserId) and (Meetings.managerId eq it))
+                )
+        }
+        filter.counterpartName?.takeIf { it.isNotBlank() }?.let {
+            result = result and (
+                (callerManages and subordinateName.containsNormalized(it)) or
+                    ((Meetings.subordinateId eq callerUserId) and managerName.containsNormalized(it))
+                )
+        }
+        filter.ownedByMe?.let { mine ->
+            val callersItem = (callerManages and (ActionItems.owner eq ActionItemOwner.MANAGER)) or
+                ((Meetings.subordinateId eq callerUserId) and (ActionItems.owner eq ActionItemOwner.SUBORDINATE))
+            result = result and (if (mine) callersItem else not(callersItem))
+        }
+        return result
+    }
+
     /**
-     * The caller's open action items across all reports (`GET /one-on-ones/action-items`): the
-     * UNRESOLVED items of each (caller-as-manager, report) pair's absolute latest non-deleted
-     * meeting — [latestOnlyPredicate] over the managed scope, reused as-is, so pair-latest
-     * semantics and the V92 index-only scan come for free; carried copies in older meetings are
-     * history and never appear. Reports who are soft-deleted OR deactivated are excluded (open
-     * items with someone who has left are noise). One transaction: count + page + the batched
-     * [firstAppearanceDates] walk; content is decrypted per page row only (never filtered or
-     * sorted in SQL). Sorting puts items without a due date LAST in both directions.
+     * The caller's open action items (`GET /one-on-ones/action-items`): the UNRESOLVED items of
+     * the absolute latest non-deleted meeting of every pair the caller belongs to on the [view]'s
+     * side — as the manager (`MANAGED`, the v4.19.0 list and the default), as the report (`OWN`,
+     * v4.24.0 — every manager the caller has 1:1s with, skip-levels included) or either (`BOTH`).
+     * [latestOnlyPredicate] over the view's scope, reused as-is, so pair-latest semantics and the
+     * V92 index-only scan come for free; carried copies in older meetings are history and never
+     * appear. Pairs whose OTHER party is soft-deleted or deactivated are excluded (open items with
+     * someone who has left are noise; the caller is active by construction, so the predicate
+     * checks both parties). One transaction: count + page + the batched [firstAppearanceDates]
+     * walk; content is decrypted per page row only (never filtered or sorted in SQL). Sorting
+     * puts items without a due date LAST in both directions.
      */
     suspend fun listOpenActionItems(
         callerUserId: UInt,
         filter: OpenActionItemFilter,
         paging: PageRequest,
+        view: OpenActionItemView = OpenActionItemView.MANAGED,
     ): OpenActionItemListResult = suspendTransaction(database) {
-        val scopeOn = listScope(OneOnOneListView.MANAGED, callerUserId, false, null, null)
+        val scopeOn: PairScope = when (view) {
+            OpenActionItemView.MANAGED -> listScope(OneOnOneListView.MANAGED, callerUserId, false, null, null)
+            OpenActionItemView.OWN -> listScope(OneOnOneListView.OWN, callerUserId, false, null, null)
+            OpenActionItemView.BOTH ->
+                pairScope { manager, subordinate -> (manager eq callerUserId) or (subordinate eq callerUserId) }
+        }
+        val managerName = managerUsers[UserService.Users.name]
+        val subordinateName = subordinateUsers[UserService.Users.name]
+        val callerManages = Meetings.managerId eq callerUserId
         var predicate: Op<Boolean> = scopeOn(Meetings.managerId, Meetings.subordinateId) and
             active() and
             latestOnlyPredicate(scopeOn) and
             (ActionItems.resolved eq false) and
+            (managerUsers[UserService.Users.markedAsDeleted] eq false) and
+            (managerUsers[UserService.Users.deactivated] eq false) and
             (subordinateUsers[UserService.Users.markedAsDeleted] eq false) and
             (subordinateUsers[UserService.Users.deactivated] eq false)
-        filter.owner?.let { predicate = predicate and (ActionItems.owner eq it) }
-        filter.subordinateId?.let { predicate = predicate and (Meetings.subordinateId eq it) }
-        filter.subordinateName?.takeIf { it.isNotBlank() }?.let {
-            predicate = predicate and subordinateUsers[UserService.Users.name].containsNormalized(it)
-        }
+        predicate = predicate and openItemFilters(callerUserId, filter)
         val join = ActionItems
             .join(Meetings, JoinType.INNER, onColumn = ActionItems.meetingId, otherColumn = Meetings.id)
+            .join(
+                managerUsers,
+                JoinType.INNER,
+                onColumn = Meetings.managerId,
+                otherColumn = managerUsers[UserService.Users.id],
+            )
             .join(
                 subordinateUsers,
                 JoinType.INNER,
@@ -649,11 +716,16 @@ class OneOnOneService(val database: R2dbcDatabase, private val cipher: FieldCiph
                 otherColumn = subordinateUsers[UserService.Users.id],
             )
         val total = join.selectAll().where { predicate }.count()
+        val counterpartName: Expression<String> = Case()
+            .When(callerManages, subordinateName)
+            .Else(managerName)
         val order = paging.sort.map { sf ->
-            val column = OPEN_ITEM_SORTABLE[sf.name]
-                ?: error("Sort field '${sf.name}' has no mapped column (paging helper invariant violated)")
+            val expression: Expression<*> = if (sf.name == "counterpartName") counterpartName else {
+                OPEN_ITEM_SORTABLE[sf.name]
+                    ?: error("Sort field '${sf.name}' has no mapped column (paging helper invariant violated)")
+            }
             // Explicit NULLS LAST both ways: PostgreSQL's DESC default would put undated items first.
-            column to when {
+            expression to when {
                 sf.name == "dueDate" && sf.descending -> SortOrder.DESC_NULLS_LAST
                 sf.name == "dueDate" -> SortOrder.ASC_NULLS_LAST
                 sf.descending -> SortOrder.DESC
@@ -669,8 +741,10 @@ class OneOnOneService(val database: R2dbcDatabase, private val cipher: FieldCiph
                 ActionItems.copiedFromId,
                 Meetings.id,
                 Meetings.meetingDate,
+                Meetings.managerId,
                 Meetings.subordinateId,
-                subordinateUsers[UserService.Users.name],
+                managerName,
+                subordinateName,
             )
             .where { predicate }
             .orderBy(*order.toTypedArray())
@@ -692,8 +766,10 @@ class OneOnOneService(val database: R2dbcDatabase, private val cipher: FieldCiph
                     firstAppearedOn = firstAppearances[itemId],
                     meetingId = row[Meetings.id].value,
                     meetingDate = row[Meetings.meetingDate],
+                    managerId = row[Meetings.managerId].value,
+                    managerName = row[managerName],
                     subordinateId = row[Meetings.subordinateId].value,
-                    subordinateName = row[subordinateUsers[UserService.Users.name]],
+                    subordinateName = row[subordinateName],
                 )
             },
             total = total,

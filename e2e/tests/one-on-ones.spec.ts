@@ -221,12 +221,28 @@ test("a manager finds an open action item on the Open action items tab, resolves
   await page.getByRole("textbox", { name: /Action items — entry \d+/ }).last().fill(action);
   await saveMeeting(page, id);
 
-  // The manager-only tab lists it; the report-name filter keeps the row on page 1 however many
-  // open items the shared database's other pairs hold.
+  // The report's side (v4.24.0): AAA Three — no team of their own, so no Meetings picker — finds
+  // the same item on their own tab, with the manager as the counterpart, opening read-only.
+  await logout(page);
+  await login(page, AAA_THREE);
   await page.goto("/one-on-ones?tab=action-items");
   await expect(page.getByRole("tab", { name: "Open action items" })).toHaveAttribute("aria-selected", "true");
   await openFilters(page);
-  await page.getByRole("textbox", { name: "Team member" }).fill("AAA Three");
+  await expect(page.getByLabel("Meetings", { exact: true })).toHaveCount(0);
+  await page.getByRole("textbox", { name: "With" }).fill("Manager AAA");
+  const reportRow = page.getByRole("row").filter({ hasText: action });
+  await expect(reportRow).toBeVisible();
+  await reportRow.getByRole("link", { name: "Open the 1:1 with Manager AAA" }).click();
+  await expect(page).toHaveURL(new RegExp(`/one-on-ones/${id}/view`));
+  await logout(page);
+  await login(page, MANAGER_AAA);
+
+  // The tab lists it; the person-name filter ("With", v4.24.0) keeps the row on page 1 however
+  // many open items the shared database's other pairs hold.
+  await page.goto("/one-on-ones?tab=action-items");
+  await expect(page.getByRole("tab", { name: "Open action items" })).toHaveAttribute("aria-selected", "true");
+  await openFilters(page);
+  await page.getByRole("textbox", { name: "With" }).fill("AAA Three");
   const row = page.getByRole("row").filter({ hasText: action });
   await expect(row).toBeVisible();
 

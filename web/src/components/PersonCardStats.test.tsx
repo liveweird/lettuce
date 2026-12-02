@@ -42,7 +42,7 @@ function renderBody(stats: PersonCardStatsVariant, person: PersonCard = PERSON) 
   );
 }
 
-describe("PersonCardBody open-items badge (v4.19.0)", () => {
+describe("PersonCardBody open-items badge (v4.19.0; manager cards since v4.24.0)", () => {
   beforeEach(() => {
     localStorage.setItem("lettuce.auth.token", "fake-token");
     localStorage.setItem("lettuce.auth.roles", "[]");
@@ -53,7 +53,7 @@ describe("PersonCardBody open-items badge (v4.19.0)", () => {
   test("a direct report's (subordinate) card links the badge to the Open action items tab filtered to them", () => {
     renderBody("subordinate");
     const link = screen.getByRole("link", { name: "2 open items — action items with Bob Brown" });
-    expect(link).toHaveAttribute("href", "/one-on-ones?tab=action-items&subordinateId=11");
+    expect(link).toHaveAttribute("href", "/one-on-ones?tab=action-items&with=11");
     // The visible badge text is the unchanged "N open items".
     expect(link).toHaveTextContent("2 open items");
   });
@@ -69,8 +69,14 @@ describe("PersonCardBody open-items badge (v4.19.0)", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
-  test("a manager's (My managers) card keeps the badge as plain text — no link", () => {
+  test("a manager's (My managers) card links the badge too (v4.24.0 — the tab lists the report's side)", () => {
     renderBody("manager");
+    const link = screen.getByRole("link", { name: "2 open items — action items with Bob Brown" });
+    expect(link).toHaveAttribute("href", "/one-on-ones?tab=action-items&with=11");
+  });
+
+  test("a deactivated manager's badge stays plain text", () => {
+    renderBody("manager", { ...PERSON, deactivated: true });
     expect(screen.getByText("2 open items")).toBeInTheDocument();
     expect(screen.queryByRole("link")).toBeNull();
   });

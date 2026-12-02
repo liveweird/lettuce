@@ -56,7 +56,7 @@ describe("OneOnOnes page", () => {
     localStorage.clear();
   });
 
-  test("a non-manager sees only the subordinate tab and no create button", async () => {
+  test("a non-manager sees the subordinate and Open action items tabs and no create button", async () => {
     stubFetch(mockFetch, { isManager: false });
     renderOneOnOnes();
 
@@ -66,28 +66,32 @@ describe("OneOnOnes page", () => {
     );
     expect(screen.queryByRole("tab", { name: "I'm a manager" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "My subordinate's a manager" })).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Open action items" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "Open action items" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "New 1:1" })).toBeNull();
   });
 
-  test("a non-manager's ?tab=action-items falls back to the subordinate tab and never queries the list", async () => {
+  test("a non-manager's ?tab=action-items opens their open items, both sides of their 1:1s", async () => {
     stubFetch(mockFetch, { isManager: false });
-    renderOneOnOnes("/one-on-ones?tab=action-items&subordinateId=8");
+    renderOneOnOnes("/one-on-ones?tab=action-items&with=8");
+
+    const tab = await screen.findByRole("tab", { name: "Open action items" });
+    expect(tab).toHaveAttribute("aria-selected", "true");
+    await waitFor(() =>
+      expect(
+        mockFetch.mock.calls.some(([u]) => /\/api\/v1\/one-on-ones\/action-items\?.*view=both/.test(String(u))),
+      ).toBe(true),
+    );
+  });
+
+  test("a non-manager's manager-only tab in the URL falls back to the subordinate tab", async () => {
+    stubFetch(mockFetch, { isManager: false });
+    renderOneOnOnes("/one-on-ones?tab=team");
 
     const own = await screen.findByRole("tab", { name: "I'm a subordinate" });
     await waitFor(() =>
       expect(mockFetch.mock.calls.some(([u]) => String(u).includes("/api/v1/teams?"))).toBe(true),
     );
     expect(own).toHaveAttribute("aria-selected", "true");
-    expect(screen.queryByRole("tab", { name: "Open action items" })).toBeNull();
-    await waitFor(() =>
-      expect(
-        mockFetch.mock.calls.some(([u]) => String(u).includes("/api/v1/one-on-ones?view=own")),
-      ).toBe(true),
-    );
-    expect(
-      mockFetch.mock.calls.some(([u]) => String(u).includes("/api/v1/one-on-ones/action-items")),
-    ).toBe(false);
   });
 
   test("a manager gets the Open action items tab, which queries the cross-report list", async () => {

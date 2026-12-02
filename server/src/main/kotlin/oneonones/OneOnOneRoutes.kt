@@ -315,20 +315,29 @@ fun Application.configureOneOnOneRoutes() {
                 )
             }
             get<OneOnOnes.ActionItems> {
-                // The feature 403 first; the scope is the caller's own authored meetings, so no
-                // further guard. Every shape 400 runs before the query.
+                // The feature 403 first; every scope is a set of pairs the caller is a party to,
+                // so no further guard. Every shape 400 runs before the query.
                 val caller = call.oneOnOneCaller()
                 val params = call.request.queryParameters
+                val view = when (val raw = params.optionalString("view") ?: "managed") {
+                    "managed" -> OpenActionItemView.MANAGED
+                    "own" -> OpenActionItemView.OWN
+                    "both" -> OpenActionItemView.BOTH
+                    else -> throw BadRequestException("Unknown view: $raw (allowed: managed, own, both)")
+                }
                 val paging = call.parsePaging(
-                    sortable = setOf("dueDate", "meetingDate", "subordinateName", "id"),
+                    sortable = OPEN_ITEM_SORT_FIELDS,
                     defaultSort = listOf(SortField("dueDate", descending = false)),
                 )
                 val filter = OpenActionItemFilter(
                     owner = params.optionalEnum<ActionItemOwner>("owner"),
                     subordinateId = params.optionalUInt("subordinateId"),
                     subordinateName = params.optionalString("subordinateName"),
+                    counterpartId = params.optionalUInt("counterpartId"),
+                    counterpartName = params.optionalString("counterpartName"),
+                    ownedByMe = params.optionalBoolean("ownedByMe"),
                 )
-                val result = oneOnOneService.listOpenActionItems(caller.userId, filter, paging)
+                val result = oneOnOneService.listOpenActionItems(caller.userId, filter, paging, view)
                 call.respond(HttpStatusCode.OK, paging.toPage(result.items, result.total))
             }
             get<OneOnOnes.ActionItems.Id.History> { route ->

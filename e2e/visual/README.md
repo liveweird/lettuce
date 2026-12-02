@@ -40,6 +40,10 @@ The changes cover the narrower sidebar, responsive page titles, Dashboard summar
 and Feedback column layout. The promoted PNGs match candidate commit `c27afe96` byte for byte.
 Both repeat comparisons passed all 21 desktop visual tests and four additional browser checks.
 
+On 2026-12-03 (app v4.24.0) the owner approved one changed image ("Approve and ship"):
+`team-detail-member-roster-en-light-1280` gained the roster's collapsed Filters panel (the account
+Status filter). The other 23 images are unchanged; two clean candidate compares, 21/21.
+
 Open the [review gallery](review.html) and [validation/approval record](expansion-review.md).
 The current gallery shows the 24 approved baselines. The historical v4.15.2 review is
 preserved at [review-history/v4.15.2/review.html](review-history/v4.15.2/review.html), with its

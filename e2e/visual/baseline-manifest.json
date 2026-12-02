@@ -1,8 +1,8 @@
 {
   "status": "accepted",
-  "applicationVersion": "4.22.1 (displayed version pinned to 0.0.0)",
-  "sourceRevision": "8e1f285fd948e2b6bfe226f3f50acecc1e3105e4",
-  "previousBaselineRevision": "d31d4bee750ca586e0eaf3c45928f8934f9f1090",
+  "applicationVersion": "4.24.0 (displayed version pinned to 0.0.0)",
+  "sourceRevision": "63ff84daacfd024a4fd642fa7524e6da4c43d758",
+  "previousBaselineRevision": "9889d427367f6a8c0dcd1537b6d68cf2295281c7",
   "runtime": {
     "image": "mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27",
     "platform": "linux/amd64",
@@ -148,7 +148,7 @@
       "file": "snapshots/forms.spec.ts/team-detail-member-roster-en-light-1280.png",
       "width": 1280,
       "height": 1000,
-      "sha256": "2a9ba968877f8a85fe270b8655353d942f9e307bf4eb1f573a5ea91d456a36a7"
+      "sha256": "0d203b1ab8f39d1eb7095846d16951a03f27a6c31f1047944fb22e6400dc94a0"
     },
     {
       "file": "snapshots/forms.spec.ts/user-detail-subordinate-person-card-en-light-1440.png",
