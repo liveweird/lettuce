@@ -6,7 +6,9 @@
 - **Since**: opt-in OIDC SSO
 
 *These scenarios run only through `npm run test:sso`. That command owns a disposable development
-stack with `e2e/compose.sso.yaml`; the ordinary suite skips the file.*
+stack with `e2e/compose.sso.yaml`; the ordinary suite skips the file. Because that stack is torn
+down with `down -v` afterwards, residue left behind by a scenario that fails midway (throwaway
+accounts, stub-provider sessions) is inert: it never reaches the shared dev database.*
 
 ## Scenario: a new email signs in through SSO onto its deep link, without a password
 

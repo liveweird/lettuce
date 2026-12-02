@@ -12,7 +12,7 @@
 // aud ONLY and deliberately ignores exp/iat: Lettuce sessions slide for hours, so the stored ID token is
 // usually long expired at sign-out, and OIDC RP-Initiated Logout says the OP SHOULD accept an expired
 // hint (the stub's tokens live 5 minutes, so an expired hint is the normal case, not an edge). A journey that signs in through the stub must
-// therefore sign out of Toadie (which ends the stub session) or use a fresh browser context.
+// therefore sign out of Lettuce (which ends the stub session) or use a fresh browser context.
 //
 // Env:
 //   STUB_IDP_PORT           listen port                                   (default 18090)
@@ -23,7 +23,7 @@
 //   STUB_IDP_CLIENT_ID / STUB_IDP_CLIENT_SECRET   the one registered confidential client
 //   STUB_IDP_POST_LOGOUT_REDIRECT_URIS   comma list of the post_logout_redirect_uri values /logout
 //                           accepts (the "Sign-out redirect URIs" of a real client)
-//                                                                         (default http://localhost:8081/login)
+//                                                                         (default http://localhost:18081/login)
 //
 // Logging: one line per request, method and path only — never a code, token or query string.
 import { createServer } from "node:http";
@@ -35,7 +35,7 @@ const ISSUER = (process.env.STUB_IDP_ISSUER ?? "http://stub-idp:18090").replace(
 const PUBLIC_URL = (process.env.STUB_IDP_PUBLIC_URL ?? "http://localhost:18090").replace(/\/+$/, "");
 const CLIENT_ID = process.env.STUB_IDP_CLIENT_ID ?? "lettuce-e2e";
 const CLIENT_SECRET = process.env.STUB_IDP_CLIENT_SECRET ?? "e2e-only-not-a-secret";
-const POST_LOGOUT_REDIRECT_URIS = (process.env.STUB_IDP_POST_LOGOUT_REDIRECT_URIS ?? "http://localhost:8080/login")
+const POST_LOGOUT_REDIRECT_URIS = (process.env.STUB_IDP_POST_LOGOUT_REDIRECT_URIS ?? "http://localhost:18081/login")
   .split(",")
   .map((uri) => uri.trim())
   .filter(Boolean);

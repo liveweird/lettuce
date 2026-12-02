@@ -216,12 +216,13 @@ password sign-in when enabled.
 | `SSO_ALLOWED_EMAIL_DOMAINS` | Comma-separated domains, for example `example.com`. If empty, rely on your provider's app assignments. |
 | `SSO_LABEL` | Defaults to `Okta` |
 | `SSO_SCOPES` | Defaults to `openid email profile`. Lettuce requires a verified email in the ID token. |
+| `SSO_RATE_LIMIT_PER_MINUTE` | Per-IP limit shared by the SSO start, callback and exchange routes. Blank follows the mode: 30 in production, 1000 in development. |
 
 On first sign-in, an approved address can link an eligible existing account to a verified
 matching Okta email. New accounts with no matching address start as regular passwordless
 users. Addresses supplied in admin creation and CSV import are preapproved. For accounts
 that predate this feature or have since changed email, an administrator confirms address
-ownership and selects **Allow single sign-on to link by email** on the user's edit form.
+ownership and selects **Allow SSO to link by email** on the user's edit form.
 Changing an email clears approval unless the administrator explicitly approves the new address.
 Subsequent sign-ins use the provider's issuer and subject. Lettuce
 manages roles locally. Deactivated users, users with an additional role (ADMIN or HR), and
@@ -230,11 +231,22 @@ MFA-enabled users use the password flow.
 An administrator sets a local password before giving a passwordless account an additional
 role or enabling email MFA.
 
+**Rolling SSO out to an existing installation.** Every account that existed before this
+feature (migration V96) starts **unapproved**: its first sign-in through Okta is refused until
+an administrator approves that user (the **Allow SSO to link by email** switch above),
+one user at a time. Approve the people you expect before you announce SSO; until then they keep
+using their password. Okta identities with no Lettuce account at all are created automatically
+as regular passwordless users.
+
 An administrator can open a user profile and unlink its SSO identity. This ends its SSO
-sessions, and a later eligible sign-in can link it again by verified email. To revoke access at
-the identity provider, remove the user's app assignment and deactivate their Lettuce account
-if immediate local revocation is needed. When the provider advertises a sign-out endpoint,
-signing out of an SSO session also redirects to the provider.
+sessions; the email approval is kept, so the person links again by verified email at their next
+sign-in unless an administrator revokes the approval. When the provider advertises a sign-out
+endpoint, signing out of an SSO session also redirects to the provider.
+
+**Offboarding.** Removing someone's app assignment in Okta does **not** end a Lettuce session
+that was already issued: an active session keeps renewing itself. **Deactivate (or delete) the
+person's Lettuce account** — that ends all of their sessions on their next request. Accepted
+risks and the rest of the SSO security notes are in `.claude/docs/security-details.md`.
 
 On Kubernetes, put the `SSO_CLIENT_SECRET` key in `lettuce-secrets` and the other settings in
 `lettuce-config`. See the [operator notes](.claude/skills/run-stack/SKILL.md#okta-single-sign-on)

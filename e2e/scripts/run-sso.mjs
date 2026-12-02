@@ -1,6 +1,7 @@
-// Own a disposable SSO-enabled stack for the opt-in browser journey. Refusing an occupied app
-// port is intentional: this command must never reconfigure or mutate someone's shared dev stack.
+// Own a disposable SSO-enabled stack for the opt-in browser journey. Refusing an occupied
+// published port is intentional: this command must never reconfigure or mutate someone's shared dev stack.
 import { spawnSync } from "node:child_process";
+import { createServer } from "node:net";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -39,15 +40,24 @@ async function waitFor(url, timeoutMs) {
   throw new Error(`Timed out waiting for ${url}`);
 }
 
+// A raw TCP bind check on the loopback address the overlay publishes to, so a non-HTTP listener
+// (or one that rejects our request) still counts as occupied.
+function portIsFree(port) {
+  return new Promise((resolveFree) => {
+    const probe = createServer();
+    probe.once("error", () => resolveFree(false));
+    probe.listen({ port: Number(port), host: "127.0.0.1", exclusive: true }, () => {
+      probe.close(() => resolveFree(true));
+    });
+  });
+}
+
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, { stdio: "inherit", ...options });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`${command} exited with ${result.status ?? "no status"}`);
 }
 
-if (await responds(baseUrl)) {
-  throw new Error(`${baseUrl} is already in use. Choose another SSO_E2E_APP_PORT for the disposable SSO journey.`);
-}
 const existing = spawnSync("docker", [...compose, "ps", "-aq"], { cwd: repoRoot, encoding: "utf8" });
 if (existing.error || existing.status !== 0) {
   throw existing.error ?? new Error(existing.stderr.trim() || "Could not check the SSO Compose project");
@@ -56,6 +66,23 @@ if (existing.stdout.trim()) {
   throw new Error("The lettuce-sso Compose project already has containers. Stop that run before starting a new one.");
 }
 
+// Every published host port must be free before `up`: otherwise Compose fails half-way with a
+// bind error and the failure looks like a broken stack instead of an occupied port.
+const published = [
+  ["app", appPort, "SSO_E2E_APP_PORT"],
+  ["OIDC stub", stubPort, "SSO_E2E_STUB_PORT"],
+  ["Mailpit", mailpitPort, "SSO_E2E_MAILPIT_PORT"],
+  ["Teams stub", teamsStubPort, "SSO_E2E_TEAMS_STUB_PORT"],
+];
+const occupied = [];
+for (const [name, port, variable] of published) {
+  if ((await responds(`http://localhost:${port}`)) || !(await portIsFree(port))) {
+    occupied.push(`${name} port ${port} is already in use (set ${variable} to a free port)`);
+  }
+}
+if (occupied.length > 0) {
+  throw new Error(`Cannot start the disposable SSO stack:\n  ${occupied.join("\n  ")}`);
+}
 let started = false;
 try {
   // Mark before `up`: Compose may have created only part of the project when startup fails.

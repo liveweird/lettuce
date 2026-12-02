@@ -61,7 +61,7 @@ ch.nokillswit
 ├── infra/crypto/       FieldCipher (AES-256-GCM) + EncryptedAtRest (see "Encryption at rest" in `.claude/docs/security.md`)
 ├── audit/              `audit(event, fields…)` AUDIT-marked logs (`.claude/docs/observability.md`, catalog `audit-events.md`)
 ├── authz/              RBAC guards + CallerPrincipal (`.claude/docs/authorization.md`)
-├── auth/               login (+ MFA), refresh, logout, password reset, tokens, DB-backed throttles (`.claude/docs/security-details.md`)
+├── auth/               login (+ MFA), refresh, logout, password reset, tokens, DB-backed throttles, `auth/sso/` opt-in OIDC/Okta sign-in (`.claude/docs/security-details.md`)
 ├── users/              /api/v1/users/* + career-positions + career pyramid + UserService (`authorization-resources.md`, `features/dictionaries.md`)
 ├── teams/              /api/v1/teams/* + members + dated structure/history (`features/teams.md`; writes ADMIN-only)
 ├── templates/          /api/v1/templates/* (read: any authenticated; write: ADMIN)

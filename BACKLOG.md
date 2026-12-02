@@ -21,6 +21,7 @@ A finished item is removed (the release history lives in `web/src/changelog/entr
 ## Infrastructure
 
 - [parked] PostgreSQL 18.4 → 18.6 — the `18-alpine` tag has moved. Parked by the owner on 2026-10-04 as "far more invasive than other changes": its own reviewed operation per `.claude/docs/container-images.md`, with a backup/restore rehearsal, never folded into another change.
+- [new] SSO sessions: absolute lifetime so an IdP removal eventually ends access — an SSO session slides forever while the person keeps refreshing (`SsoStore.renewSession` only ever extends `expires_at`), so removing someone at the identity provider ends nothing already issued; today offboarding means deactivating the Lettuce account (accepted risk, `.claude/docs/security-details.md` "SSO accepted-risk register"). Options: a creation timestamp on `sso_sessions` plus a max-lifetime knob, or a periodic provider re-check. Decide the window with the owner first.
 
 ## Watch
 

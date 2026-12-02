@@ -31,15 +31,15 @@ npm run test:sso              # opt-in: owns a disposable SSO stack + local stub
   the configured `E2E_MAILPIT_URL` — point it at that target's mail catcher, or at an unreachable
   address to skip those specs.
 - **SSO is deliberately separate from the ordinary suite.** `npm run test:sso` uses alternate
-  loopback ports (app `18081`, Postgres `15432`, Mailpit `18025`, Teams stub `18089`, OIDC stub
-  `18090`), starts the base compose file plus
+  loopback ports (app `18081`, Mailpit `18025`, Teams stub `18089`, OIDC stub `18090`; Postgres is
+  not published on the host at all — `15432` belongs to the `lettuce-perf` stack), starts the base compose file plus
   `e2e/compose.sso.yaml` as the disposable `lettuce-sso` project, runs only `sso.spec.ts`, and
   removes the project and volumes afterward. The overlay uses the committed dependency-free
   provider in `e2e/stub-idp/`; it never needs or contacts a real Okta tenant. Ordinary `npm test`
   skips this spec unless `E2E_SSO=1`, so standard CI and the default demo on `8080` remain
   untouched. Override an occupied alternate port with `SSO_E2E_APP_PORT`,
-  `SSO_E2E_POSTGRES_PORT`, `SSO_E2E_MAILPIT_PORT`, `SSO_E2E_TEAMS_STUB_PORT`, or
-  `SSO_E2E_STUB_PORT`.
+  `SSO_E2E_MAILPIT_PORT`, `SSO_E2E_TEAMS_STUB_PORT`, or `SSO_E2E_STUB_PORT`; the runner checks
+  every published port before `up` and names the occupied ones instead of failing half-way.
 
 Two Docker-free static gates ride every spec change (2026-08 — run both before merging, like
 the web package's lint/knip):
@@ -61,6 +61,7 @@ files' tests are order-dependent, e.g. `users-import`); different files run conc
 only sound because **every spec file owns its server-side state exclusively** — the standing rule
 for any new or edited spec:
 
+- **`sso.spec.ts` is outside this pool.** It runs only through `npm run test:sso`, on its OWN disposable `lettuce-sso` stack (own database, own ports), never on the shared dev/e2e stack, so it shares no state with the four-worker suite and needs no ownership rows here; ordinary `npm test` skips it unless `E2E_SSO=1`. Its throwaway accounts use unique marker names and are deleted by the spec itself.
 - **Shared read-mostly actor**: `Manager CCC` signs in from `goals.spec.ts` (the skip-level chain create), `kudos.spec.ts`, and `pulse.spec.ts` — none of them mutates CCC's own account/team state, so no collision exists today; a future spec giving Manager CCC owned mutable state must check these three first.
 - **Feedbacks**: each file owns its provider × recipient pairs outright (the server's per-recipient no-duplicate rule since v3.1.0 — a draft from P naming X blocks every other open P→X draft, whatever the other recipients) — the server
   409s a create while an *open* (DRAFT/REQUESTED) duplicate exists, and identically-worded bell

@@ -17,7 +17,7 @@ import {
 const SIGN_IN_WITH_OKTA = "Sign in with Okta";
 const CANCELLED_ALERT = "Sign-in was cancelled. Try again, or use your password.";
 const NOT_ALLOWED_ALERT =
-  "This account cannot sign in through single sign-on. Use your password, or contact your administrator.";
+  "This account cannot sign in through SSO. Use your password, or contact your administrator.";
 
 test.beforeEach(async ({ request }) => {
   test.skip(process.env.E2E_SSO !== "1", "Run the opt-in disposable stack with `npm run test:sso`");

@@ -229,7 +229,7 @@ area filter, deleted team — link null for own/chain, kept for HR — ungated),
 
 #### Sign-in rows (step 6, V90 `account_events`)
 
-`ACCOUNT` is the account's own sign-in history: `SIGNED_IN {mfa}` where `users.last_login_at` is
+`ACCOUNT` is the account's own sign-in history: `SIGNED_IN {mfa}` (v4.23.0: a sign-in through the identity provider carries `{sso: "true"}` instead — SSO skips email MFA — and the SPA renders it as "Signed in with SSO"; the OpenAPI activity description documents the param) where `users.last_login_at` is
 stamped (the non-MFA login success and the MFA code exchange — never refresh, the MFA challenge, a
 failure, a lockout or a deactivated 403) and `SIGNED_OUT` on `/logout`; **no IP, no user agent**
 (`AccountEventService`, `activity/`). Owner = actor = the log's own user, so the row carries no
