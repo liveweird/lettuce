@@ -159,7 +159,7 @@ describe("EditUser page", () => {
     mockApi({ user: { ...EXISTING_USER, ssoEmailLinkAllowed: true } });
     const user = userEvent.setup();
     renderEditUser();
-    const approval = await screen.findByRole("checkbox", { name: /allow single sign-on/i });
+    const approval = await screen.findByRole("checkbox", { name: /allow sso to link/i });
     expect(approval).toBeChecked();
     const email = screen.getByRole("textbox", { name: "Email" });
     await user.clear(email);

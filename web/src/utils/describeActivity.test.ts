@@ -118,6 +118,7 @@ const CASES: [ActivityArea, string, Record<string, string>][] = [
   ["CAREER_POSITION", "POSITION_DELETED", { positionId: "1", startDate: "2026-01-01", careerSpecialization: "4", careerSpecializationName: "Backend" }],
   ["ACCOUNT", "SIGNED_IN", { mfa: "false" }],
   ["ACCOUNT", "SIGNED_IN", { mfa: "true" }],
+  ["ACCOUNT", "SIGNED_IN", { sso: "true" }],
   ["ACCOUNT", "SIGNED_OUT", {}],
   ["TEAM_MEMBERSHIP", "TEAM_CREATED", { team: "Platform", managerId: "4", manager: "Ann Lee", memberCount: "3" }],
   ["TEAM_MEMBERSHIP", "TEAM_CREATED", { team: "Platform", memberCount: "0" }],
@@ -522,6 +523,8 @@ describe("describeActivity", () => {
   test("account sentences are subject-free in both languages", () => {
     expect(describeActivity(entry("ACCOUNT", "SIGNED_IN", { mfa: "false" }), ctxFor("en"))).toBe("Signed in");
     expect(describeActivity(entry("ACCOUNT", "SIGNED_IN", { mfa: "true" }), ctxFor("en"))).toBe("Signed in (with a sign-in code)");
+    expect(describeActivity(entry("ACCOUNT", "SIGNED_IN", { sso: "true" }), ctxFor("en"))).toBe("Signed in with SSO");
+    expect(describeActivity(entry("ACCOUNT", "SIGNED_IN", { sso: "true" }), ctxFor("pl"))).toBe("Zalogował/a się przez SSO");
     expect(describeActivity(entry("ACCOUNT", "SIGNED_OUT"), ctxFor("en"))).toBe("Signed out");
     expect(describeActivity(entry("ACCOUNT", "SIGNED_IN", { mfa: "false" }), ctxFor("pl"))).toBe("Zalogował/a się");
     expect(describeActivity(entry("ACCOUNT", "SIGNED_IN", { mfa: "true" }), ctxFor("pl"))).toBe("Zalogował/a się (z kodem logowania)");

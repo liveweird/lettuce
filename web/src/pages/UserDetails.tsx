@@ -157,7 +157,7 @@ function SsoAdminPanel({ userId, selfView }: { userId: number; selfView: boolean
               name: account.name,
               email: account.email,
             })}
-            {error && <Text c="red" mt="sm" role="alert">{error}</Text>}
+            {error && <Alert color="red" variant="light" mt="sm">{error}</Alert>}
           </>
         }
         cancelLabel={t("common.action.cancel")}
@@ -394,34 +394,34 @@ export default function UserDetails() {
                 </Paper>
               )}
               <SsoAdminPanel userId={userId} selfView={selfView} />
-            {canAudit() && !selfView && person != null && auditBlockHasActions && (
-              // The HR auditor entry point: read-only drill-downs into EVERYTHING this person
-              // is a party to (both directions, every status), regardless of the viewer's own
-              // relationship to them. Server-side this is view=user; HR usage is audit-logged.
-              // Feature flags bind HR too (v1.53.0) — a disabled feature drops its drill-down.
-              // The activity log is ungated (v4.9.0), so for HR the block never disappears.
-              <Paper withBorder p="md" radius="md">
-                <Stack gap="xs">
-                  <Text size="sm" fw={500}>
-                    {t("users.audit.title")}
-                  </Text>
-                  <Text size="sm" c="dimmed">
-                    {t("users.audit.hint", { name: person.name })}
-                  </Text>
-                  <Group gap="xs">
-                    <PersonCardActions
-                      userId={person.userId}
-                      name={person.name}
-                      labels="users"
-                      drillFrom="details"
-                      drillBack={backHere}
-                      audit
-                      show={{ activity: true, feedbacks: true, oneOnOnes: true, goals: true, reviews: true, daysOff: true, impactLog: true, succession: true }}
-                    />
-                  </Group>
-                </Stack>
-              </Paper>
-            )}
+              {canAudit() && !selfView && person != null && auditBlockHasActions && (
+                // The HR auditor entry point: read-only drill-downs into EVERYTHING this person
+                // is a party to (both directions, every status), regardless of the viewer's own
+                // relationship to them. Server-side this is view=user; HR usage is audit-logged.
+                // Feature flags bind HR too (v1.53.0) — a disabled feature drops its drill-down.
+                // The activity log is ungated (v4.9.0), so for HR the block never disappears.
+                <Paper withBorder p="md" radius="md">
+                  <Stack gap="xs">
+                    <Text size="sm" fw={500}>
+                      {t("users.audit.title")}
+                    </Text>
+                    <Text size="sm" c="dimmed">
+                      {t("users.audit.hint", { name: person.name })}
+                    </Text>
+                    <Group gap="xs">
+                      <PersonCardActions
+                        userId={person.userId}
+                        name={person.name}
+                        labels="users"
+                        drillFrom="details"
+                        drillBack={backHere}
+                        audit
+                        show={{ activity: true, feedbacks: true, oneOnOnes: true, goals: true, reviews: true, daysOff: true, impactLog: true, succession: true }}
+                      />
+                    </Group>
+                  </Stack>
+                </Paper>
+              )}
             </Stack>
           </Grid.Col>
         </Grid>

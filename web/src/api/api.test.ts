@@ -15,7 +15,7 @@ import {
   subscribeSessionBoundary,
   subscribeSessionChange,
 } from "./session";
-import { login, logout, verifyMfa } from "./auth";
+import { login, logout, ssoReturnLocation, startSsoLogin, verifyMfa } from "./auth";
 import { setUserLanguage, updateUserFeatures } from "./users";
 import i18n from "../i18n";
 import { listFeedbacks } from "./feedbacks";
@@ -781,5 +781,33 @@ describe("shouldRetryQuery", () => {
     expect(shouldRetryQuery(1, new ApiError(503, null))).toBe(true);
     expect(shouldRetryQuery(2, new ApiError(503, null))).toBe(false);
     expect(shouldRetryQuery(0, new SessionChangedError())).toBe(false);
+  });
+});
+
+describe("startSsoLogin", () => {
+  afterEach(() => {
+    sessionStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  test("remembers the return location, then navigates to the start endpoint", () => {
+    const assign = vi.spyOn(window.location, "assign").mockImplementation(() => undefined);
+    startSsoLogin({ pathname: "/teams", search: "?page=2", hash: "" });
+    expect(JSON.parse(sessionStorage.getItem("lettuce.sso.returnTo") ?? "null")).toEqual({
+      pathname: "/teams",
+      search: "?page=2",
+      hash: "",
+    });
+    expect(assign).toHaveBeenCalledWith("/api/v1/login/sso/start");
+    expect(ssoReturnLocation(true)).toBe("/teams?page=2");
+    expect(sessionStorage.getItem("lettuce.sso.returnTo")).toBeNull();
+  });
+
+  test("without a return location it clears any stale one", () => {
+    const assign = vi.spyOn(window.location, "assign").mockImplementation(() => undefined);
+    sessionStorage.setItem("lettuce.sso.returnTo", JSON.stringify({ pathname: "/old" }));
+    startSsoLogin(undefined);
+    expect(sessionStorage.getItem("lettuce.sso.returnTo")).toBeNull();
+    expect(assign).toHaveBeenCalledWith("/api/v1/login/sso/start");
   });
 });

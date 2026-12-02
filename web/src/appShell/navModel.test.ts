@@ -15,6 +15,12 @@ describe("resolveNav", () => {
     expect(nav.leafTos).toEqual(expect.arrayContaining(["/", "/succession", "/changelog", "/users/7/change-password"]));
   });
 
+  test("a passwordless session has no Change password leaf (and so no palette entry)", () => {
+    const nav = resolveNav({ ...allOpen, hasPassword: false }, 7);
+    expect(nav.account.map((l) => l.to)).toEqual(["/changelog"]);
+    expect(nav.leafTos).not.toContain("/users/7/change-password");
+  });
+
   test("a non-manager loses Succession, a non-admin the admin Config leaves, a disabled feature its leaves", () => {
     const nav = resolveNav({ isAdmin: false, isManager: false, hasFeature: (f) => f !== "FEEDBACKS" }, null);
     expect(nav.leafTos).not.toContain("/succession");

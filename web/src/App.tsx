@@ -18,7 +18,7 @@ import {
   RouterProvider,
 } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { getUserId, hasFeature, isAdmin } from "./api/session";
+import { getUserId, hasFeature, hasPassword, isAdmin } from "./api/session";
 import { logout } from "./api/auth";
 import { RedirectIfAuthed, RequireAuth, flagSignedOut } from "./auth";
 import AlertsBanner from "./components/AlertsBanner";
@@ -184,7 +184,7 @@ function Shell() {
   usePageTitleAndFocus(pathname, t("appShell.brand"));
   // The grouped navigation (v3.3.0, appShell/navModel.ts): feature/manager/admin gates applied
   // BEFORE the active-leaf lookup, so active-highlight stays coherent.
-  const nav = resolveNav({ isAdmin: isAdmin(), isManager, hasFeature }, userId);
+  const nav = resolveNav({ isAdmin: isAdmin(), isManager, hasFeature, hasPassword: hasPassword() }, userId);
   const changelogUnseen = useChangelogUnseen();
   const activeTo = activeLeaf(nav.leafTos, pathname);
   // The icon rail: the desktop toggle narrows the navbar to icons; the mobile overlay keeps
@@ -199,11 +199,15 @@ function Shell() {
   const panelBesidePage = useMediaQuery(`(min-width: ${mantineTheme.breakpoints.lg})`, true, { getInitialValueInEffect: false });
   const pageCovered = showPanel && !panelBesidePage;
 
-  async function handleLogout() {
+  function handleLogout() {
     flagSignedOut();
-    const endSessionUrl = await logout();
-    if (endSessionUrl !== null) window.location.assign(endSessionUrl);
-    else navigate("/login", { replace: true });
+    // logout() clears the local session synchronously (its first step), so navigating right away
+    // leaves nothing to wait for; only the provider's end-session redirect follows the revoke.
+    const revoked = logout();
+    navigate("/login", { replace: true });
+    void revoked.then((endSessionUrl) => {
+      if (endSessionUrl !== null) window.location.assign(endSessionUrl);
+    });
   }
 
   // While any alerts are visible, the banner strip occupies a permanent row above the header;

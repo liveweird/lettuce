@@ -2,7 +2,7 @@
 // (transport in ./http, session state in ./session).
 
 import { asSupportedLanguage, loadLanguageWithin } from "../i18n";
-import { internalReturnLocation } from "../auth";
+import { internalReturnLocation } from "../utils/url";
 import { API_BASE, ApiError, safeJson, timeoutSignal } from "./http";
 import type { components, paths } from "./schema";
 import {

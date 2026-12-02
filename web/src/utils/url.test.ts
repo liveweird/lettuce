@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { boundedReturnPath, inAppPath, MAX_RETURN_PATH_LENGTH, safeBackParam, readFromParam, safeCancelParam, toRelativePath } from "./url";
+import { boundedReturnPath, inAppPath, internalReturnLocation, MAX_RETURN_PATH_LENGTH, safeBackParam, readFromParam, safeCancelParam, toRelativePath } from "./url";
 
 describe("safeBackParam", () => {
   const of = (search: string) => new URLSearchParams(search);
@@ -161,5 +161,22 @@ describe("readFromParam", () => {
   test("returns the raw origin key, null when absent", () => {
     expect(readFromParam(new URLSearchParams("from=team&x=1"))).toBe("team");
     expect(readFromParam(new URLSearchParams("x=1"))).toBeNull();
+  });
+});
+
+describe("internalReturnLocation", () => {
+  test("restores a router-created root-relative location", () => {
+    expect(internalReturnLocation({ from: { pathname: "/teams", search: "?page=2", hash: "#top" } })).toBe("/teams?page=2#top");
+  });
+
+  test("falls back to / for missing, protocol-relative or backslash paths", () => {
+    expect(internalReturnLocation(null)).toBe("/");
+    expect(internalReturnLocation({ from: { pathname: "//evil.example" } })).toBe("/");
+    expect(internalReturnLocation({ from: { pathname: "/\\evil" } })).toBe("/");
+    expect(internalReturnLocation({ from: { pathname: 5 } })).toBe("/");
+  });
+
+  test("drops a search or hash that lacks its leading marker", () => {
+    expect(internalReturnLocation({ from: { pathname: "/a", search: "x=1", hash: "y" } })).toBe("/a");
   });
 });

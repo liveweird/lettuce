@@ -181,6 +181,8 @@ export type NavGates = {
   isAdmin: boolean;
   isManager: boolean;
   hasFeature: (feature: Feature) => boolean;
+  /** False for a passwordless (SSO-only) session, which has no password to change; absent = true. */
+  hasPassword?: boolean;
 };
 
 /** `account` is not rendered in the sidebar (v4.22.1); the command palette lists it. Its paths stay in `leafTos` so that, on
@@ -201,7 +203,7 @@ export function resolveNav(gates: NavGates, userId: number | null): ResolvedNav 
       .filter((e) => (isGroup(e) ? e.children.length > 0 : leafVisible(e))),
   })).filter((section) => section.entries.length > 0);
   const account: NavLeaf[] = [
-    ...(userId === null
+    ...(userId === null || gates.hasPassword === false
       ? []
       : [{ to: `/users/${userId}/change-password`, label: "appShell.nav.changePassword" as const, icon: IconKey }]),
     CHANGELOG_NAV,

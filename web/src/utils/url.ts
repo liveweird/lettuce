@@ -87,3 +87,28 @@ export function toRelativePath(link: string): string {
     return link.startsWith("/") ? link : `/${link}`;
   }
 }
+
+type LocationStateWithFrom = {
+  from?: { pathname?: unknown; search?: unknown; hash?: unknown };
+} | null;
+
+/** Restore only a router-created, root-relative app location. */
+export function internalReturnLocation(state: unknown): string {
+  const from = (state as LocationStateWithFrom)?.from;
+  const pathname = from?.pathname;
+  if (
+    typeof pathname !== "string"
+    || !pathname.startsWith("/")
+    || pathname.startsWith("//")
+    || pathname.includes("\\")
+  ) {
+    return "/";
+  }
+  const search = typeof from?.search === "string" && (from.search === "" || from.search.startsWith("?"))
+    ? from.search
+    : "";
+  const hash = typeof from?.hash === "string" && (from.hash === "" || from.hash.startsWith("#"))
+    ? from.hash
+    : "";
+  return `${pathname}${search}${hash}`;
+}

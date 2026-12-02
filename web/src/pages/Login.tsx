@@ -18,8 +18,9 @@ import { isEmail, isNotEmpty, useForm } from "@mantine/form";
 import { ApiError } from "../api/http";
 import { isMfaChallenge, login, loginOptions, ssoReturnLocation, startSsoLogin, verifyMfa, type MfaChallenge } from "../api/auth";
 import { SessionChangedError } from "../api/session";
-import { consumeSignedOut, internalReturnLocation } from "../auth";
+import { consumeSignedOut } from "../auth";
 import AuthCard from "../components/AuthCard";
+import { internalReturnLocation } from "../utils/url";
 
 const SSO_ERRORS = ["cancelled", "expired", "failed", "not_allowed"] as const;
 type SsoError = (typeof SSO_ERRORS)[number];

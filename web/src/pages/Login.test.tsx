@@ -221,12 +221,23 @@ describe("Login page", () => {
     expect(screen.getByLabelText("Password")).toHaveAttribute("autocomplete", "current-password");
   });
 
+  test("clicking the provider button forgets a stale return location and starts the SSO flow", async () => {
+    ssoOptions = { sso: { label: "Okta" } };
+    const assign = vi.spyOn(window.location, "assign").mockImplementation(() => undefined);
+    sessionStorage.setItem("lettuce.sso.returnTo", JSON.stringify({ pathname: "/stale" }));
+    renderWithProviders(<Login />, { route: "/login" });
+    await userEvent.click(await screen.findByRole("button", { name: "Sign in with Okta" }));
+    expect(assign).toHaveBeenCalledWith("/api/v1/login/sso/start");
+    expect(sessionStorage.getItem("lettuce.sso.returnTo")).toBeNull();
+    assign.mockRestore();
+  });
+
   test("lets passwordless users retry if the single sign-on options fail to load", async () => {
     vi.mocked(globalThis.fetch)
       .mockResolvedValueOnce(new Response(null, { status: 503 }))
       .mockResolvedValueOnce(Response.json({ sso: { label: "Okta" } }));
     renderWithProviders(<Login />, { route: "/login" });
-    const retry = await screen.findByRole("button", { name: "Retry single sign-on" });
+    const retry = await screen.findByRole("button", { name: "Reload SSO options" });
     expect(screen.getByLabelText("Password", { selector: "input" })).toBeVisible();
     await userEvent.click(retry);
     expect(await screen.findByRole("button", { name: "Sign in with Okta" })).toBeVisible();
@@ -235,9 +246,9 @@ describe("Login page", () => {
   test.each([
     ["cancelled", /sign-in was cancelled/i],
     ["expired", /took too long and expired/i],
-    ["failed", /single sign-on failed/i],
-    ["not_allowed", /cannot sign in through single sign-on/i],
-    ["unknown", /single sign-on failed/i],
+    ["failed", /SSO sign-in failed/i],
+    ["not_allowed", /cannot sign in through SSO/i],
+    ["unknown", /SSO sign-in failed/i],
   ])("renders #sso_error=%s and strips the fragment", async (code, message) => {
     renderWithProviders(<><Login /><HashProbe /></>, { route: `/login#sso_error=${code}` });
     expect(await screen.findByText(message)).toBeInTheDocument();
