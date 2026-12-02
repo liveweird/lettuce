@@ -23,11 +23,17 @@ import { getDaysOffCalendar, type DaysOffCalendarScope, type DaysOffCalendarUser
 import { listAllTeams } from "../api/teams";
 import DaysOffBudgetCard from "../components/DaysOffBudgetCard";
 import DaysOffBudgetsTable from "../components/DaysOffBudgetsTable";
+import AccountStatusSelect from "../components/AccountStatusSelect";
 import DaysOffMonthGrid from "../components/DaysOffMonthGrid";
 import FilterMultiSelect from "../components/FilterMultiSelect";
 import ReportsScopeSelect from "../components/ReportsScopeSelect";
 import ShareDialog from "../components/ShareDialog";
 import { useIsManager } from "../hooks/useIsManager";
+import {
+  isStatusFilterActive,
+  matchesAccountStatus,
+  useAccountStatusFilter,
+} from "../hooks/useAccountStatusFilter";
 import { useOwnDaysOffBudgets } from "../hooks/useOwnDaysOffBudgets";
 import { isKnownTeam, useKnownPicks } from "../hooks/useKnownPicks";
 import { isOneOf, isStringArray, useStoredState } from "../hooks/useStoredState";
@@ -150,6 +156,10 @@ function CalendarTab({ isManager }: { isManager: boolean }) {
   // the list loads would fire a second, wider calendar request and flash the wrong scope.
   const orgTeamIds = useKnownPicks(storedOrgTeams, teamsQuery.data, isKnownTeam);
 
+  // The Status filter (v4.24.0): deactivated people are hidden by default — except a row a deep
+  // link asks to highlight. The month is one unpaged read, so it filters client-side.
+  const [statusFilter, setStatusFilter] = useAccountStatusFilter("daysOff.calendar");
+
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["daysOffCalendar", scope, month, includeIndirect, scope === "org" ? orgTeamIds : undefined],
     queryFn: () =>
@@ -158,6 +168,10 @@ function CalendarTab({ isManager }: { isManager: boolean }) {
         teamId: scope === "org" && orgTeamIds.length > 0 ? orgTeamIds.map(Number) : undefined,
       }),
   });
+  const shownUsers = (data?.users ?? []).filter(
+    (u) => matchesAccountStatus(statusFilter, u.deactivated === true) || u.userId === highlightUserId,
+  );
+  const inactiveHidden = !isStatusFilterActive(statusFilter) && shownUsers.length < (data?.users.length ?? 0);
 
   return (
     <Stack gap="md">
@@ -197,6 +211,7 @@ function CalendarTab({ isManager }: { isManager: boolean }) {
             // pair the tutorial spotlights.
             wrapperProps={{ "data-tour": "days-off-calendar-scope" }}
           />
+          <AccountStatusSelect value={statusFilter} onChange={setStatusFilter} />
           {scope === "org" && (
             <FilterMultiSelect
               label={t("daysOff.calendar.orgTeamLabel")}
@@ -220,23 +235,30 @@ function CalendarTab({ isManager }: { isManager: boolean }) {
         <Center py="xl">
           <LoadingSpinner />
         </Center>
-      ) : data.users.length === 0 ? (
+      ) : shownUsers.length === 0 ? (
         <Text size="sm" c="dimmed">
-          {t(
-            scope === "org"
-              ? "daysOff.calendar.emptyOrg"
-              : scope === "shared"
-                ? "daysOff.calendar.emptyShared"
-                : "daysOff.calendar.empty",
-          )}
+          {inactiveHidden
+            ? t("users.inactiveHiddenHint")
+            : t(
+                scope === "org"
+                  ? "daysOff.calendar.emptyOrg"
+                  : scope === "shared"
+                    ? "daysOff.calendar.emptyShared"
+                    : "daysOff.calendar.empty",
+              )}
         </Text>
       ) : (
         <DaysOffMonthGrid
-          data={data}
+          data={{ ...data, users: shownUsers }}
           showTeams={scope !== "member"}
           renderRowAction={shareAction}
           highlightUserId={highlightUserId}
         />
+      )}
+      {inactiveHidden && shownUsers.length > 0 && (
+        <Text size="sm" c="dimmed">
+          {t("users.inactiveHiddenHint")}
+        </Text>
       )}
       {shareFor != null && (
         <ShareDialog

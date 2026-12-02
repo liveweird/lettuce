@@ -9,6 +9,7 @@
   "noMatchingUsers": "No matching users",
   "noUsersAvailable": "No users available",
   "noMembersYet": "No members yet",
+  "noMembersMatch": "No members match the Status filter.",
   "deletedSuffix": " (deleted)",
   "rowsPerPage": "Rows per page",
   "pickManager": "Pick a manager",

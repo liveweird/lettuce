@@ -38,15 +38,17 @@
    - *Expected*: the page issued no non-GET API request during the walk (the token refresh
      excepted) — nothing was created, edited, or deleted while looking around.
 
-## Scenario: the 1:1 meetings tutorial shows a non-manager 6 steps without the team steps
+## Scenario: the 1:1 meetings tutorial shows a non-manager 7 steps without the team steps
 
 1. AAA One — a non-manager — signs in; the alert banner is collapsed first. They open the 1:1
    meetings page; from here on every non-GET API request the page issues is recorded. They click
    "How 1:1 meetings work", then "Next" through every step until "Done".
-   - *Expected*: exactly 6 steps — the eight manager-only steps (the I'm-a-manager tab, the
-     My-subordinate's-a-manager tab, the Open-action-items tab, the New-1:1 action, the New-1:1 form's fields and actions,
+   - *Expected*: exactly 7 steps — the seven manager-only steps (the I'm-a-manager tab, the
+     My-subordinate's-a-manager tab, the New-1:1 action, the New-1:1 form's fields and actions,
      the editor, and the My-subordinates dashboard cards) are absent, and no step's text mentions
      "I'm a manager lists", "A new 1:1 starts here", or "In the editor you add".
+   - *Expected*: the Open-action-items tab step ("Open action items lists") is present — the tab
+     is everyone's since v4.24.0, listing the report's side of their 1:1s.
 2. The tutorial finishes with "Done".
    - *Expected*: they land back on 1:1 meetings, on the own-meetings tab
      (`/one-on-ones?tab=own`).

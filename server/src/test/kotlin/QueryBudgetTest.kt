@@ -129,6 +129,8 @@ class QueryBudgetTest {
             // v4.19.0: the open action items list = count + page + one frontier-walk select per hop + one meeting-date lookup;
             // the fixture carries every item one hop (uniform depth), so the walk is constant in the number of rows.
             "one-on-ones/action-items" to Budget(5, 2), // 5/2 -> 5/2
+            // v4.24.0: view=both widens the scope to either side of the pair (and joins the manager too) — same shape.
+            "one-on-ones/action-items?view=both" to Budget(5, 2), // 5/2 -> 5/2
             "goals?view=managed" to Budget(4, 2), // 4/2 -> 4/2
             "performance-reviews?view=managed" to Budget(3, 2), // 3/2 -> 3/2
             "performance-reviews?view=all" to Budget(3, 2), // 3/2 -> 3/2
@@ -436,7 +438,14 @@ class QueryBudgetTest {
             },
             probes = {
                 val manager = authedClient(org.manager.email, PASSWORD)
-                listOf(Probe("one-on-ones/action-items", manager, "/api/v1/one-on-ones/action-items?pageSize=100"))
+                listOf(
+                    Probe("one-on-ones/action-items", manager, "/api/v1/one-on-ones/action-items?pageSize=100"),
+                    Probe(
+                        "one-on-ones/action-items?view=both",
+                        manager,
+                        "/api/v1/one-on-ones/action-items?view=both&sort=counterpartName&pageSize=100",
+                    ),
+                )
             },
         )
     }

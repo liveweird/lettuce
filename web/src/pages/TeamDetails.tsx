@@ -26,7 +26,10 @@ import { canAudit, getUserId, hasFeature, isAdmin } from "../api/session";
 import { listAllUsers } from "../api/users";
 import { addTeamMember, getTeam, removeTeamMember } from "../api/teams";
 import { showSuccessToast } from "../utils/toast";
+import AccountStatusSelect from "../components/AccountStatusSelect";
 import ConfirmDeleteModal from "../components/ConfirmDeleteModal";
+import FilterPanel from "../components/FilterPanel";
+import InactivePill from "../components/InactivePill";
 import EmptyState from "../components/EmptyState";
 import TableLoadingRow from "../components/TableLoadingRow";
 import RowActions from "../components/RowActions";
@@ -37,6 +40,11 @@ import PageHeader from "../components/PageHeader";
 import { activeOnly, renderUserOption, userOption } from "../components/userOptions";
 import TeamMembersTable from "./TeamMembersTable";
 import { useDeleteConfirm } from "../hooks/useDeleteConfirm";
+import {
+  isStatusFilterActive,
+  matchesAccountStatus,
+  useAccountStatusFilter,
+} from "../hooks/useAccountStatusFilter";
 import { feedbackAskLink, feedbackProvideLink, userFeedbacksLink } from "../utils/feedbackLinks";
 import { userDetailsLink } from "../utils/userLinks";
 import { teamDetailsLink, teamHistoryLink } from "../utils/teamLinks";
@@ -47,6 +55,8 @@ import { resolveBackLink } from "../utils/backLink";
 import { safeBackParam, boundedReturnPath, readFromParam } from "../utils/url";
 
 type MemberRow = { id: number; name: string };
+
+const ROSTER_SETTINGS_KEY = "teamRoster";
 
 export default function TeamDetails() {
   const { t } = useTranslation();
@@ -83,6 +93,9 @@ export default function TeamDetails() {
   const currentUserId = getUserId();
 
   const [selectedUser, setSelectedUser] = useState<string | null>(null);
+  // The roster's Status filter (v4.24.0): deactivated members are hidden by default, like every
+  // other list of people; the list is fetched whole, so it filters client-side.
+  const [statusFilter, setStatusFilter] = useAccountStatusFilter(ROSTER_SETTINGS_KEY);
   const [addError, setAddError] = useState<string | null>(null);
 
   const {
@@ -147,8 +160,11 @@ export default function TeamDetails() {
 
   const members = [...(allMembers ?? [])].sort((a, b) => a.name.localeCompare(b.name));
   const memberIds = new Set(members.map((m) => m.id));
-  // Only active people can be ADDED (the picker rule); the roster itself keeps showing members
-  // who were deactivated after joining.
+  const shownMembers = members.filter((m) => matchesAccountStatus(statusFilter, m.deactivated === true));
+  // The hint shows only when the DEFAULT filter really hides someone.
+  const inactiveHidden = !isStatusFilterActive(statusFilter) && shownMembers.length < members.length;
+  // Only active people can be ADDED (the picker rule); members deactivated after joining stay
+  // on the team — the Status filter decides whether the roster shows them.
   const addOptions = activeOnly(userPool ?? [])
     .filter((u) => !memberIds.has(u.id) && u.id !== team?.managerId)
     .sort((a, b) => a.name.localeCompare(b.name))
@@ -298,6 +314,10 @@ export default function TeamDetails() {
         <>
       <Title order={2} size="h3">{t("teams.members")}</Title>
 
+      <FilterPanel activeFilterCount={isStatusFilterActive(statusFilter) ? 1 : 0} storageKey={ROSTER_SETTINGS_KEY}>
+        <AccountStatusSelect value={statusFilter} onChange={setStatusFilter} />
+      </FilterPanel>
+
       {canManage && (
         <Group align="flex-end" gap="sm">
           <Select
@@ -347,18 +367,21 @@ export default function TeamDetails() {
         <ResponsiveTable.Tbody>
           {membersLoading && !allMembers ? (
             <TableLoadingRow colSpan={3} />
-          ) : members.length > 0 ? (
-            members.map((m) => (
+          ) : shownMembers.length > 0 ? (
+            shownMembers.map((m) => (
               <ResponsiveTable.Tr key={m.id}>
                 <ResponsiveTable.Td label={t("common.field.name")}>
                   {/* The name links to the relationship-aware read-only card view — everyone,
                       except one's own row (the card flavors describe the viewer's relationship
                       to someone else); the members origin threads the teamId back here. */}
-                  <PersonaChip
-                    name={m.name}
-                    to={m.id !== currentUserId ? userDetailsLink(m.id, m.name, "members", id, { back: backHere }) : undefined}
-                    ariaLabel={t("users.detailsFor", { name: m.name })}
-                  />
+                  <Group gap="xs" wrap="nowrap">
+                    <PersonaChip
+                      name={m.name}
+                      to={m.id !== currentUserId ? userDetailsLink(m.id, m.name, "members", id, { back: backHere }) : undefined}
+                      ariaLabel={t("users.detailsFor", { name: m.name })}
+                    />
+                    {m.deactivated && <InactivePill />}
+                  </Group>
                 </ResponsiveTable.Td>
                 <ResponsiveTable.Td label={t("common.field.email")} primary>
                   <Text size="sm">
@@ -402,7 +425,7 @@ export default function TeamDetails() {
               <ResponsiveTable.Td colSpan={3}>
                 <EmptyState
                     icon={<IconUsers size={32} stroke={1.2} color="var(--mantine-color-dimmed)" />}
-                    label={t("teams.noMembersYet")}
+                    label={members.length > 0 ? t("teams.noMembersMatch") : t("teams.noMembersYet")}
                   />
               </ResponsiveTable.Td>
             </ResponsiveTable.Tr>
@@ -411,8 +434,13 @@ export default function TeamDetails() {
       </ResponsiveTable>
 
       <Text size="sm" c="dimmed">
-        {t("common.table.total", { count: members.length })}
+        {t("common.table.total", { count: shownMembers.length })}
       </Text>
+      {inactiveHidden && (
+        <Text size="sm" c="dimmed">
+          {t("users.inactiveHiddenHint")}
+        </Text>
+      )}
         </>
       )}
 

@@ -48,6 +48,25 @@ describe("DaysOffBudgetsTable", () => {
     expect(screen.getByLabelText("Budget corrections of Riley Report")).toBeInTheDocument();
   });
 
+  test("deactivated reports are hidden by default; the Status filter shows them, marked (v4.24.0)", async () => {
+    const GONE = { ...ROW, userId: 10, userName: "Gina Gone", deactivated: true };
+    mockFetch.mockImplementation((url: string) =>
+      Promise.resolve(jsonResponse(200, { items: String(url).includes("/budgets") ? [ROW, GONE] : [] })),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<DaysOffBudgetsTable />);
+
+    expect(await screen.findByText("Riley Report")).toBeInTheDocument();
+    expect(screen.queryByText("Gina Gone")).toBeNull();
+    expect(screen.getByText("Inactive people are hidden — change the Status filter to see them.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("combobox", { name: "Status" }));
+    await user.click(await screen.findByRole("option", { name: "Inactive" }));
+    const row = (await screen.findByText("Gina Gone")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("Inactive")).toBeInTheDocument();
+    expect(screen.queryByText("Riley Report")).toBeNull();
+  });
+
   test("a Team column carries the report's team badges (v3.13.0)", async () => {
     renderWithProviders(<DaysOffBudgetsTable />);
     expect(await screen.findByRole("columnheader", { name: "Team" })).toBeInTheDocument();

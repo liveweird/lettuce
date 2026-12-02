@@ -139,9 +139,11 @@ data class OneOnOneListItem(
 typealias OneOnOnePageResponse = PageResponse<OneOnOneListItem>
 
 /**
- * One row of `GET /one-on-ones/action-items`: an unresolved action item of the caller's latest
- * meeting with a report. [id] is the item's id in that latest meeting (the history route's key).
- * Nullable fields have no default so they always serialize (explicit null).
+ * One row of `GET /one-on-ones/action-items`: an unresolved action item of the latest meeting of
+ * a pair the caller belongs to — as the manager (`view=managed`), as the report (`view=own`) or
+ * either (`view=both`, v4.24.0). [id] is the item's id in that latest meeting (the history
+ * route's key). Both parties ride on every row; the caller is one of them, so the counterpart is
+ * the other. Nullable fields have no default so they always serialize (explicit null).
  */
 @Serializable
 data class OneOnOneOpenActionItem(
@@ -153,6 +155,8 @@ data class OneOnOneOpenActionItem(
     val firstAppearedOn: String?,
     val meetingId: UInt,
     val meetingDate: String,
+    val managerId: UInt,
+    val managerName: String,
     val subordinateId: UInt,
     val subordinateName: String,
 )

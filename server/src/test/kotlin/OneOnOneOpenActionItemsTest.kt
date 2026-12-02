@@ -12,6 +12,7 @@ import ch.nokillswit.oneonones.OneOnOneUpdateRequest
 import ch.nokillswit.teams.Team
 import ch.nokillswit.users.Feature
 import ch.nokillswit.users.OPT_IN_FEATURES
+import ch.nokillswit.users.UserRole
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.delete
@@ -35,8 +36,9 @@ import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
 
 /**
- * `GET /api/v1/one-on-ones/action-items` — the manager's cross-report open action items: the
- * unresolved items of each of the caller's pairs' LATEST meeting. Every response is also validated
+ * `GET /api/v1/one-on-ones/action-items` — the caller's open action items: the unresolved items
+ * of the LATEST meeting of each pair the caller belongs to (as the manager by default; as the
+ * report with `view=own`; either with `view=both`). Every response is also validated
  * against the OpenAPI spec by the shared client's conformance plugin.
  */
 class OneOnOneOpenActionItemsTest {
@@ -173,6 +175,80 @@ class OneOnOneOpenActionItemsTest {
     }
 
     @Test
+    fun `view=own lists the report's side across every manager and view=both merges the two`() = testApplication {
+        usePostgresTestcontainer()
+        val (mgr, reports) = seedOrg("Sam Subordinate")
+        val sub = reports.single()
+        val grand = person("oai-grand", "Grand Boss")
+        TestServices.teams.create(
+            Team(name = "oai-${UUID.randomUUID()}", managerId = grand.id, memberIds = listOf(mgr.id)),
+        )
+        val manager = authedClient(mgr.email, "pw")
+        val boss = authedClient(grand.email, "pw")
+        val report = authedClient(sub.email, "pw")
+        manager.createMeeting(sub.id, "2026-07-01", listOf(item("m1"), item("s1", ActionItemOwner.SUBORDINATE)))
+        // A skip-level 1:1 (the chain rule): its own pair, listed on the report's side too.
+        boss.createMeeting(sub.id, "2026-07-02", listOf(item("g1")))
+        boss.createMeeting(mgr.id, "2026-07-03", listOf(item("gm1", ActionItemOwner.SUBORDINATE), item("gm2")))
+
+        fun OneOnOneOpenActionItemPage.contents() = items.map { it.content }
+        assertEquals(listOf("m1", "s1", "g1"), report.openItems("?view=own&sort=id").contents())
+        assertEquals(0, report.openItems("?view=managed").total)
+        val own = report.openItems("?view=own&sort=id")
+        assertEquals(listOf(mgr.id, mgr.id, grand.id), own.items.map { it.managerId })
+        assertEquals(listOf("Mia Manager", "Mia Manager", "Grand Boss"), own.items.map { it.managerName })
+        assertTrue(own.items.all { it.subordinateId == sub.id })
+
+        // The middle manager: managed (the default) is unchanged, own is the boss's pair, both is all of it.
+        assertEquals(listOf("m1", "s1"), manager.openItems("?sort=id").contents())
+        assertEquals(listOf("m1", "s1"), manager.openItems("?view=managed&sort=id").contents())
+        assertEquals(listOf("gm1", "gm2"), manager.openItems("?view=own&sort=id").contents())
+        assertEquals(4, manager.openItems("?view=both").total)
+
+        // Caller-relative filters and sort.
+        assertEquals(listOf("gm1", "gm2"), manager.openItems("?view=both&counterpartId=${grand.id}&sort=id").contents())
+        assertEquals(listOf("m1", "s1"), manager.openItems("?view=both&counterpartId=${sub.id}&sort=id").contents())
+        assertEquals(0, manager.openItems("?view=both&counterpartId=${mgr.id}").total)
+        assertEquals(listOf("gm1", "gm2"), manager.openItems("?view=both&counterpartName=GRAND&sort=id").contents())
+        assertEquals(listOf("m1", "s1"), manager.openItems("?view=both&counterpartName=subordinate&sort=id").contents())
+        assertEquals(listOf("m1", "gm1"), manager.openItems("?view=both&ownedByMe=true&sort=id").contents())
+        assertEquals(listOf("s1", "gm2"), manager.openItems("?view=both&ownedByMe=false&sort=id").contents())
+        assertEquals(listOf("s1"), report.openItems("?view=own&ownedByMe=true").contents())
+        assertEquals(
+            listOf("gm1", "gm2", "m1", "s1"),
+            manager.openItems("?view=both&sort=counterpartName,id").contents(),
+        )
+        assertEquals(
+            listOf("m1", "s1", "gm1", "gm2"),
+            manager.openItems("?view=both&sort=-counterpartName,id").contents(),
+        )
+        assertEquals(listOf("gm1", "gm2", "m1", "s1"), manager.openItems("?view=both&sort=managerName,id").contents())
+
+        // Only the parties ever see a pair, in every view: the chain manager above Mia↔Sam sees just
+        // the boss's own pairs, and an HR auditor or an ADMIN outside them sees nothing.
+        assertEquals(listOf("g1", "gm1", "gm2"), boss.openItems("?view=both&sort=id").contents())
+        assertEquals(0, boss.openItems("?view=own").total)
+        val hrEmail = uniqueEmail("oai-hr")
+        TestUsers.seed(hrEmail, "pw", roles = setOf(UserRole.HR))
+        val adminEmail = uniqueEmail("oai-admin-both")
+        TestUsers.seed(adminEmail, "pw")
+        for (outsider in listOf(authedClient(hrEmail, "pw"), authedClient(adminEmail, "pw"))) {
+            assertEquals(0, outsider.openItems("?view=own").total)
+            assertEquals(0, outsider.openItems("?view=both").total)
+        }
+
+        // A deactivated manager drops out of the report's side, like a deactivated report on the manager's.
+        TestServices.users.setDeactivated(grand.id, true)
+        assertEquals(listOf("m1", "s1"), report.openItems("?view=own&sort=id").contents())
+        assertEquals(listOf("m1", "s1"), manager.openItems("?view=both&sort=id").contents())
+        TestServices.users.setDeactivated(grand.id, false)
+
+        // A soft-deleted report drops out of their manager's side the same way.
+        TestServices.users.delete(sub.id)
+        assertEquals(listOf("gm1", "gm2"), manager.openItems("?view=both&sort=id").contents())
+    }
+
+    @Test
     fun `a soft-deleted latest meeting promotes the previous one`() = testApplication {
         usePostgresTestcontainer()
         val (mgr, reports) = seedOrg("Sam Subordinate")
@@ -276,11 +352,16 @@ class OneOnOneOpenActionItemsTest {
             "?owner=BOSS", "?owner=manager", "?sort=bogus", "?sort=-content", "?subordinateId=abc", "?subordinateId=-1",
             "?owner=MANAGER&owner=SUBORDINATE", "?subordinateId=1&subordinateId=2", "?subordinateName=a&subordinateName=b",
             "?page=0", "?pageSize=101", "?pageSize=x", "?sort=dueDate&sort=id",
+            "?view=team", "?view=MANAGED", "?view=own&view=both", "?ownedByMe=yes", "?counterpartId=abc",
+            "?counterpartName=a&counterpartName=b",
         )) {
             assertEquals(HttpStatusCode.BadRequest, manager.status(bad), bad)
         }
         // Blank filters are absent, not errors.
-        assertEquals(HttpStatusCode.OK, manager.status("?owner=&subordinateId=&subordinateName="))
+        assertEquals(
+            HttpStatusCode.OK,
+            manager.status("?owner=&subordinateId=&subordinateName=&view=&counterpartId=&counterpartName=&ownedByMe="),
+        )
 
         // The flag set rides the JWT: a fresh login after the change carries it.
         TestServices.users.setDisabledFeatures(mgr.id, setOf(Feature.ONE_ON_ONES) + OPT_IN_FEATURES)

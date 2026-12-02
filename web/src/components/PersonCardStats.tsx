@@ -228,9 +228,9 @@ function CollaborationRows({
 }: {
   person: PersonCardData;
   directional: boolean;
-  /** The pictured person is the viewer's direct report: the open-items badge links to the
-   *  manager's Open action items tab filtered to them (v4.19.0). The "My managers" card never
-   *  links — that list holds the viewer's OWN meetings as a manager only. */
+  /** The pictured person is the viewer's report or manager: the open-items badge links to the
+   *  Open action items tab filtered to them (`?with=`; reports since v4.19.0, managers since
+   *  v4.24.0, when the tab gained the report's side). */
   linkOpenItems: boolean;
   peer: boolean;
   canOneOnOne: boolean;
@@ -253,7 +253,7 @@ function CollaborationRows({
               {linkOpenItems ? (
                 <Badge
                   component={RouterLink}
-                  to={`/one-on-ones?tab=action-items&subordinateId=${person.userId}`}
+                  to={`/one-on-ones?tab=action-items&with=${person.userId}`}
                   aria-label={t("users.openItemsLink", {
                     count: person.lastOneOnOneOpenItems ?? 0,
                     name: person.name,
@@ -441,9 +441,11 @@ export default function PersonCardBody({
           <CollaborationRows
             person={person}
             directional={directional}
-            // A deactivated report's items are left out of the Open action items list, so the badge stays
-            // plain text for them rather than linking to an empty page.
-            linkOpenItems={stats === "subordinate" && !person.deactivated}
+            // Both directional cards link to the Open action items tab filtered to this person (the
+            // manager card since v4.24.0, when the tab gained the report's side). A deactivated
+            // person's items are left out of that list, so the badge stays plain text for them
+            // rather than linking to an empty page.
+            linkOpenItems={directional && !person.deactivated}
             peer={stats === "peer"}
             canOneOnOne={canOneOnOne}
             canFeedback={canFeedback}

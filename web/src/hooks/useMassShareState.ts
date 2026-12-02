@@ -19,6 +19,13 @@ import {
   type MassShareRow,
   type MassShareSortField,
 } from "../utils/massShare";
+import {
+  DEFAULT_ACCOUNT_STATUS,
+  isStatusFilterActive,
+  matchesAccountStatus,
+  useAccountStatusFilter,
+  type AccountStatus,
+} from "./useAccountStatusFilter";
 import { useDictionaryOptions } from "./useDictionaryOptions";
 import { usePagedSort } from "./usePagedSort";
 import { isString, isStringArray, useStoredState } from "./useStoredState";
@@ -53,6 +60,9 @@ export type MassShareFacetState = {
   setPathIds: (v: string[]) => void;
   setSpecIds: (v: string[]) => void;
   setSeniorityIds: (v: string[]) => void;
+  /** The Status facet (v4.24.0): deactivated people are hidden by default, as on every list of people. */
+  accountStatus: AccountStatus;
+  setAccountStatus: (v: AccountStatus) => void;
 };
 
 type StateInput = {
@@ -69,6 +79,7 @@ function useMassShareFilters({ settingsKey, youLabel, rows: allRows, ready: data
   const currentUserId = getUserId();
 
   const [query, setQuery] = useStoredState(`${settingsKey}.filter.name`, "", isString);
+  const [accountStatus, setAccountStatus] = useAccountStatusFilter(settingsKey);
   const [teamNames, setTeamNames] = useStoredState<string[]>(`${settingsKey}.filter.teams`, [], isStringArray);
   const [managerIds, setManagerIds] = useStoredState<string[]>(`${settingsKey}.filter.managers`, [], isStringArray);
   const [pathIds, setPathIds] = useStoredState<string[]>(`${settingsKey}.filter.careerPath`, [], isStringArray);
@@ -107,6 +118,7 @@ function useMassShareFilters({ settingsKey, youLabel, rows: allRows, ready: data
   );
   const activeFilterCount =
     (query.trim() ? 1 : 0) +
+    (isStatusFilterActive(accountStatus) ? 1 : 0) +
     filters.teamNames.length +
     filters.managerIds.length +
     filters.careerPathIds.length +
@@ -117,7 +129,7 @@ function useMassShareFilters({ settingsKey, youLabel, rows: allRows, ready: data
   const paging = usePagedSort<MassShareSortField>(
     "name",
     // The STORED picks (stable references), never the per-render pruned copies.
-    [query, teamNames, managerIds, pathIds, specIds, seniorityIds, ...(extraFilters?.deps ?? [])],
+    [query, accountStatus, teamNames, managerIds, pathIds, specIds, seniorityIds, ...(extraFilters?.deps ?? [])],
     { key: settingsKey, sortFields: MASS_SHARE_SORT_FIELDS },
   );
   const { page, pageSize, sortField, sortDir } = paging;
@@ -125,8 +137,18 @@ function useMassShareFilters({ settingsKey, youLabel, rows: allRows, ready: data
   // Client-side over the one dataset; memoized so a checkbox toggle (selection state) never re-filters
   // or re-sorts the list (100+ people).
   const filteredRows = useMemo(
-    () => sortMassShareRows(filterMassShareRows(allRows, filters, query), sortField, sortDir, i18n.resolvedLanguage),
-    [allRows, filters, query, sortField, sortDir, i18n.resolvedLanguage],
+    () =>
+      sortMassShareRows(
+        filterMassShareRows(
+          allRows.filter((r) => matchesAccountStatus(accountStatus, r.person.deactivated === true)),
+          filters,
+          query,
+        ),
+        sortField,
+        sortDir,
+        i18n.resolvedLanguage,
+      ),
+    [allRows, accountStatus, filters, query, sortField, sortDir, i18n.resolvedLanguage],
   );
   const pageRows = useMemo(
     () => filteredRows.slice((page - 1) * pageSize, page * pageSize),
@@ -136,6 +158,7 @@ function useMassShareFilters({ settingsKey, youLabel, rows: allRows, ready: data
 
   function clearFilters() {
     setQuery("");
+    setAccountStatus(DEFAULT_ACCOUNT_STATUS);
     setTeamNames([]);
     setManagerIds([]);
     setPathIds([]);
@@ -156,6 +179,8 @@ function useMassShareFilters({ settingsKey, youLabel, rows: allRows, ready: data
     setPathIds,
     setSpecIds,
     setSeniorityIds,
+    accountStatus,
+    setAccountStatus,
   };
   return {
     query,

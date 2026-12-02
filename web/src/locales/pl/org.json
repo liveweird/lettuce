@@ -15,5 +15,10 @@
   "backToToday": "Dziś",
   "asOfUnattachedHint": "Sekcja \"Poza zespołami\" pokazuje osoby niezaliczone w tym dniu do żadnego zespołu, według dzisiejszej listy użytkowników.",
   "emptyAsOf": "W tym dniu nie istniały żadne zespoły.",
-  "deletedTeamTag": "(usunięty)"
+  "deletedTeamTag": "(usunięty)",
+  "showInactive": "Pokaż nieaktywne osoby",
+  "inactiveHidden_one": "Ukryto {{count}} nieaktywną osobę",
+  "inactiveHidden_few": "Ukryto {{count}} nieaktywne osoby",
+  "inactiveHidden_many": "Ukryto {{count}} nieaktywnych osób",
+  "inactiveHidden_other": "Ukryto {{count}} nieaktywnej osoby"
 }

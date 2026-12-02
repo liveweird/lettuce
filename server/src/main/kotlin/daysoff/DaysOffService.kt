@@ -74,6 +74,9 @@ data class PoolKind(val id: UInt, val name: String, val carriesOver: Boolean, va
 /** One active per-user grant row (v3.2.0) — the `DELETE /days-off/pools/{id}` read preamble. */
 data class DaysOffPoolRow(val id: UInt, val userId: UInt, val kind: PoolKind, val allowance: Int)
 
+/** One person of the calendar's or the budgets' user set, by name — [DaysOffService.peopleByName]. */
+private data class PersonRow(val id: UInt, val name: String, val deleted: Boolean, val deactivated: Boolean)
+
 /** The [DaysOffService.upsertPool] result: the allowance before the write (null = the user
  * held no active pool of that kind — a fresh grant) plus the resolved kind, so the route can
  * detect a no-op re-PUT and name the pool in the audit/notification. */
@@ -508,18 +511,7 @@ class DaysOffService(val database: R2dbcDatabase, private val cipher: ch.nokills
         val users = if (userIds.isEmpty()) {
             emptyList()
         } else {
-            UserService.Users
-                .select(UserService.Users.id, UserService.Users.name, UserService.Users.markedAsDeleted)
-                .where { UserService.Users.id inList userIds }
-                .orderBy(UserService.Users.name to SortOrder.ASC, UserService.Users.id to SortOrder.ASC)
-                .map {
-                    Triple(
-                        it[UserService.Users.id].value,
-                        it[UserService.Users.name],
-                        it[UserService.Users.markedAsDeleted],
-                    )
-                }
-                .toList()
+            peopleByName(userIds)
         }
         val entriesByUser: Map<UInt, List<DaysOffCalendarEntry>> = if (userIds.isEmpty()) {
             emptyMap()
@@ -567,18 +559,20 @@ class DaysOffService(val database: R2dbcDatabase, private val cipher: ch.nokills
         DaysOffCalendarResponse(
             month = month,
             holidays = holidays,
-            users = users.map { (id, name, deleted) ->
+            users = users.map { person ->
+                val id = person.id
                 DaysOffCalendarUser(
                     userId = id,
-                    userName = name,
-                    userDeleted = deleted,
+                    userName = person.name,
+                    userDeleted = person.deleted,
+                    deactivated = person.deactivated,
                     teams = teamsByUser[id] ?: emptyList(),
                     entries = entriesByUser[id] ?: emptyList(),
                     sharedBy = sharedBy[id],
                     canShareCalendar = when (scope) {
                         DaysOffCalendarScope.MEMBER -> id == callerUserId
                         // A soft-deleted report stays listed but POST /shares would 404 for them.
-                        DaysOffCalendarScope.MANAGED -> !deleted
+                        DaysOffCalendarScope.MANAGED -> !person.deleted
                         DaysOffCalendarScope.ORG, DaysOffCalendarScope.SHARED -> false
                     },
                 )
@@ -674,14 +668,9 @@ class DaysOffService(val database: R2dbcDatabase, private val cipher: ch.nokills
                     correctionsByUserPool[userId to kindId].orEmpty().containsKey(year)
             }
             .groupBy({ it.first }, { it.second })
-        UserService.Users
-            .select(UserService.Users.id, UserService.Users.name, UserService.Users.markedAsDeleted)
-            .where { UserService.Users.id inList userIds }
-            .orderBy(UserService.Users.name to SortOrder.ASC, UserService.Users.id to SortOrder.ASC)
-            .map { row ->
-                val userId = row[UserService.Users.id].value
-                val userName = row[UserService.Users.name]
-                val userDeleted = row[UserService.Users.markedAsDeleted]
+        peopleByName(userIds)
+            .flatMap { person ->
+                val userId = person.id
                 val userTeams = teamsByUser?.let { it[userId] ?: emptyList() }
                 val activeKindIds = activeKindsByUser[userId].orEmpty()
                 val historyKindIds = historyKindsByUser[userId].orEmpty()
@@ -697,8 +686,9 @@ class DaysOffService(val database: R2dbcDatabase, private val cipher: ch.nokills
                     val usedH = activeRows.filter { it.year == year }.sumOf { it.costH }
                     DaysOffBudget(
                         userId = userId,
-                        userName = userName,
-                        userDeleted = userDeleted,
+                        userName = person.name,
+                        userDeleted = person.deleted,
+                        deactivated = person.deactivated,
                         year = year,
                         poolId = grant?.first,
                         poolTypeId = kind.id,
@@ -718,9 +708,24 @@ class DaysOffService(val database: R2dbcDatabase, private val cipher: ch.nokills
                     )
                 }
             }
-            .toList()
-            .flatten()
     }
+
+    /** The people of [userIds] — soft-deleted and deactivated ones included, flagged — by name,
+     * then id. Runs inside the caller's transaction. */
+    private suspend fun peopleByName(userIds: Collection<UInt>): List<PersonRow> =
+        UserService.Users
+            .select(UserService.Users.id, UserService.Users.name, UserService.Users.markedAsDeleted, UserService.Users.deactivated)
+            .where { UserService.Users.id inList userIds }
+            .orderBy(UserService.Users.name to SortOrder.ASC, UserService.Users.id to SortOrder.ASC)
+            .map {
+                PersonRow(
+                    it[UserService.Users.id].value,
+                    it[UserService.Users.name],
+                    it[UserService.Users.markedAsDeleted],
+                    it[UserService.Users.deactivated],
+                )
+            }
+            .toList()
 
     /** The default kind's row per user (v3.2.0) — the one-row-per-user slice behind the
      * `/teams/members` card stat and the GraphQL `User.daysOffBudget` field (whose non-null

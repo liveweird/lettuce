@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { useLocation } from "react-router-dom";
 import { renderWithProviders } from "../test/render";
 import { jsonResponse } from "../test/http";
@@ -126,6 +126,43 @@ describe("DaysOff page", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     localStorage.clear();
+  });
+
+  test("the calendar hides deactivated people by default, except a highlighted row; Status shows them (v4.24.0)", async () => {
+    const calendar = {
+      ...CALENDAR,
+      users: [
+        ...CALENDAR.users,
+        { userId: 7, userName: "Gina Gone", userDeleted: false, deactivated: true, teams: [], sharedBy: null, canShareCalendar: false, entries: [] },
+      ],
+    };
+    setupMocks({ calendar });
+    const user = userEvent.setup();
+    renderDaysOff();
+
+    expect(await screen.findByText("Mate Person")).toBeInTheDocument();
+    expect(screen.queryByText("Gina Gone")).toBeNull();
+    expect(screen.getByText("Inactive people are hidden — change the Status filter to see them.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("combobox", { name: "Status" }));
+    await user.click(await screen.findByRole("option", { name: "Inactive" }));
+    const row = (await screen.findByText("Gina Gone")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("Inactive")).toBeInTheDocument();
+    expect(screen.queryByText("Mate Person")).toBeNull();
+  });
+
+  test("a ?user= deep link to a deactivated person still shows their row", async () => {
+    const calendar = {
+      ...CALENDAR,
+      users: [
+        ...CALENDAR.users,
+        { userId: 7, userName: "Gina Gone", userDeleted: false, deactivated: true, teams: [], sharedBy: null, canShareCalendar: false, entries: [] },
+      ],
+    };
+    setupMocks({ calendar });
+    renderDaysOff("/days-off?user=7");
+
+    expect(await screen.findByText("Gina Gone")).toBeInTheDocument();
   });
 
   test("defaults to the calendar tab and hides the team tab for non-managers, who still get the scope picker (v4.11.0)", async () => {

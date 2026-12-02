@@ -15,5 +15,8 @@
   "backToToday": "Today",
   "asOfUnattachedHint": "\"Not in any team\" lists people not placed in a team on this date, taken from today's directory.",
   "emptyAsOf": "No teams existed on this date.",
-  "deletedTeamTag": "(deleted)"
+  "deletedTeamTag": "(deleted)",
+  "showInactive": "Show inactive people",
+  "inactiveHidden_one": "{{count}} inactive person hidden",
+  "inactiveHidden_other": "{{count}} inactive people hidden"
 }

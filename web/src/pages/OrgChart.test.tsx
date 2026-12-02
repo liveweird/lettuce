@@ -107,19 +107,28 @@ describe("OrgChart page", () => {
     expect(urls.filter((u) => /^\/api\/v1\/teams\/\d+/.test(u))).toEqual([]);
   });
 
-  test("a deactivated person's node is marked: the Inactive pill and a dashed, tinted node; active nodes are plain", async () => {
+  test("deactivated people are hidden by default; Show inactive people brings them back, marked", async () => {
     mockApi(
       mockFetch,
       TEAMS,
       USERS.map((u) => (u.id === 1 ? { ...u, deactivated: true } : { ...u, deactivated: false })),
     );
+    const user = userEvent.setup();
     renderOrg();
 
+    expect(await screen.findByRole("button", { name: "User details for Manager AAA" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "User details for AAA One" })).toBeNull();
+    expect(screen.getByText("1 inactive person hidden")).toBeInTheDocument();
+    // AAA's member edge goes with the hidden member.
+    expect(screen.getByTestId("canvas")).toHaveAttribute("data-edge-count", "4");
+
+    await user.click(screen.getByRole("checkbox", { name: "Show inactive people" }));
     const node = (await screen.findByRole("button", { name: "User details for AAA One" })).closest(
       ".mantine-Paper-root",
     ) as HTMLElement;
     expect(within(node).getByText("Inactive")).toBeInTheDocument();
     expect(node.style.borderStyle).toBe("dashed");
+    expect(screen.queryByText("1 inactive person hidden")).toBeNull();
     // The aria-label stays the stable "User details for …" and only that one person is marked.
     expect(screen.getAllByText("Inactive")).toHaveLength(1);
     const active = screen.getByRole("button", { name: "User details for Manager AAA" }).closest(
@@ -127,6 +136,24 @@ describe("OrgChart page", () => {
     ) as HTMLElement;
     expect(within(active).queryByText("Inactive")).not.toBeInTheDocument();
     expect(active.style.borderStyle).not.toBe("dashed");
+    // The choice persists on the device.
+    expect(localStorage.getItem("lettuce.viewSettings.orgChart.showInactive")).toBe("true");
+  });
+
+  test("a deactivated person who still manages a team stays on the chart by default, marked", async () => {
+    mockApi(
+      mockFetch,
+      TEAMS,
+      USERS.map((u) => (u.id === 10 ? { ...u, deactivated: true } : { ...u, deactivated: false })),
+    );
+    renderOrg();
+
+    const node = (await screen.findByRole("button", { name: "User details for Manager AAA" })).closest(
+      ".mantine-Paper-root",
+    ) as HTMLElement;
+    expect(within(node).getByText("Inactive")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "User details for AAA One" })).toBeInTheDocument();
+    expect(screen.queryByText(/inactive (person|people) hidden/)).toBeNull();
   });
 
   test("person nodes open the details view with the org origin — except self and deleted", async () => {

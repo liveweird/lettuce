@@ -374,6 +374,33 @@ describe("TeamDetails page", () => {
     }
   });
 
+  test("the roster hides deactivated members by default; the Status filter shows them, marked (v4.24.0)", async () => {
+    const roster = [...MEMBERS, { id: 13, name: "Ida Inactive", email: "ida@example.com", roles: [], deactivated: true }];
+    mockFetch.mockImplementation((url: string) => {
+      if (url === "/api/v1/teams/3") return Promise.resolve(jsonResponse(200, TEAM));
+      if (isMembersUrl(url)) return Promise.resolve(usersPage(roster));
+      if (isPoolUrl(url)) return Promise.resolve(usersPage(ALL_USERS));
+      return Promise.resolve(jsonResponse(404, {}));
+    });
+    const user = userEvent.setup();
+    renderTeamDetails(3);
+
+    expect(await screen.findByText("Carol")).toBeInTheDocument();
+    expect(screen.queryByText("Ida Inactive")).toBeNull();
+    expect(screen.getByText("Inactive people are hidden — change the Status filter to see them.")).toBeInTheDocument();
+    expect(screen.getByText(`${MEMBERS.length} total`)).toBeInTheDocument();
+
+    const toggle = screen.getByRole("button", { name: /^Filters/ });
+    if (toggle.getAttribute("aria-expanded") !== "true") await user.click(toggle);
+    await user.click(screen.getByRole("combobox", { name: "Status" }));
+    await user.click(await screen.findByRole("option", { name: "Inactive" }));
+
+    const row = (await screen.findByText("Ida Inactive")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("Inactive")).toBeInTheDocument();
+    expect(screen.queryByText("Carol")).toBeNull();
+    expect(screen.queryByText("Inactive people are hidden — change the Status filter to see them.")).toBeNull();
+  });
+
   test("add picker never offers a deactivated person", async () => {
     const pool = [...ALL_USERS, { id: 12, name: "Dee Deactivated", email: "dee@example.com", roles: [], deactivated: true }];
     mockFetch.mockImplementation((url: string) => {

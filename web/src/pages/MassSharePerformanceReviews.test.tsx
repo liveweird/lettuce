@@ -161,6 +161,9 @@ async function pickFrom(userEv: ReturnType<typeof userEvent.setup>, label: strin
 
 describe("MassSharePerformanceReviews", () => {
   beforeEach(() => {
+    // Status = Any, so the deactivated fixture person is listed (the default Active hides them —
+    // pinned by its own test below).
+    localStorage.setItem("lettuce.viewSettings.massShare.filter.accountStatus", "null");
     localStorage.setItem(TOKEN_KEY, "fake-token");
     localStorage.setItem(USER_ID_KEY, "7");
   });
@@ -169,6 +172,24 @@ describe("MassSharePerformanceReviews", () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     localStorage.clear();
+  });
+
+  test("deactivated people are hidden by default; the Status filter brings them back (v4.24.0)", async () => {
+    localStorage.removeItem("lettuce.viewSettings.massShare.filter.accountStatus");
+    mockApi();
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByText("Ann Alpha")).toBeInTheDocument();
+    expect(screen.queryByText("Dee Delta")).toBeNull();
+    expect(meta("People")).toHaveTextContent("of");
+
+    const toggle = screen.getByRole("button", { name: /^Filters/ });
+    if (toggle.getAttribute("aria-expanded") !== "true") await user.click(toggle);
+    await user.click(screen.getByRole("combobox", { name: "Status" }));
+    await user.click(await screen.findByRole("option", { name: "Inactive" }));
+    expect(await screen.findByText("Dee Delta")).toBeInTheDocument();
+    expect(screen.queryByText("Ann Alpha")).toBeNull();
   });
 
   test("a missing, malformed or unknown periodId bounces to the team's performance tab", async () => {

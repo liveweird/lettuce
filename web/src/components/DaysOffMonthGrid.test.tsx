@@ -14,6 +14,7 @@ const DATA: DaysOffCalendarResponse = {
       userId: 7,
       userName: "Alice Example",
       userDeleted: false,
+    deactivated: false,
       teams: [{ id: 1, name: "AAA" }],
       sharedBy: null,
       canShareCalendar: false,
@@ -23,7 +24,7 @@ const DATA: DaysOffCalendarResponse = {
         { requestId: 4, date: "2026-01-12", type: "UNPAID", poolName: null, half: false },
       ],
     },
-    { userId: 8, userName: "Bob Empty", userDeleted: false, teams: [], sharedBy: null, canShareCalendar: false, entries: [] },
+    { userId: 8, userName: "Bob Empty", userDeleted: false, deactivated: false, teams: [], sharedBy: null, canShareCalendar: false, entries: [] },
   ],
 };
 

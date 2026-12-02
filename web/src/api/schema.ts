@@ -1746,37 +1746,52 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the caller's open 1:1 action items across all their reports
-         * @description The manager's cross-report to-do list: every **unresolved** action item in the **latest
-         *     non-deleted meeting of each (manager, report) pair the caller manages** — items of either
+         * List the caller's open 1:1 action items, with their reports and their managers
+         * @description The caller's cross-meeting to-do list: every **unresolved** action item in the **latest
+         *     non-deleted meeting of each (manager, report) pair the caller belongs to** — items of either
          *     owner. Carry-over copies every unresolved item into each new meeting, so the pair's latest
          *     meeting holds its current open set; copies in older meetings are history and are not
-         *     listed again. Scope is the caller's own authored meetings only (the caller is the
-         *     meeting's manager) — a chain manager above the author sees nothing here, and ADMIN is an
-         *     ordinary caller. Items of a report who has since been **soft-deleted or deactivated** are
-         *     left out. `403` when the caller's 1:1 meetings feature is disabled. Read-only; items are
-         *     resolved by editing the meeting.
+         *     listed again. `view` picks the caller's side of the pairs:
+         *
+         *     - `managed` (default — the list before v4.24.0) — pairs where the caller is the
+         *       **manager**: their own authored meetings with every report.
+         *     - `own` — pairs where the caller is the **report**: their meetings with every manager
+         *       they have 1:1s with, skip-level managers included.
+         *     - `both` — either side.
+         *
+         *     The caller is a party to every listed meeting, so no further authorization applies: a
+         *     chain manager above the author sees nothing of a pair they are not in, and ADMIN and HR
+         *     are ordinary callers. Pairs whose **other party** has since been **soft-deleted or
+         *     deactivated** are left out. `403` when the caller's 1:1 meetings feature is disabled.
+         *     Read-only; items are resolved by editing the meeting.
          *
          *     Each row carries the item's id in that latest meeting (the id the item history route
-         *     takes), its decrypted `content`, the meeting it sits in, the report, and `firstAppearedOn`
-         *     — the date of the item's earliest surviving appearance in its carry-over chain (the same
-         *     value the meeting single-GET reports; null for an item authored in the latest meeting).
+         *     takes), its decrypted `content`, the meeting it sits in, both parties (the caller is one of
+         *     them), and `firstAppearedOn` — the date of the item's earliest surviving appearance in its
+         *     carry-over chain (the same value the meeting single-GET reports; null for an item authored
+         *     in the latest meeting).
          *
          *     Supports offset pagination, sorting and filtering.
          *
-         *     - Sortable fields: `dueDate`, `meetingDate`, `subordinateName`, `id`. Default sort is
+         *     - Sortable fields: `dueDate`, `meetingDate`, `counterpartName` (the other party's name,
+         *       relative to the caller), `managerName`, `subordinateName`, `id`. Default sort is
          *       `dueDate` **ascending**. Items **without a due date always sort last**, in both
          *       directions (`-dueDate` too). `id` ascending is always appended as a deterministic
          *       tiebreaker.
          *     - Filters (all optional, all whitelisted):
          *       - `owner` — `MANAGER` or `SUBORDINATE`, exact match; anything else → `400`.
-         *       - `subordinateId` — the report's user id, exact match.
+         *       - `ownedByMe` — strict boolean: `true` keeps the items the caller owns (the owner is
+         *         the caller's side of the pair), `false` the items the other party owns.
+         *       - `counterpartId` — the other party's user id, exact match.
+         *       - `counterpartName` — case- and accent-insensitive substring match against the other
+         *         party's name.
+         *       - `subordinateId` — the pair's report's user id, exact match.
          *       - `subordinateName` — case- and accent-insensitive substring match against the
          *         report's name.
          *
-         *     Malformed query parameters (unknown sort field, bad `owner` or `subordinateId`,
-         *     repeated scalar key, out-of-range page/pageSize) respond with `400` and a `ProblemDetail`
-         *     body.
+         *     Malformed query parameters (unknown `view` or sort field, bad `owner`, `ownedByMe`,
+         *     `counterpartId` or `subordinateId`, repeated scalar key, out-of-range page/pageSize)
+         *     respond with `400` and a `ProblemDetail` body.
          */
         get: operations["listOpenActionItems"];
         put?: never;
@@ -6172,6 +6187,9 @@ export interface components {
             /** Format: date */
             meetingDate: string;
             /** Format: int32 */
+            managerId: number;
+            managerName: string;
+            /** Format: int32 */
             subordinateId: number;
             subordinateName: string;
         };
@@ -7451,6 +7469,8 @@ export interface components {
             userId: number;
             userName: string;
             userDeleted: boolean;
+            /** @description The person's account is deactivated. Such people stay listed; the client hides them by default. */
+            deactivated: boolean;
             /**
              * @description The teams via which the person is in the requested scope (v3.13.0): on
              *     `scope=managed` the caller's subtree teams they belong to (direct reports: the
@@ -7489,6 +7509,8 @@ export interface components {
             userId: number;
             userName: string;
             userDeleted: boolean;
+            /** @description The person's account is deactivated. Such people keep their rows; the client hides them by default. */
+            deactivated: boolean;
             /**
              * @description The teams via which the person is in the caller's managed scope (v3.13.0 — the
              *     caller's own teams, plus teams managed further down under `includeIndirect`;
@@ -11546,8 +11568,16 @@ export interface operations {
                  *     composite tiebreak instead (registered gap, API-LIST-003; the activity log).
                  */
                 sort?: components["parameters"]["Sort"];
+                /** @description The caller's side of the listed pairs — manager, report or either. */
+                view?: "managed" | "own" | "both";
                 /** @description Keep only items assigned to this party. */
                 owner?: "MANAGER" | "SUBORDINATE";
+                /** @description Keep only the caller's own items (`true`) or only the other party's (`false`). */
+                ownedByMe?: boolean;
+                /** @description Keep only items of the caller's meeting pair with this person. */
+                counterpartId?: number;
+                /** @description Case- and accent-insensitive substring match against the other party's name. */
+                counterpartName?: string;
                 /** @description Keep only items of the meeting pair with this report. */
                 subordinateId?: number;
                 /** @description Case- and accent-insensitive substring match against the report's name. */

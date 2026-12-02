@@ -51,29 +51,35 @@ export async function listOneOnOnes(q: OneOnOneListQuery): Promise<OneOnOnePage>
 export type OpenActionItemPage =
   paths["/api/v1/one-on-ones/action-items"]["get"]["responses"]["200"]["content"]["application/json"];
 
+/** The caller's side of the listed pairs (v4.24.0): manager, report, or either. */
+export type OpenActionItemView = "managed" | "own" | "both";
+
 type OpenActionItemQuery = {
   page: number;
   pageSize: number;
   sort?: string;
-  /** Keep only items assigned to this party. */
-  owner?: ActionItemOwner;
-  /** Keep only items of the meeting pair with this report. */
-  subordinateId?: number;
-  subordinateName?: string;
+  view?: OpenActionItemView;
+  /** Keep only the caller's own items (true) or only the other party's (false). */
+  ownedByMe?: boolean;
+  /** Keep only items of the caller's meeting pair with this person. */
+  counterpartId?: number;
+  counterpartName?: string;
 };
 
 /**
- * The manager's cross-report list of unresolved action items (v4.19.0): each pair's latest
- * meeting only, the caller as the manager. Read-only — resolving happens in the 1:1 editor.
+ * The caller's list of unresolved action items (v4.19.0; both sides since v4.24.0): each pair's
+ * latest meeting only, the caller as the manager, the report or either (`view`). Read-only —
+ * resolving happens in the 1:1 editor.
  */
 export async function listOpenActionItems(q: OpenActionItemQuery): Promise<OpenActionItemPage> {
   const params = buildQuery({
     page: q.page,
     pageSize: q.pageSize,
     sort: q.sort,
-    owner: q.owner,
-    subordinateId: q.subordinateId,
-    subordinateName: q.subordinateName,
+    view: q.view,
+    ownedByMe: q.ownedByMe,
+    counterpartId: q.counterpartId,
+    counterpartName: q.counterpartName,
   });
   return jsonRequest<OpenActionItemPage>(`/api/v1/one-on-ones/action-items?${params}`);
 }

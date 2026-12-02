@@ -82,9 +82,11 @@ export default function MassSharePage({
           {
             key: "people",
             label: t("sharing.massShare.meta.people"),
-            value: s.filtersActive
-              ? t("sharing.massShare.peopleOf", { count: s.filteredRows.length, total: allRows.length })
-              : allRows.length,
+            // "N of M" whenever rows are narrowed — the default Status filter hides deactivated people.
+            value:
+              s.filteredRows.length !== allRows.length
+                ? t("sharing.massShare.peopleOf", { count: s.filteredRows.length, total: allRows.length })
+                : allRows.length,
           },
         ]}
       />

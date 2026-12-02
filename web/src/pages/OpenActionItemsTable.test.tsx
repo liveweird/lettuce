@@ -24,11 +24,17 @@ type Item = {
   firstAppearedOn: string | null;
   meetingId: number;
   meetingDate: string;
+  managerId: number;
+  managerName: string;
   subordinateId: number;
   subordinateName: string;
 };
 
+// The signed-in caller is user 7 ("Mia Manager"): the manager of the first three rows' pairs.
+const MIA = { managerId: 7, managerName: "Mia Manager" };
+
 const OVERDUE: Item = {
+  ...MIA,
   id: 55,
   content: "Send the onboarding plan",
   owner: "MANAGER",
@@ -40,6 +46,7 @@ const OVERDUE: Item = {
   subordinateName: "Sam Subordinate",
 };
 const DUE_TODAY: Item = {
+  ...MIA,
   id: 56,
   content: "Book the review room",
   owner: "SUBORDINATE",
@@ -51,6 +58,7 @@ const DUE_TODAY: Item = {
   subordinateName: "Sam Subordinate",
 };
 const UNDATED: Item = {
+  ...MIA,
   id: 77,
   content: "Think about the roadmap",
   owner: "SUBORDINATE",
@@ -60,6 +68,21 @@ const UNDATED: Item = {
   meetingDate: "2026-10-22",
   subordinateId: 9,
   subordinateName: "Tina Teammate",
+};
+
+// A pair where the caller is the REPORT: Bea Boss manages Mia; the item is Mia's own.
+const AS_REPORT: Item = {
+  id: 90,
+  content: "Draft the hiring plan",
+  owner: "SUBORDINATE",
+  dueDate: "2026-11-05",
+  firstAppearedOn: null,
+  meetingId: 50,
+  meetingDate: "2026-10-25",
+  managerId: 3,
+  managerName: "Bea Boss",
+  subordinateId: 7,
+  subordinateName: "Mia Manager",
 };
 
 function page(items: Item[]) {
@@ -73,9 +96,13 @@ function listUrls(mockFetch: FetchMock): URL[] {
     .map((u) => new URL(u, "http://localhost"));
 }
 
-function stub(mockFetch: FetchMock, items: Item[] = [OVERDUE, DUE_TODAY, UNDATED]) {
+function stub(mockFetch: FetchMock, items: Item[] = [OVERDUE, DUE_TODAY, UNDATED], manager = true) {
   mockFetch.mockImplementation((input: RequestInfo | URL) => {
     const url = String(input);
+    // useIsManagerStatus: one pageSize-1 teams probe — only `total` matters.
+    if (url.startsWith("/api/v1/teams?")) {
+      return Promise.resolve(jsonResponse(200, { items: [], page: 1, pageSize: 1, total: manager ? 1 : 0 }));
+    }
     if (url.startsWith("/api/v1/one-on-ones/action-items/") && url.endsWith("/history")) {
       return Promise.resolve(
         jsonResponse(200, {
@@ -144,7 +171,7 @@ describe("OpenActionItemsTable", () => {
     localStorage.clear();
   });
 
-  test("lists the open items with report, owner, dates and the default due-date sort", async () => {
+  test("lists the open items with the other person, owner, dates and the default due-date sort", async () => {
     stub(mockFetch);
     renderTable();
 
@@ -156,8 +183,10 @@ describe("OpenActionItemsTable", () => {
 
     const rows = screen.getAllByRole("row");
     const overdueRow = rows.find((r) => within(r).queryByText("Send the onboarding plan"))!;
-    // A manager-owned item is the caller's own: "You"; the report's item names the report.
+    // A manager-owned item is the caller's own: "You"; the report's item names the report, whose
+    // role in the pair is labelled under the name.
     expect(within(overdueRow).getByText("You")).toBeInTheDocument();
+    expect(within(overdueRow).getByText("Team member")).toBeInTheDocument();
     // "Open since" is the first appearance; an item authored in the latest meeting falls back
     // to that meeting's date (Oct 15 for DUE_TODAY).
     expect(within(overdueRow).getByText("Sep 1, 2026")).toBeInTheDocument();
@@ -168,8 +197,59 @@ describe("OpenActionItemsTable", () => {
 
     const urls = listUrls(mockFetch);
     expect(urls[0].searchParams.get("sort")).toBe("dueDate");
-    expect(urls[0].searchParams.get("owner")).toBeNull();
-    expect(urls[0].searchParams.get("subordinateId")).toBeNull();
+    expect(urls[0].searchParams.get("view")).toBe("both");
+    expect(urls[0].searchParams.get("ownedByMe")).toBeNull();
+    expect(urls[0].searchParams.get("counterpartId")).toBeNull();
+  });
+
+  test("a pair where the caller is the report names the manager, and the caller's item is You", async () => {
+    stub(mockFetch, [AS_REPORT]);
+    const user = userEvent.setup();
+    renderTable();
+
+    await screen.findByText("Draft the hiring plan");
+    const row = screen.getAllByRole("row").find((r) => within(r).queryByText("Draft the hiring plan"))!;
+    expect(within(row).getByText("Bea Boss")).toBeInTheDocument();
+    expect(within(row).getByText("Manager")).toBeInTheDocument();
+    expect(within(row).getByText("You")).toBeInTheDocument();
+    // The report reads the meeting (only its manager edits it).
+    expect(screen.getByRole("link", { name: "Open the 1:1 with Bea Boss" })).toHaveAttribute(
+      "href",
+      `/one-on-ones/50/view?from=own&back=${encodeURIComponent("/one-on-ones?tab=action-items")}`,
+    );
+    // The history modal names the pair from the caller's side.
+    await user.click(screen.getByRole("button", { name: "More actions for Bea Boss" }));
+    await user.click(await screen.findByRole("menuitem", { name: "History of the action item for Bea Boss" }));
+    expect(await screen.findByText("Action item history")).toBeInTheDocument();
+  });
+
+  test("a manager picks the side of the pairs; the Meetings filter sends view", async () => {
+    stub(mockFetch);
+    const user = userEvent.setup();
+    renderTable();
+    await screen.findByText("Send the onboarding plan");
+
+    await openFilters();
+    await user.click(await screen.findByRole("combobox", { name: "Meetings" }));
+    await user.click(await screen.findByRole("option", { name: "With my managers" }));
+    await waitFor(() => expect(listUrls(mockFetch).at(-1)!.searchParams.get("view")).toBe("own"));
+    await user.click(screen.getByRole("combobox", { name: "Meetings" }));
+    await user.click(await screen.findByRole("option", { name: "With my team members" }));
+    await waitFor(() => expect(listUrls(mockFetch).at(-1)!.searchParams.get("view")).toBe("managed"));
+  });
+
+  test("someone who manages nobody gets no side picker and always lists both sides", async () => {
+    // A side stored while they still managed a team must not hide their own items now.
+    localStorage.setItem("lettuce.viewSettings.oneOnOnes.openActionItems.filter.view", JSON.stringify("managed"));
+    stub(mockFetch, [AS_REPORT], false);
+    renderTable();
+    await screen.findByText("Draft the hiring plan");
+
+    await openFilters();
+    expect(screen.queryByRole("combobox", { name: "Meetings" })).toBeNull();
+    await waitFor(() => expect(listUrls(mockFetch).at(-1)!.searchParams.get("view")).toBe("both"));
+    // The stale side is never requested — the list waits for the role instead.
+    expect(listUrls(mockFetch).map((u) => u.searchParams.get("view"))).not.toContain("managed");
   });
 
   test("a past due date is set in the error ink AND labelled Overdue; today, future and undated are not", async () => {
@@ -196,7 +276,7 @@ describe("OpenActionItemsTable", () => {
     expect(within(undatedRow).getByText("—")).toBeInTheDocument();
   });
 
-  test("the Owner filter sends the owner param; All drops it again", async () => {
+  test("the Owner filter sends ownedByMe; All drops it again", async () => {
     stub(mockFetch);
     const user = userEvent.setup();
     renderTable();
@@ -205,89 +285,104 @@ describe("OpenActionItemsTable", () => {
     await openFilters();
     await user.click(screen.getByRole("combobox", { name: "Owner" }));
     await user.click(await screen.findByRole("option", { name: "You" }));
-    await waitFor(() => expect(listUrls(mockFetch).some((u) => u.searchParams.get("owner") === "MANAGER")).toBe(true));
+    await waitFor(() => expect(listUrls(mockFetch).at(-1)!.searchParams.get("ownedByMe")).toBe("true"));
 
     await user.click(screen.getByRole("combobox", { name: "Owner" }));
-    await user.click(await screen.findByRole("option", { name: "Team member" }));
-    await waitFor(() =>
-      expect(listUrls(mockFetch).some((u) => u.searchParams.get("owner") === "SUBORDINATE")).toBe(true),
-    );
+    await user.click(await screen.findByRole("option", { name: "The other person" }));
+    await waitFor(() => expect(listUrls(mockFetch).at(-1)!.searchParams.get("ownedByMe")).toBe("false"));
 
     await user.click(screen.getByRole("combobox", { name: "Owner" }));
     await user.click(await screen.findByRole("option", { name: "All" }));
-    await waitFor(() => expect(listUrls(mockFetch).at(-1)!.searchParams.get("owner")).toBeNull());
+    await waitFor(() => expect(listUrls(mockFetch).at(-1)!.searchParams.get("ownedByMe")).toBeNull());
   });
 
-  test("the team member name filter sends subordinateName (debounced)", async () => {
+  test("the With name filter sends counterpartName (debounced)", async () => {
     stub(mockFetch);
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("Send the onboarding plan");
 
     await openFilters();
-    await user.type(screen.getByRole("textbox", { name: "Team member" }), "tina");
+    await user.type(screen.getByRole("textbox", { name: "With" }), "tina");
     await waitFor(() =>
-      expect(listUrls(mockFetch).at(-1)!.searchParams.get("subordinateName")).toBe("tina"),
+      expect(listUrls(mockFetch).at(-1)!.searchParams.get("counterpartName")).toBe("tina"),
     );
   });
 
-  test("?subordinateId= filters the list and shows a clearable chip named from the rows", async () => {
+  test("?with= filters the list and shows a clearable chip named from the rows", async () => {
     stub(mockFetch, [OVERDUE, DUE_TODAY]);
     const user = userEvent.setup();
+    renderTable("/one-on-ones?tab=action-items&with=8");
+
+    expect(await screen.findByText("Only items with Sam Subordinate")).toBeInTheDocument();
+    expect(listUrls(mockFetch)[0].searchParams.get("counterpartId")).toBe("8");
+
+    await user.click(screen.getByRole("button", { name: "Show items with everyone" }));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/one-on-ones?tab=action-items"));
+    expect(screen.getByTestId("location").textContent).not.toContain("with=");
+    expect(screen.queryByText(/Only items with/)).toBeNull();
+    await waitFor(() => expect(listUrls(mockFetch).at(-1)!.searchParams.get("counterpartId")).toBeNull());
+  });
+
+  test("the pre-v4.24.0 ?subordinateId= link still filters to that person", async () => {
+    stub(mockFetch, [OVERDUE]);
     renderTable("/one-on-ones?tab=action-items&subordinateId=8");
 
     expect(await screen.findByText("Only items with Sam Subordinate")).toBeInTheDocument();
-    expect(listUrls(mockFetch)[0].searchParams.get("subordinateId")).toBe("8");
-
-    await user.click(screen.getByRole("button", { name: "Show items with all team members" }));
-    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/one-on-ones?tab=action-items"));
-    expect(screen.getByTestId("location").textContent).not.toContain("subordinateId");
-    expect(screen.queryByText(/Only items with/)).toBeNull();
-    await waitFor(() => expect(listUrls(mockFetch).at(-1)!.searchParams.get("subordinateId")).toBeNull());
+    expect(listUrls(mockFetch)[0].searchParams.get("counterpartId")).toBe("8");
   });
 
-  test("a ?subordinateId= deep link clears stored owner/name filters so it shows the person's full open set", async () => {
-    localStorage.setItem("lettuce.viewSettings.oneOnOnes.openActionItems.filter.owner", JSON.stringify("SUBORDINATE"));
-    localStorage.setItem("lettuce.viewSettings.oneOnOnes.openActionItems.filter.subordinate", JSON.stringify("tina"));
+  test("the chip names a manager from the rows on a link from the My managers card", async () => {
+    stub(mockFetch, [AS_REPORT]);
+    renderTable("/one-on-ones?tab=action-items&with=3");
+
+    expect(await screen.findByText("Only items with Bea Boss")).toBeInTheDocument();
+  });
+
+  test("a ?with= deep link clears stored side/owner/name filters so it shows the person's full open set", async () => {
+    localStorage.setItem("lettuce.viewSettings.oneOnOnes.openActionItems.filter.view", JSON.stringify("own"));
+    localStorage.setItem("lettuce.viewSettings.oneOnOnes.openActionItems.filter.ownedBy", JSON.stringify("THEM"));
+    localStorage.setItem("lettuce.viewSettings.oneOnOnes.openActionItems.filter.with", JSON.stringify("tina"));
     stub(mockFetch, [OVERDUE, DUE_TODAY]);
-    renderTable("/one-on-ones?tab=action-items&subordinateId=8");
+    renderTable("/one-on-ones?tab=action-items&with=8");
 
     expect(await screen.findByText("Only items with Sam Subordinate")).toBeInTheDocument();
     const urls = listUrls(mockFetch);
     // Every request, the first included, goes out without the stored filters.
     for (const url of urls) {
-      expect(url.searchParams.get("owner")).toBeNull();
-      expect(url.searchParams.get("subordinateName")).toBeNull();
+      expect(url.searchParams.get("view")).toBe("both");
+      expect(url.searchParams.get("ownedByMe")).toBeNull();
+      expect(url.searchParams.get("counterpartName")).toBeNull();
     }
-    expect(urls[0].searchParams.get("subordinateId")).toBe("8");
+    expect(urls[0].searchParams.get("counterpartId")).toBe("8");
   });
 
   test("the chip is named from the reports pool when the filtered page is empty", async () => {
     stub(mockFetch, []);
-    renderTable("/one-on-ones?tab=action-items&subordinateId=8");
+    renderTable("/one-on-ones?tab=action-items&with=8");
 
     expect(await screen.findByText("Only items with Sam Subordinate")).toBeInTheDocument();
     // Empty AND filtered: the distinct copy.
     expect(screen.getByText("No open action items match these filters.")).toBeInTheDocument();
   });
 
-  test("a non-numeric subordinateId in the URL is ignored", async () => {
+  test("a non-numeric person id in the URL is ignored", async () => {
     stub(mockFetch);
-    renderTable("/one-on-ones?tab=action-items&subordinateId=abc");
+    renderTable("/one-on-ones?tab=action-items&with=abc");
 
     await screen.findByText("Send the onboarding plan");
     expect(screen.queryByText(/Only items with/)).toBeNull();
-    expect(listUrls(mockFetch)[0].searchParams.get("subordinateId")).toBeNull();
+    expect(listUrls(mockFetch)[0].searchParams.get("counterpartId")).toBeNull();
   });
 
   test("Open meeting links to the editor and returns to this tab", async () => {
     stub(mockFetch, [OVERDUE]);
-    renderTable("/one-on-ones?tab=action-items&subordinateId=8");
+    renderTable("/one-on-ones?tab=action-items&with=8");
 
     const link = await screen.findByRole("link", { name: "Open the 1:1 with Sam Subordinate" });
     expect(link).toHaveAttribute(
       "href",
-      `/one-on-ones/31/edit?from=managed&back=${encodeURIComponent("/one-on-ones?tab=action-items&subordinateId=8")}`,
+      `/one-on-ones/31/edit?from=managed&back=${encodeURIComponent("/one-on-ones?tab=action-items&with=8")}`,
     );
   });
 
@@ -328,7 +423,7 @@ describe("OpenActionItemsTable", () => {
     await user.click(screen.getByRole("button", { name: "Meeting date" }));
     await waitFor(() => expect(listUrls(mockFetch).at(-1)!.searchParams.get("sort")).toBe("meetingDate"));
 
-    await user.click(screen.getByRole("button", { name: "Team member" }));
-    await waitFor(() => expect(listUrls(mockFetch).at(-1)!.searchParams.get("sort")).toBe("subordinateName"));
+    await user.click(screen.getByRole("button", { name: "With" }));
+    await waitFor(() => expect(listUrls(mockFetch).at(-1)!.searchParams.get("sort")).toBe("counterpartName"));
   });
 });
