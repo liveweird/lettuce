@@ -110,3 +110,12 @@ Two unchanged canonical comparisons passed all 21 desktop visual tests. Four add
 browser checks covered the manager dashboard at laptop and phone widths, Polish feedback on a
 phone, dark-mode feedback, and the desktop-to-stacked table threshold. The promoted PNGs match
 the reviewed candidates byte for byte. [Baseline hashes](baseline-manifest.json)
+
+## Team details roster Status filter (2026-12-03, app v4.24.0)
+
+One image changed: `team-detail-member-roster-en-light-1280`. The team details Members roster gained a
+collapsed "Filters" panel (the account Status filter of the v4.24.0 inactive-hidden rule), which moves
+the table down; nothing else differs. The owner chose **"Approve and ship"** after seeing the
+before/after. The candidate was captured in the canonical container from revision `63ff84da`, matches the CI
+run's actual image byte for byte, and two candidate comparisons passed all 21 tests. The other 23
+baselines are unchanged. [Baseline hashes](baseline-manifest.json)
