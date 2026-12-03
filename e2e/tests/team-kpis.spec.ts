@@ -330,6 +330,9 @@ test("a manager enters data for two KPIs in one grid, the team hears once per KP
   await expect(notificationCard(dialog, `Manager AAA recorded 2 values for the KPI "${titleB}" of team AAA`)).toBeVisible();
   await expect(notificationCard(dialog, `Manager AAA updated 2 data points of the KPI "${titleA}" of team AAA`)).toBeVisible();
   await expect(notificationCard(dialog, `on the KPI "${titleB}"`)).toHaveCount(0); // no per-value card ("recorded 30 for Jul 1, 2026 on …")
+  // Close the bell first: its open popover overlays the header's user menu.
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
 
   // Cleanup: the manager deactivates and deletes both KPIs.
   await logout(page);
