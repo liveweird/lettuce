@@ -92,7 +92,7 @@
    - *Expected*: "Compare team KPIs" with the chart group "Selected team KPIs over time" and a
      legend entry per KPI; **Show the numbers** reveals a table with the Jul 8 and Jul 1 rows; an
      axe scan of `<main>` is clean.
-8. They follow the "Back to …" link.
+8. They follow the "Back to Team KPIs" link.
    - *Expected*: the drill-down again, both rows still ticked.
 9. They open each KPI's view screen and its **KPI data** tab.
    - *Expected*: the first KPI shows Jul 1 → 15 and Jul 8 → 20, the second Jul 1 → 30 and

@@ -247,8 +247,14 @@ test("a manager enters data for two KPIs in one grid, the team hears once per KP
   await gotoTeamKpis(page);
 
   // Tick both rows: the selection bar offers the chart and the grid.
-  await page.getByRole("checkbox", { name: `Select ${titleA}` }).check();
-  await page.getByRole("checkbox", { name: `Select ${titleB}` }).check();
+  // The ticks live in the URL (`sel`), so a checkbox flips one router tick after the click —
+  // Playwright's check() asserts synchronously and misreads that as "no change"; click, then
+  // wait for the checked state instead.
+  for (const title of [titleA, titleB]) {
+    const box = page.getByRole("checkbox", { name: `Select ${title}` });
+    await box.click();
+    await expect(box).toBeChecked();
+  }
   await expect(page.getByText("Selected: 2", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Show on chart" })).toBeVisible();
   await page.getByRole("link", { name: "Enter data" }).click();
@@ -300,7 +306,7 @@ test("a manager enters data for two KPIs in one grid, the team hears once per KP
   await expect(page.getByRole("cell", { name: "Jul 8, 2026", exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Jul 1, 2026", exact: true })).toBeVisible();
   expect(await axeViolations()).toEqual([]);
-  await page.getByRole("link", { name: /^Back to / }).click();
+  await page.getByRole("link", { name: /Back to Team KPIs/ }).click();
   await expect(page).toHaveURL(/\/teams\/\d+\/kpis/);
   await expect(page.getByRole("checkbox", { name: `Select ${titleA}` })).toBeChecked();
   await expect(page.getByRole("checkbox", { name: `Select ${titleB}` })).toBeChecked();

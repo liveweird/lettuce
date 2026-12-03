@@ -31,6 +31,8 @@ export function backLabelKey(path: string): ParseKeys {
   if (/^\/users\/\d+\/details$/.test(pathname)) return "feedback.origin.details";
   if (/^\/teams\/\d+\/details$/.test(pathname)) return "teams.detailsTitle";
   if (/^\/teams\/\d+\/history$/.test(pathname)) return "teams.history.pageTitle";
+  // The per-team KPI drill-down (v4.25.0 — the comparison chart and the data grid return there).
+  if (/^\/teams\/\d+\/kpis$/.test(pathname)) return "appShell.nav.teamKpis";
   return navLeafLabel(pathname) ?? "feedback.origin.previous";
 }
 
