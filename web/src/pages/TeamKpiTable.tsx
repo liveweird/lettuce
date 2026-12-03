@@ -24,6 +24,7 @@ import { usePagedSort } from "../hooks/usePagedSort";
 import { useTeamKpiSelection } from "../hooks/useTeamKpiSelection";
 import { isArrayOf, isOneOf, isString, isStringArray, useStoredState } from "../hooks/useStoredState";
 import { createdWindowCutoff, createdWindowOptions, type CreatedWindow } from "../utils/datetime";
+import { teamKpiDataLink } from "../utils/teamKpiLinks";
 import { MAX_SELECTED_KPIS } from "../utils/teamKpiSelection";
 import { loadErrorMessage } from "../utils/saveError";
 
@@ -198,7 +199,15 @@ export default function TeamKpiTable({
         />
       </FilterPanel>
 
-      {selection.ids.length > 0 && <TeamKpiSelectionBar ids={selection.ids} here={here} onClear={selection.clear} />}
+      {selection.ids.length > 0 && (
+        <TeamKpiSelectionBar
+          ids={selection.ids}
+          here={here}
+          // The HR auditor's org-wide tab holds no pen: nothing to enter there.
+          dataLink={view === "all" ? undefined : teamKpiDataLink(selection.ids, here)}
+          onClear={selection.clear}
+        />
+      )}
 
       {isError && (
         <Alert color="red" variant="light" title={t("teamKpi.loadListError")}>

@@ -188,6 +188,21 @@ export class ApiError extends Error {
     return this.problemField("instance");
   }
 
+  /**
+   * The itemized failures of a problem body (`errors: [{code, detail, pointer}]`, v4.25.0 — the team-KPI batch save), `[]` when the
+   * body carries none; malformed entries are dropped. `pointer` is a JSON Pointer into the request as sent.
+   */
+  get errors(): { code: string; detail: string; pointer: string }[] {
+    const raw = (this.body as Record<string, unknown> | null)?.errors;
+    if (!Array.isArray(raw)) return [];
+    return raw.flatMap((item: unknown) => {
+      const entry = item as Record<string, unknown> | null;
+      return typeof entry?.code === "string" && typeof entry.detail === "string" && typeof entry.pointer === "string"
+        ? [{ code: entry.code, detail: entry.detail, pointer: entry.pointer }]
+        : [];
+    });
+  }
+
   private problemField(field: "detail" | "instance"): string | undefined {
     const value = (this.body as Record<string, unknown> | null)?.[field];
     return typeof value === "string" ? value : undefined;

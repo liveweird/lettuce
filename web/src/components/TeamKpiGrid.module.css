@@ -1,0 +1,57 @@
+/* The Team KPI data-entry grid (v4.25.0). A changed cell is never marked by colour alone: tint + bold text (+ a struck-through
+   old value for a removal, an outline for an error). Tokens come from the theme (themeVariables.ts). */
+.input {
+  width: 100%;
+  min-width: 6rem;
+  box-sizing: border-box;
+  padding: 4px 8px;
+  font: inherit;
+  text-align: right;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 1px;
+}
+
+.input::placeholder {
+  color: var(--mantine-color-dimmed);
+  opacity: 1;
+}
+
+.cell[data-state="added"] .input,
+.cell[data-state="corrected"] .input {
+  background-color: var(--lettuce-surface-tint);
+  border-color: var(--lettuce-border-strong);
+  font-weight: 700;
+}
+
+.cell[data-state="removed"] .input {
+  background-color: var(--lettuce-surface-tint);
+  border-color: var(--lettuce-border-strong);
+}
+
+.cell[data-state="removed"] .input::placeholder {
+  text-decoration: line-through;
+}
+
+.cell[data-state="invalid"] .input {
+  border-color: var(--lettuce-ink-error);
+  outline: 1px solid var(--lettuce-ink-error);
+}
+
+.readOnlyValue {
+  display: block;
+  text-align: right;
+  padding-inline: 8px;
+}
+
+.rowHeader {
+  white-space: nowrap;
+  font-weight: 500;
+  text-align: start;
+}

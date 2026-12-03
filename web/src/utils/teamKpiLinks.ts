@@ -40,3 +40,8 @@ export function teamKpisLink(teamId: number, opts?: { from?: "team"; back?: stri
 export function teamKpiCompareLink(ids: number[], back?: string): string {
   return `/team-kpis/compare?ids=${formatKpiIds(ids)}${back ? `&back=${encodeURIComponent(back)}` : ""}`;
 }
+
+/** The data-entry grid of several KPIs (`/team-kpis/data`); `back` is the exact in-app URL to return to (the list, ticks included). */
+export function teamKpiDataLink(ids: number[], back?: string): string {
+  return `/team-kpis/data?ids=${formatKpiIds(ids)}${back ? `&back=${encodeURIComponent(back)}` : ""}`;
+}

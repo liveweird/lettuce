@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
-import { invalidateTeamKpi } from "./teamKpiQueries";
+import { invalidateTeamKpi, invalidateTeamKpis } from "./teamKpiQueries";
 
 function trackInvalidations(qc: QueryClient): string[] {
   const keys: string[] = [];
@@ -30,5 +30,18 @@ describe("invalidateTeamKpi", () => {
     expect(keys).not.toContain("teamKpi");
     expect(keys).not.toContain("teamKpiValues");
     expect(keys).not.toContain("teamKpiEvents");
+  });
+});
+
+describe("invalidateTeamKpis", () => {
+  test("invalidates the lists and the bell once, and the document, values and history of every id", async () => {
+    const qc = new QueryClient();
+    const keys = trackInvalidations(qc);
+    await invalidateTeamKpis(qc, [5, 9]);
+    expect(keys.filter((key) => key === "teamKpis")).toHaveLength(1);
+    expect(keys.filter((key) => key === "notifications")).toHaveLength(1);
+    expect(keys.filter((key) => key === "teamKpi")).toHaveLength(2);
+    expect(keys.filter((key) => key === "teamKpiValues")).toHaveLength(2);
+    expect(keys.filter((key) => key === "teamKpiEvents")).toHaveLength(2);
   });
 });

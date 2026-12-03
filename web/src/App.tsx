@@ -78,6 +78,7 @@ const CreateTeamKpi = lazyPage(() => import("./pages/CreateTeamKpi"));
 const EditTeamKpi = lazyPage(() => import("./pages/EditTeamKpi"));
 const ViewTeamKpi = lazyPage(() => import("./pages/ViewTeamKpi"));
 const CompareTeamKpis = lazyPage(() => import("./pages/CompareTeamKpis"));
+const TeamKpiDataGrid = lazyPage(() => import("./pages/TeamKpiDataGrid"));
 const TeamKpis = lazyPage(() => import("./pages/TeamKpis"));
 const Performance = lazyPage(() => import("./pages/Performance"));
 const Career = lazyPage(() => import("./pages/Career"));
@@ -423,6 +424,7 @@ export const appRoutes = createRoutesFromElements(
             <Route path="team-kpis/:id/edit" element={<EditTeamKpi />} />
             <Route path="team-kpis/:id/view" element={<ViewTeamKpi />} />
             <Route path="team-kpis/compare" element={<CompareTeamKpis />} />
+            <Route path="team-kpis/data" element={<TeamKpiDataGrid />} />
             <Route path="performance" element={<Performance />} />
             <Route path="career" element={<Career />} />
             {/* The pre-v1.45 URL of the own view — bookmarks/notification landings keep working. */}

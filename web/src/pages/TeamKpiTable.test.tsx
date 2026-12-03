@@ -280,6 +280,23 @@ describe("TeamKpiTable", () => {
       expect(screen.getByTestId("search")).toHaveTextContent("?tab=managed&sel=3");
     });
 
+    test.each(["own", "managed"] as const)("the %s tab also offers Enter data, linking to the grid with the current URL as back", async (view) => {
+      mockApi(mockFetch);
+      renderTable("/team-kpis", `teamKpis.enter${view}`, view);
+      fireEvent.click(await screen.findByRole("checkbox", { name: "Select Deploy weekly" }));
+      expect(screen.getByRole("link", { name: "Enter data" }).getAttribute("href")).toBe(
+        `/team-kpis/data?ids=1&back=${encodeURIComponent("/team-kpis?sel=1")}`,
+      );
+    });
+
+    test("the HR org-wide tab holds no pen: Show on chart only, no Enter data", async () => {
+      mockApi(mockFetch);
+      renderTable("/team-kpis", "teamKpis.enterAll", "all");
+      fireEvent.click(await screen.findByRole("checkbox", { name: "Select Deploy weekly" }));
+      expect(screen.getByRole("link", { name: "Show on chart" })).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Enter data" })).not.toBeInTheDocument();
+    });
+
     test("the list request never carries sel", async () => {
       mockApi(mockFetch);
       renderTable("/team-kpis?sel=1", "teamKpis.sel2");

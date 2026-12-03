@@ -161,11 +161,57 @@
     "count": "Selected: {{count}}",
     "clear": "Clear selection",
     "showOnChart": "Show on chart",
-    "nothingSelected": "No KPIs to show. Select them on the Team KPIs list first."
+    "nothingSelected": "No KPIs to show. Select them on the Team KPIs list first.",
+    "enterData": "Enter data"
   },
   "leftOut": {
     "unreadable": "Selected KPIs that can't be opened or no longer exist: {{count}}",
     "otherType": "Not on the chart, because it can't mix number and percentage KPIs: {{names}}",
     "noData": "No data yet: {{names}}"
+  },
+  "grid": {
+    "title": "Enter KPI data",
+    "hint": "One column per KPI, one row per date. Type a value to add or correct it, clear a cell to remove it. Nothing is saved until you choose Save.",
+    "pasteHint": "You can paste a block copied from a spreadsheet: dates in the first column, then one column per KPI in the order shown here.",
+    "addDate": "Add date",
+    "cellAria": "{{kpi}}, {{date}}",
+    "cellAriaState": "{{kpi}}, {{date}} — {{state}}",
+    "state": {
+      "added": "new value",
+      "corrected": "changed, was {{old}}",
+      "removed": "will be removed, was {{old}}"
+    },
+    "readOnly": {
+      "notActive": "Read-only — the KPI is not active",
+      "noRight": "Read-only — you can't record data for this KPI"
+    },
+    "allReadOnly": "You can't change the data of any of the selected KPIs.",
+    "summary_one": "{{count}} unsaved change",
+    "summary_other": "{{count}} unsaved changes",
+    "noChanges": "No unsaved changes",
+    "showOlder": "Show older dates",
+    "empty": "No data yet. Add a date to start.",
+    "error": {
+      "notANumber": "Enter a number",
+      "dateInvalid": "This is not a valid date",
+      "duplicateDate": "This date appears twice",
+      "fixInvalid_one": "Fix {{count}} highlighted cell before saving.",
+      "fixInvalid_other": "Fix {{count}} highlighted cells before saving.",
+      "tooManyChanges": "You can save up to {{max}} changes at once. Save in smaller parts.",
+      "kpiForbidden": "You can't record data for: {{names}}",
+      "kpiGone": "No longer exists: {{names}}",
+      "kpiNotActive": "No longer active: {{names}}",
+      "nothingSaved": "Nothing was saved.",
+      "conflict": "Someone else changed this data in the meantime. Nothing was saved — check the refreshed values and save again."
+    },
+    "paste": {
+      "tooManyColumns": "The pasted block has more columns than the grid.",
+      "tooManyRows": "The pasted block has more rows than there are dates below this cell. Add the dates first, or paste a block that starts with a date column.",
+      "badDate": "Can't read the date \"{{text}}\". Use YYYY-MM-DD.",
+      "ambiguousDates": "The dates in the pasted block can be read as day/month or month/day. Use YYYY-MM-DD.",
+      "futureDate": "The pasted block contains a future date: {{date}}",
+      "duplicateDate": "The pasted block contains the date {{date}} twice.",
+      "skippedReadOnly": "The grid skipped the values pasted for read-only KPIs."
+    }
   }
 }
