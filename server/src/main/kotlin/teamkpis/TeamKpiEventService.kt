@@ -1,6 +1,7 @@
 package ch.nokillswit.teamkpis
 
 import ch.nokillswit.infra.db.EventLog
+import ch.nokillswit.infra.db.EventLogEntry
 import ch.nokillswit.infra.db.EventLogTable
 import io.ktor.util.AttributeKey
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
@@ -23,6 +24,10 @@ class TeamKpiEventService(val database: R2dbcDatabase) {
     /** Inserts an audit event. The timestamp is set here, never taken from a caller. */
     suspend fun create(event: TeamKpiEvent): UInt =
         log.create(event.kpiId, event.userId, event.type.name, event.params)
+
+    /** Inserts several audit events in one transaction with one shared timestamp (a batched save). */
+    suspend fun createAll(events: List<TeamKpiEvent>) =
+        log.createAll(events.map { EventLogEntry(it.kpiId, it.userId, it.type.name, it.params) })
 
     /** The team KPI's history, newest first (id descending as the same-instant tiebreaker), with acting user names. */
     suspend fun listForKpi(kpiId: UInt): List<TeamKpiEventResponse> =

@@ -4,6 +4,7 @@ import ch.nokillswit.notifications.NotificationType
 import ch.nokillswit.teamkpis.TeamKpiStatus
 import ch.nokillswit.teamkpis.TeamKpiType
 import ch.nokillswit.teamkpis.teamKpiTransitionNotifications
+import ch.nokillswit.teamkpis.teamKpiValueBatchNotifications
 import ch.nokillswit.teamkpis.teamKpiValueNotifications
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -159,6 +160,48 @@ class TeamKpiNotificationsTest {
     fun `a member recording data notifies the manager and the other members - not themselves`() {
         // v2.26.0: recording is the team's shared work; the manager hears about it.
         val notes = notifyValue(memberIds = setOf(10u, 11u), actorId = 10u, actorName = "Mia Member")
+        assertEquals(setOf(2u, 11u), notes.map { it.recipientId }.toSet())
+        notes.forEach { assertEquals("Mia Member", it.params["manager"]) }
+    }
+
+    private fun notifyBatch(
+        memberIds: Set<UInt> = setOf(10u, 11u),
+        actorId: UInt = 2u,
+        actorName: String = "Mona Manager",
+    ) = teamKpiValueBatchNotifications(
+        kpiId = 5u,
+        memberIds = memberIds,
+        teamManagerId = 2u,
+        actorId = actorId,
+        actorName = actorName,
+        title = "Deploy frequency",
+        teamName = "Team AAA",
+        kpiType = TeamKpiType.PERCENTAGE,
+        recorded = 3,
+        corrected = 1,
+        removed = 2,
+    )
+
+    @Test
+    fun `a grid save summary carries the eight params and the KPI link, one per member`() {
+        val notes = notifyBatch()
+        assertEquals(setOf(10u, 11u), notes.map { it.recipientId }.toSet())
+        notes.forEach { note ->
+            assertEquals(NotificationType.TEAM_KPI_VALUES_UPDATED_TO_MEMBER, note.type)
+            assertEquals(
+                mapOf(
+                    "manager" to "Mona Manager", "title" to "Deploy frequency", "team" to "Team AAA",
+                    "kpiType" to "PERCENTAGE", "count" to "6", "recorded" to "3", "corrected" to "1", "removed" to "2",
+                ),
+                note.params,
+            )
+            assertEquals("/team-kpis/5/view", note.link)
+        }
+    }
+
+    @Test
+    fun `a grid save summary reaches the manager when a member saves and never the actor`() {
+        val notes = notifyBatch(memberIds = setOf(10u, 11u), actorId = 10u, actorName = "Mia Member")
         assertEquals(setOf(2u, 11u), notes.map { it.recipientId }.toSet())
         notes.forEach { assertEquals("Mia Member", it.params["manager"]) }
     }

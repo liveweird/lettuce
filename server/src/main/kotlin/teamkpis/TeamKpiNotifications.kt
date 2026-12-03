@@ -90,3 +90,43 @@ internal fun teamKpiValueNotifications(
             link = "/team-kpis/$kpiId/view",
         )
     }
+
+/**
+ * The ONE summary notification of a data-grid save (v4.25.0, `TEAM_KPI_VALUES_UPDATED_TO_MEMBER`)
+ * for a KPI that really changed two or more points: the same audience as
+ * [teamKpiValueNotifications] (every current member plus the team's current manager, minus the
+ * actor), linking to the KPI. Params (all strings): the sibling `manager` (the ACTOR's name),
+ * `title`, `team`, `kpiType`, plus `recorded` / `corrected` / `removed` (the three counters) and
+ * `count` (their sum) — counts only, never a value or a date, so the SPA words it from the
+ * counters alone. A save that changes exactly one point mints the per-value type instead.
+ */
+internal fun teamKpiValueBatchNotifications(
+    kpiId: UInt,
+    memberIds: Set<UInt>,
+    teamManagerId: UInt,
+    actorId: UInt,
+    actorName: String,
+    title: String,
+    teamName: String,
+    kpiType: TeamKpiType,
+    recorded: Int,
+    corrected: Int,
+    removed: Int,
+): List<Notification> =
+    (memberIds + teamManagerId - actorId).map { recipientId ->
+        Notification(
+            recipientId = recipientId,
+            type = NotificationType.TEAM_KPI_VALUES_UPDATED_TO_MEMBER,
+            params = mapOf(
+                "manager" to actorName,
+                "title" to title,
+                "team" to teamName,
+                "kpiType" to kpiType.name,
+                "count" to (recorded + corrected + removed).toString(),
+                "recorded" to recorded.toString(),
+                "corrected" to corrected.toString(),
+                "removed" to removed.toString(),
+            ),
+            link = "/team-kpis/$kpiId/view",
+        )
+    }

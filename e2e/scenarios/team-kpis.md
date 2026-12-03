@@ -9,7 +9,8 @@
   opens the editor directly), v1.30.0 (members notified about recorded data points), v2.26.0
   (recording data is the team's shared work — members add/correct/remove points; lifecycle stays
   manager-or-chain), v2.41.0 (the target direction — at least / at most — with the per-value
-  distance cues)
+  distance cues), v4.25.0 (select KPIs on the list, compare them on one chart, enter their data in
+  one grid with one atomic save and one notification per KPI)
 
 ## Scenario: a manager walks a team KPI around the whole lifecycle, managing its data points inline
 
@@ -65,3 +66,51 @@
      **View** too.
 6. Cleanup: the member signs out; Manager AAA signs back in, returns the KPI to draft, and deletes
    it.
+
+## Scenario: a manager enters data for two KPIs in one grid, the team hears once per KPI, and both KPIs share a chart
+
+1. Manager AAA signs in, opens team AAA's KPI drill-down and creates two KPIs with unique titles,
+   answering the activate prompt with **Yes** both times.
+   - *Expected*: both rows show **Active**.
+2. On the first KPI's view screen (**KPI data** tab) they record one point (Jul 1, 2026 → 10) —
+   the grid's "existing date" — and return to the drill-down.
+3. They tick both rows ("Select <title>").
+   - *Expected*: the selection bar reads "Selected: 2" and offers **Show on chart** and
+     **Enter data**.
+4. They click **Enter data**.
+   - *Expected*: "Enter KPI data" opens with one column per KPI ("AAA · <title>"); the Jul 1 row
+     exists, with 10 prefilled for the first KPI and an empty cell for the second.
+5. They correct the first KPI's Jul 1 cell (10 → 15), type 30 into the second KPI's Jul 1 cell,
+   add the date Jul 8, 2026 (**Add date**) and type 20 and 40 into its two cells, leaving each cell
+   with Tab.
+   - *Expected*: the status line reads "4 unsaved changes"; an axe WCAG A/AA scan of `<main>`
+     finds no violation.
+6. They click **Save** (one `POST /api/v1/team-kpis/values/batch`).
+   - *Expected*: the toast "Changes saved"; back on the drill-down both rows are still ticked and
+     **Current** shows 20 and 40.
+7. They click **Show on chart**.
+   - *Expected*: "Compare team KPIs" with the chart group "Selected team KPIs over time" and a
+     legend entry per KPI; **Show the numbers** reveals a table with the Jul 8 and Jul 1 rows; an
+     axe scan of `<main>` is clean.
+8. They follow the "Back to Team KPIs" link.
+   - *Expected*: the drill-down again, both rows still ticked.
+9. They open each KPI's view screen and its **KPI data** tab.
+   - *Expected*: the first KPI shows Jul 1 → 15 and Jul 8 → 20, the second Jul 1 → 30 and
+     Jul 8 → 40.
+10. Manager AAA signs out; AAA One signs in and opens the notification bell.
+    - *Expected*: one summary card per KPI — "Manager AAA recorded 2 values for the KPI "<second>"
+      of team AAA" and "Manager AAA updated 2 data points of the KPI "<first>" of team AAA" (the
+      first KPI's save mixes a correction and a new value) — and no per-value card ("recorded 30
+      for Jul 1, 2026 on …") for the second KPI.
+11. Cleanup: AAA One signs out; Manager AAA signs back in, returns both KPIs to draft and deletes
+    them.
+
+## Not covered here (and why)
+
+- Pasting a spreadsheet block, the keyboard map, the type lock, the selection cap, read-only
+  columns and the per-cell mapping of a rejected save — unit-tested in `web/`
+  (`teamKpiGridPaste.test.ts`, `teamKpiGridKeys.test.ts`, `TeamKpiDataGrid.test.tsx`,
+  `TeamKpiTable.test.tsx`); the browser journey proves the happy path end to end.
+- The all-or-nothing rejection, the itemized `errors`, the upsert/no-op semantics and the
+  single-change notification wording — covered by the server's `TeamKpiValueBatchTest` and
+  `TeamKpiValueBatchPlanTest`.

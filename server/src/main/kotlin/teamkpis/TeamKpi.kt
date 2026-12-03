@@ -209,31 +209,55 @@ internal fun validateTeamKpiDefinition(
     }
 }
 
+/** A data point rejected by [teamKpiValueProblem]: the stable [code] (batch `errors`) and the single routes' [message]. */
+internal data class TeamKpiValueProblem(val code: String, val message: String)
+
 /**
- * Validates a data point (add and correct): [TeamKpiValueWrite.value] is always required (there is
- * no PLAN flavor), finite, and 0–100 for a PERCENTAGE KPI; [TeamKpiValueWrite.date] is
- * required, strict zero-padded ISO `YYYY-MM-DD` (anything else would break the VARCHAR column's
- * lexicographic == chronological ordering), and not after [today] **plus one day of timezone
- * tolerance** (v2.26.1): the SPA submits the BROWSER-local date while the server clock runs
- * UTC, so a user ahead of UTC (up to +14h) legitimately sends "tomorrow" between local and
- * UTC midnight — one day of forward slack covers every such zone, and a behind-UTC user's
- * local today is never ahead. [today] is injectable for tests, the validateGoalDueDate idiom.
+ * The non-throwing core of [validateTeamKpiValue]: the first problem of a data point, or null.
+ * [TeamKpiValueWrite.value] is always required (there is no PLAN flavor), finite, and 0–100 for a
+ * PERCENTAGE KPI; [TeamKpiValueWrite.date] is required, strict zero-padded ISO `YYYY-MM-DD`
+ * (anything else would break the VARCHAR column's lexicographic == chronological ordering), and
+ * not after [today] **plus one day of timezone tolerance** (v2.26.1): the SPA submits the
+ * BROWSER-local date while the server clock runs UTC, so a user ahead of UTC (up to +14h)
+ * legitimately sends "tomorrow" between local and UTC midnight — one day of forward slack covers
+ * every such zone, and a behind-UTC user's local today is never ahead. [today] is injectable for
+ * tests, the validateGoalDueDate idiom. The codes are the batch endpoint's item codes.
  */
+internal fun teamKpiValueProblem(
+    type: TeamKpiType,
+    write: TeamKpiValueWrite,
+    today: LocalDate = LocalDate.now(),
+): TeamKpiValueProblem? = valueProblem(type, write.value) ?: dateProblem(write.date, today)
+
+private fun valueProblem(type: TeamKpiType, value: Double?): TeamKpiValueProblem? = when {
+    value == null -> TeamKpiValueProblem("VALUE_REQUIRED", "A team KPI data point requires 'value'")
+    !value.isFinite() -> TeamKpiValueProblem("VALUE_NOT_FINITE", "Value must be a finite number")
+    type == TeamKpiType.PERCENTAGE && value !in 0.0..100.0 ->
+        TeamKpiValueProblem("PERCENTAGE_OUT_OF_RANGE", "A PERCENTAGE value must be between 0 and 100")
+    else -> null
+}
+
+private fun dateProblem(date: String?, today: LocalDate): TeamKpiValueProblem? {
+    if (date == null) return TeamKpiValueProblem("DATE_REQUIRED", "A team KPI data point requires 'date'")
+    val parsed = try {
+        parseIsoDateStrict(date, "Data point date")
+    } catch (e: BadRequestException) {
+        return TeamKpiValueProblem("DATE_INVALID", e.message.orEmpty())
+    }
+    return if (parsed > today.plusDays(1)) {
+        TeamKpiValueProblem("DATE_IN_FUTURE", "Data point date must not be in the future")
+    } else {
+        null
+    }
+}
+
+/** Validates a data point (add and correct) — the throwing form of [teamKpiValueProblem], messages unchanged. */
 internal fun validateTeamKpiValue(
     type: TeamKpiType,
     write: TeamKpiValueWrite,
     today: LocalDate = LocalDate.now(),
 ) {
-    val value = write.value
-        ?: throw BadRequestException("A team KPI data point requires 'value'")
-    if (!value.isFinite()) throw BadRequestException("Value must be a finite number")
-    if (type == TeamKpiType.PERCENTAGE && value !in 0.0..100.0) {
-        throw BadRequestException("A PERCENTAGE value must be between 0 and 100")
-    }
-    val date = write.date
-        ?: throw BadRequestException("A team KPI data point requires 'date'")
-    val parsed = parseIsoDateStrict(date, "Data point date")
-    if (parsed > today.plusDays(1)) throw BadRequestException("Data point date must not be in the future")
+    teamKpiValueProblem(type, write, today)?.let { throw BadRequestException(it.message) }
 }
 
 /**

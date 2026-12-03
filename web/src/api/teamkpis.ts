@@ -102,6 +102,28 @@ export async function addTeamKpiValue(id: number, body: TeamKpiValueWriteBody): 
   });
 }
 
+export type TeamKpiValueBatchBody =
+  paths["/api/v1/team-kpis/values/batch"]["post"]["requestBody"]["content"]["application/json"];
+export type TeamKpiValueBatchResponse =
+  paths["/api/v1/team-kpis/values/batch"]["post"]["responses"]["200"]["content"]["application/json"];
+
+/** The server's per-call caps (`MAX_BATCH_KPIS` / `MAX_BATCH_CHANGES`) — more is a plain 400 for the whole call. */
+export const MAX_BATCH_KPIS = 20;
+export const MAX_BATCH_CHANGES = 1000;
+
+// The data-entry grid's ONE atomic save (v4.25.0): upserts (`set`) and removals (`remove`) of data
+// points across up to 20 KPIs, all or nothing, one notification per touched KPI. A rejected save
+// is an ApiError whose `body` is the shared problem document; an itemized failure (400 invalid
+// points, 403 not writable, 404 missing, 409 not ACTIVE) additionally carries
+// `errors: [{code, detail, pointer}]` — pointers index the request as sent
+// (`#/kpis/0/set/2`, `#/kpis/1/remove/0`, `#/kpis/1`).
+export async function saveTeamKpiValueBatch(body: TeamKpiValueBatchBody): Promise<TeamKpiValueBatchResponse> {
+  return jsonRequest<TeamKpiValueBatchResponse>("/api/v1/team-kpis/values/batch", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
 export async function updateTeamKpiValue(
   id: number,
   valueId: number,

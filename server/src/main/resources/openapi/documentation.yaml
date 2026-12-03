@@ -4301,6 +4301,100 @@ paths:
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '500': { $ref: '#/components/responses/InternalServerError' }
 
+  /api/v1/team-kpis/values/batch:
+    post:
+      tags: [team-kpis]
+      operationId: saveTeamKpiValueBatch
+      summary: Save data points of several team KPIs in one atomic batch
+      description: |
+        The data-entry grid's one atomic Save (v4.25.0): upserts and removes data points of up to
+        20 team KPIs, **all or nothing** in one transaction. Authorization per KPI is the data-point
+        right of the single value routes — the team's manager, their management chain, or a
+        current team member; HR's read grant carries no pen. The per-user `TEAM_KPIS` feature
+        flag is enforced first (a disabled caller gets `403` whatever the body).
+
+        **Evaluation order.** (1) `401`, then the feature `403`; (2) a malformed body is `400`;
+        (3) the list shape — 1–20 entries, no `kpiId` twice, every entry with at least one
+        change, at most 1000 changes in total — is a plain `400` (no `errors`) before any KPI is
+        read; (4) per entry: a missing KPI is a `NOT_FOUND` item, a KPI the caller may not write a
+        `FORBIDDEN` item — any `FORBIDDEN` answers `403` for the whole call, else any `NOT_FOUND`
+        answers `404`; (5) inside the transaction: a KPI that is not ACTIVE answers `409`
+        (`NOT_ACTIVE` items), else any invalid item answers `400`. When several problem classes
+        meet, the precedence is `403` > `404` > `409` > `400`, and `errors` lists every item of
+        the class that set the status. Nothing is written unless the whole request is valid.
+
+        **Upsert by date, per KPI.** `set`: no point on that date → recorded
+        (`VALUE_RECORDED`); a point with a different value → corrected (`VALUE_CORRECTED`, all
+        four params); the same value → a no-op. `remove`: a point on that date → deleted
+        (`VALUE_REMOVED`); none → a no-op. A date may appear only once per KPI across `set` and
+        `remove`. A replay therefore answers `200` with zeros and changes, mints and notifies
+        nothing. Each KPI that really changed gets its denormalized current value recomputed
+        (the max-dated point); a pure no-op KPI keeps its `lastModified`. A racing single-route
+        write on the same date can still end as `409`, rolling the whole batch back (a plain
+        `409`, no `errors`).
+
+        **Item errors.** Pointers are JSON Pointers in URI-fragment form into the request as sent:
+        `#/kpis/{i}` (a whole KPI), `#/kpis/{i}/set/{j}`, `#/kpis/{i}/remove/{j}`. Codes — KPI
+        level: `FORBIDDEN`, `NOT_FOUND`, `NOT_ACTIVE`; item level: `VALUE_REQUIRED`,
+        `VALUE_NOT_FINITE`, `PERCENTAGE_OUT_OF_RANGE`, `DATE_REQUIRED`, `DATE_INVALID`,
+        `DATE_IN_FUTURE` (the single routes' rules and messages) and `DUPLICATE_DATE` (reported on
+        every later occurrence of a date). `remove` dates are only checked for `DATE_INVALID` and
+        `DUPLICATE_DATE`.
+
+        **Notifications.** After the commit, per KPI that really changed, every current team
+        member and the team's current manager except the actor are notified once: exactly one
+        change mints the single routes' per-value notification, two or more the summary
+        `TEAM_KPI_VALUES_UPDATED_TO_MEMBER`. One history event per real change, exactly as the
+        single routes mint. No audit-log event (`team_kpi_events` is the trail).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamKpiValueBatchRequest'
+      responses:
+        '200':
+          description: >-
+            Applied — one item per request entry, in request order; no-ops are not counted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamKpiValueBatchResponse'
+        '400':
+          description: >-
+            A malformed body or list shape (a plain problem with no `errors`), or invalid data
+            points — then `errors` names each one (`VALUE_REQUIRED`, `VALUE_NOT_FINITE`,
+            `PERCENTAGE_OUT_OF_RANGE`, `DATE_REQUIRED`, `DATE_INVALID`, `DATE_IN_FUTURE`,
+            `DUPLICATE_DATE`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: >-
+            The TEAM_KPIS feature is disabled for the caller (a plain problem), or the caller may not
+            record data for at least one listed KPI — then `errors` holds a `FORBIDDEN` item per
+            such KPI. The whole call is refused.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+        '404':
+          description: >-
+            One or more listed KPIs do not exist (or are deleted) and none is forbidden — `errors`
+            holds a `NOT_FOUND` item per KPI
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+        '409':
+          description: >-
+            One or more listed KPIs are not ACTIVE — `errors` holds a `NOT_ACTIVE` item per KPI;
+            or a racing write took a date first (a plain problem with no `errors`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
   /api/v1/team-kpis/{id}:
     parameters:
       - $ref: '#/components/parameters/ResourceId'
@@ -10740,6 +10834,57 @@ components:
           items: { $ref: '#/components/schemas/TeamKpiValueResponse' }
           description: The KPI's data points, sorted by date newest first.
 
+    TeamKpiValueBatchRequest:
+      type: object
+      required: [kpis]
+      properties:
+        kpis:
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: >-
+            The KPIs to change — 1 to 20 entries, no `kpiId` twice, at most 1000 changes
+            (`set` + `remove` entries) in total across all entries.
+          items: { $ref: '#/components/schemas/TeamKpiValueBatchEntry' }
+
+    TeamKpiValueBatchEntry:
+      type: object
+      required: [kpiId]
+      description: >-
+        The changes to one KPI — at least one of `set` / `remove` must be non-empty. A date may
+        appear only once across the two lists.
+      properties:
+        kpiId: { type: integer, format: int32, minimum: 0 }
+        set:
+          type: array
+          description: >-
+            Points to upsert by date: a new date is recorded, a different value on an existing
+            date is a correction, the same value is a no-op.
+          items: { $ref: '#/components/schemas/TeamKpiValueWrite' }
+        remove:
+          type: array
+          description: >-
+            ISO `YYYY-MM-DD` dates whose point is deleted; a date without a point is a no-op.
+          items: { type: string, format: date }
+
+    TeamKpiValueBatchResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: One result per request entry, in request order.
+          items: { $ref: '#/components/schemas/TeamKpiValueBatchResult' }
+
+    TeamKpiValueBatchResult:
+      type: object
+      required: [kpiId, recorded, corrected, removed]
+      properties:
+        kpiId: { type: integer, format: int32, minimum: 0 }
+        recorded: { type: integer, format: int32, minimum: 0, description: Points newly recorded. }
+        corrected: { type: integer, format: int32, minimum: 0, description: Existing points whose value changed. }
+        removed: { type: integer, format: int32, minimum: 0, description: Points deleted. No-ops are not counted. }
+
     TeamKpiArchiveRequest:
       type: object
       required: [summary]
@@ -11846,6 +11991,7 @@ components:
         - TEAM_KPI_VALUE_RECORDED_TO_MEMBER
         - TEAM_KPI_VALUE_CORRECTED_TO_MEMBER
         - TEAM_KPI_VALUE_REMOVED_TO_MEMBER
+        - TEAM_KPI_VALUES_UPDATED_TO_MEMBER
         - TEAM_KPI_REOPENED_TO_MEMBER
         - PERFORMANCE_REVIEW_PUBLISHED_TO_SUBORDINATE
         - PERFORMANCE_REVIEW_UNPUBLISHED_TO_SUBORDINATE
@@ -11917,7 +12063,11 @@ components:
             counterpart's name and the ISO meeting date). The GOAL_* kinds carry
             `{manager,title}` — the manager's name and the goal's plaintext title. The
             TEAM_KPI_* kinds carry `{manager,title,team}` — the manager's name, the KPI's
-            plaintext title, and the team's name. The PERFORMANCE_REVIEW_* kinds carry
+            plaintext title, and the team's name; the data-point kinds additionally carry `kpiType`
+            and their values, and `TEAM_KPI_VALUES_UPDATED_TO_MEMBER` (v4.25.0 — one per KPI for a
+            data-grid save that changed two or more points) carries `{manager,title,team,kpiType}`
+            plus the string counters `{count,recorded,corrected,removed}` (`count` is their sum;
+            never a value or a date) and links to the KPI. The PERFORMANCE_REVIEW_* kinds carry
             `{manager,startMonth,endMonth}` — the manager's name and the period's raw ISO
             month bounds (the client formats the period). DAYS_OFF_CREATED and DAYS_OFF_DELETED
             (v3.9.0 — the create/delete fan-out to every teammate plus each team's direct
@@ -13022,3 +13172,26 @@ components:
         instance:
           type: string
           description: A URI reference identifying the specific occurrence.
+        errors:
+          type: array
+          description: >-
+            Extension member (RFC 9457), present only on itemized failures: one entry per offending
+            request item, so a client can map each back to the input that caused it.
+          items:
+            $ref: '#/components/schemas/ProblemItem'
+    ProblemItem:
+      type: object
+      description: One entry of an itemized problem body (`ProblemDetail.errors`).
+      required: [code, detail, pointer]
+      properties:
+        code:
+          type: string
+          description: A stable machine-readable token naming the kind of failure.
+        detail:
+          type: string
+          description: Human-readable explanation specific to this item.
+        pointer:
+          type: string
+          description: >-
+            JSON Pointer in URI-fragment form to the request member the entry is about,
+            e.g. `#/kpis/0/set/2`.

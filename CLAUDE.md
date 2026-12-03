@@ -113,7 +113,7 @@ Each feature's authoritative deep-dive lives in `.claude/docs/features/`. **Befo
 - **Goals** (`goals/`) → `.claude/docs/features/goals.md` — DRAFT ↔ ACTIVE ↔ ARCHIVED, type-specific values, per-status edit rules, events + notifications.
 - **Impact log** (`impactlog/`) → `.claude/docs/features/impact-log.md` — per-employee journal (v2.36.0), owner-only writes, chain+HR reads, IMPACT_LOG flag.
 - **Succession plans** (`succession/`) → `.claude/docs/features/succession-plans.md` — critical-role records, nominations, primary auto-demote, complete-review stamp, owner-only writes.
-- **Team KPIs** (`teamkpis/`) → `.claude/docs/features/team-kpis.md` — goals model per (manager, team), current-manager derivation, data-point series.
+- **Team KPIs** (`teamkpis/`) → `.claude/docs/features/team-kpis.md` — goals model per (manager, team), current-manager derivation, data-point series, the batch value save, the comparison chart and the data-entry grid (v4.25.0).
 - **Performance reviews** (`reviews/`) → `.claude/docs/features/performance-reviews.md` — DRAFT ↔ CALIBRATION ↔ PUBLISHED, encrypted ratings, review-period registry, completeness gates.
 - **Days off** (`daysoff/`) → `.claude/docs/features/days-off.md` — create/delete only (v3.9.0), paid pools (V74), carry-over budget + corrections, public holidays, calendar.
 - **Pulse surveys** (`pulse/`) → `.claude/docs/features/pulse-surveys.md` — eNPS cycles, eligibility snapshot, encrypted responses, k≥3 anonymity, settings store.

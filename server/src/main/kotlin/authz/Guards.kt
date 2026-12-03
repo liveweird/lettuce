@@ -547,21 +547,32 @@ suspend fun requireTeamKpiManage(
     throw ForbiddenException("Only the team's manager or their management chain may modify this team KPI")
 }
 
+/** The refusal of [requireTeamKpiValueWrite] (the batch endpoint reuses it as an item's detail). */
+const val TEAM_KPI_VALUE_WRITE_DENIED =
+    "Only the team, its manager, or their management chain may record this team KPI's data"
+
 /**
- * The data-point right (v2.26.0): whoever may manage the KPI ([requireTeamKpiManage]) plus the
- * team's CURRENT members — recording measurements is the team's shared work; the ACTIVE-only
- * rule stays enforced in the service (409).
+ * The data-point right (v2.26.0) as a predicate: whoever may manage the KPI ([requireTeamKpiManage])
+ * plus the team's CURRENT members — recording measurements is the team's shared work; the
+ * ACTIVE-only rule stays enforced in the service (409). The batch endpoint asks it per KPI.
  */
+suspend fun canWriteTeamKpiValues(
+    caller: CallerPrincipal,
+    kpi: TeamKpiResponse,
+    isTeamMember: suspend () -> Boolean,
+    managesTeamManager: suspend () -> Boolean,
+): Boolean = caller.userId == kpi.managerId || isTeamMember() || managesTeamManager()
+
+/** The throwing form of [canWriteTeamKpiValues]. */
 suspend fun requireTeamKpiValueWrite(
     caller: CallerPrincipal,
     kpi: TeamKpiResponse,
     isTeamMember: suspend () -> Boolean,
     managesTeamManager: suspend () -> Boolean,
 ) {
-    if (caller.userId == kpi.managerId) return
-    if (isTeamMember()) return
-    if (managesTeamManager()) return
-    throw ForbiddenException("Only the team, its manager, or their management chain may record this team KPI's data")
+    if (!canWriteTeamKpiValues(caller, kpi, isTeamMember, managesTeamManager)) {
+        throw ForbiddenException(TEAM_KPI_VALUE_WRITE_DENIED)
+    }
 }
 
 // ── Days off ────────────────────────────────────────────────────────────────────────────────

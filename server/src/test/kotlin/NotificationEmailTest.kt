@@ -502,6 +502,22 @@ class NotificationEmailTest {
     }
 
     @Test
+    fun `a grid save summary is count-neutral in both languages`() {
+        val params = mapOf(
+            "manager" to "Mona Manager", "title" to "Deploy frequency", "team" to "Team AAA",
+            "count" to "6", "recorded" to "3", "corrected" to "1", "removed" to "2",
+        )
+        assertTrue(
+            "Mona Manager updated the data of the KPI \"Deploy frequency\" of team Team AAA (changes in total: 6)." in
+                body(NotificationType.TEAM_KPI_VALUES_UPDATED_TO_MEMBER, params, "en"),
+        )
+        assertTrue(
+            "Mona Manager zaktualizował/zaktualizowała dane KPI „Deploy frequency” zespołu Team AAA (łącznie zmian: 6)." in
+                body(NotificationType.TEAM_KPI_VALUES_UPDATED_TO_MEMBER, params, "pl"),
+        )
+    }
+
+    @Test
     fun `a share withdrawal words the sharee's copy, the author case and the sharer's copy`() {
         val bySharer = mapOf("sharer" to "Sia Sharer", "sharee" to "Shay Sharee", "actor" to "Sia Sharer")
         assertTrue(

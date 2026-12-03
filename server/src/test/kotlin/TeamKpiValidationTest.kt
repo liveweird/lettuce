@@ -2,13 +2,16 @@ package ch.nokillswit
 
 import ch.nokillswit.teamkpis.TeamKpiType
 import ch.nokillswit.teamkpis.TeamKpiValueWrite
+import ch.nokillswit.teamkpis.teamKpiValueProblem
 import ch.nokillswit.teamkpis.validateTeamKpiDefinition
 import ch.nokillswit.teamkpis.validateTeamKpiSummary
 import ch.nokillswit.teamkpis.validateTeamKpiValue
 import io.ktor.server.plugins.BadRequestException
 import java.time.LocalDate
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 /**
  * Pure combination matrix of the team-KPI validators — no PLAN flavor, so a target/current
@@ -130,5 +133,42 @@ class TeamKpiValidationTest {
         assertFailsWith<BadRequestException> { validateTeamKpiSummary(null) }
         assertFailsWith<BadRequestException> { validateTeamKpiSummary("   ") }
         assertFailsWith<BadRequestException> { validateTeamKpiSummary("s".repeat(4001)) }
+    }
+
+    // ---- teamKpiValueProblem: the non-throwing core, with the batch endpoint's item codes ----
+
+    private fun problem(type: TeamKpiType, date: String?, value: Double?) =
+        teamKpiValueProblem(type, TeamKpiValueWrite(date = date, value = value), today)
+
+    @Test
+    fun `every data-point problem has its code and the single routes' message`() {
+        val cases = listOf(
+            Triple(problem(TeamKpiType.NUMBER, "2026-07-01", null), "VALUE_REQUIRED", "A team KPI data point requires 'value'"),
+            Triple(problem(TeamKpiType.NUMBER, "2026-07-01", Double.NaN), "VALUE_NOT_FINITE", "Value must be a finite number"),
+            Triple(
+                problem(TeamKpiType.PERCENTAGE, "2026-07-01", 100.5),
+                "PERCENTAGE_OUT_OF_RANGE", "A PERCENTAGE value must be between 0 and 100",
+            ),
+            Triple(problem(TeamKpiType.NUMBER, null, 1.0), "DATE_REQUIRED", "A team KPI data point requires 'date'"),
+            Triple(
+                problem(TeamKpiType.NUMBER, "2026-1-5", 1.0),
+                "DATE_INVALID", "Data point date must be an ISO date (YYYY-MM-DD)",
+            ),
+            Triple(
+                problem(TeamKpiType.NUMBER, "2026-08-03", 1.0),
+                "DATE_IN_FUTURE", "Data point date must not be in the future",
+            ),
+        )
+        cases.forEach { (found, code, message) ->
+            assertEquals(code, found?.code)
+            assertEquals(message, found?.message)
+        }
+    }
+
+    @Test
+    fun `a valid data point has no problem, tomorrow is tolerated and the value is checked before the date`() {
+        assertNull(problem(TeamKpiType.PERCENTAGE, "2026-07-01", 100.0))
+        assertNull(problem(TeamKpiType.NUMBER, "2026-08-02", -5.0))
+        assertEquals("VALUE_REQUIRED", problem(TeamKpiType.NUMBER, null, null)?.code)
     }
 }

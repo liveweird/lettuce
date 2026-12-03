@@ -16,7 +16,7 @@ The catalog of every audit event emitted today (moved verbatim from `.claude/doc
 
 #### Authorization
 
-- `authz.denied` (every 403, from the `StatusPages` handler, with method/path/caller)
+- `authz.denied` (every 403, with method/path/caller — emitted by the `StatusPages` handlers for `ForbiddenException` and for an `ItemizedProblemException` with status 403, i.e. the team-KPI batch save; the latter adds `resourceIds`, the comma-joined ids of the denied KPIs, ids only)
 
 #### Users
 

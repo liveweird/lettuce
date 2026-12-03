@@ -1,4 +1,5 @@
 import { detailSearch } from "./linkSearch";
+import { formatKpiIds } from "./teamKpiSelection";
 
 // Builders for every team-KPI-flow URL, so the query-string shape (and encodeURIComponent)
 // lives in one place instead of being hand-assembled at call sites — the goalLinks pattern.
@@ -33,4 +34,14 @@ export function teamKpisLink(teamId: number, opts?: { from?: "team"; back?: stri
   if (opts?.back) query.set("back", opts.back);
   const queryString = query.toString();
   return `/teams/${teamId}/kpis${queryString ? `?${queryString}` : ""}`;
+}
+
+/** The comparison chart of several KPIs (`/team-kpis/compare`); `back` is the exact in-app URL to return to (the list, ticks included). */
+export function teamKpiCompareLink(ids: number[], back?: string): string {
+  return `/team-kpis/compare?ids=${formatKpiIds(ids)}${back ? `&back=${encodeURIComponent(back)}` : ""}`;
+}
+
+/** The data-entry grid of several KPIs (`/team-kpis/data`); `back` is the exact in-app URL to return to (the list, ticks included). */
+export function teamKpiDataLink(ids: number[], back?: string): string {
+  return `/team-kpis/data?ids=${formatKpiIds(ids)}${back ? `&back=${encodeURIComponent(back)}` : ""}`;
 }

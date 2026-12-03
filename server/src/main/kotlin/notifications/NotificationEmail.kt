@@ -239,6 +239,12 @@ private fun sentences(type: NotificationType, p: Map<String, String>): Localized
             "from the KPI \"${p.v("title")}\" of team ${p.v("team")}.",
         pl = "${p.v("manager")} usunął/usunęła wartość ${p.v("value")} (${p.v("date")}) z KPI „${p.v("title")}” zespołu ${p.v("team")}.",
     )
+    NotificationType.TEAM_KPI_VALUES_UPDATED_TO_MEMBER -> LocalizedText(
+        en = "${p.v("manager")} updated the data of the KPI \"${p.v("title")}\" of team ${p.v("team")} " +
+            "(changes in total: ${p.v("count")}).",
+        pl = "${p.v("manager")} zaktualizował/zaktualizowała dane KPI „${p.v("title")}” zespołu ${p.v("team")} " +
+            "(łącznie zmian: ${p.v("count")}).",
+    )
     NotificationType.PERFORMANCE_REVIEW_PUBLISHED_TO_SUBORDINATE -> LocalizedText(
         en = "${p.v("manager")} published your performance review for the period ${p.v("startMonth")} – ${p.v("endMonth")}.",
         pl = "${p.v("manager")} opublikował/a Twoją ocenę okresową za okres ${p.v("startMonth")} – ${p.v("endMonth")}.",

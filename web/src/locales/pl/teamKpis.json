@@ -143,5 +143,83 @@
     "valueAdded": "Punkt danych dodany",
     "valueSaved": "Punkt danych zaktualizowany",
     "valueRemoved": "Punkt danych usunięty"
+  },
+  "compare": {
+    "title": "Porównanie KPI zespołów",
+    "hint": "Jedna linia na KPI, na podstawie zebranych punktów danych.",
+    "hintTargets": "Cienkie poziome linie oznaczają cele.",
+    "showTargets": "Pokaż cele",
+    "chartAria": "Wybrane KPI zespołów w czasie",
+    "showFigures": "Pokaż liczby",
+    "hideFigures": "Ukryj liczby"
+  },
+  "select": {
+    "column": "Zaznacz",
+    "rowAria": "Zaznacz {{title}}",
+    "unavailableAria": "{{title}} — {{reason}}",
+    "mixedTypes": "Nie możesz łączyć KPI liczbowych z procentowymi",
+    "atCap": "Możesz zaznaczyć najwyżej {{max}} KPI",
+    "count": "Zaznaczone: {{count}}",
+    "countOffPage": "Zaznaczone: {{count}} (poza tą stroną: {{offPage}})",
+    "onlyNumber": "Do tego zaznaczenia możesz dodać tylko KPI liczbowe.",
+    "onlyPercentage": "Do tego zaznaczenia możesz dodać tylko KPI procentowe.",
+    "clear": "Wyczyść zaznaczenie",
+    "showOnChart": "Pokaż na wykresie",
+    "nothingSelected": "Nie ma KPI do pokazania. Najpierw zaznacz je na liście KPI zespołów.",
+    "enterData": "Wpisz dane"
+  },
+  "leftOut": {
+    "unreadable": "Zaznaczone KPI, których nie możesz otworzyć albo które już nie istnieją: {{count}}",
+    "otherType": "Pominięto, bo wykres nie łączy KPI liczbowych z procentowymi: {{names}}",
+    "noData": "Jeszcze bez danych: {{names}}"
+  },
+  "grid": {
+    "title": "Wpisywanie danych KPI",
+    "hint": "Jedna kolumna na KPI, jeden wiersz na datę. Wpisz wartość, aby ją dodać lub poprawić; wyczyść komórkę, aby ją usunąć. Nic się nie zapisze, dopóki nie wybierzesz Zapisz.",
+    "pasteHint": "Możesz wkleić blok skopiowany z arkusza: daty w pierwszej kolumnie, potem po jednej kolumnie na KPI, w kolejności widocznej tutaj.",
+    "addDate": "Dodaj datę",
+    "cellAria": "{{kpi}}, {{date}}",
+    "state": {
+      "added": "nowa wartość",
+      "corrected": "zmieniona, było {{old}}",
+      "removed": "do usunięcia, było {{old}}"
+    },
+    "readOnly": {
+      "notActive": "Tylko do odczytu — KPI nie jest aktywne",
+      "noRight": "Tylko do odczytu — nie możesz zapisywać danych tego KPI"
+    },
+    "allReadOnly": "Nie możesz zmieniać danych żadnego z zaznaczonych KPI.",
+    "summary_one": "{{count}} niezapisana zmiana",
+    "summary_few": "{{count}} niezapisane zmiany",
+    "summary_many": "{{count}} niezapisanych zmian",
+    "summary_other": "{{count}} niezapisanej zmiany",
+    "noChanges": "Brak niezapisanych zmian",
+    "showOlder": "Pokaż starsze daty",
+    "empty": "Nie ma jeszcze danych. Dodaj datę, aby zacząć.",
+    "error": {
+      "notANumber": "Wpisz liczbę",
+      "dateInvalid": "To nie jest poprawna data",
+      "duplicateDate": "Ta data występuje dwa razy",
+      "fixInvalid_one": "Popraw {{count}} wyróżnioną komórkę przed zapisaniem.",
+      "fixInvalid_few": "Popraw {{count}} wyróżnione komórki przed zapisaniem.",
+      "fixInvalid_many": "Popraw {{count}} wyróżnionych komórek przed zapisaniem.",
+      "fixInvalid_other": "Popraw {{count}} wyróżnionej komórki przed zapisaniem.",
+      "tooManyChanges": "Możesz zapisać najwyżej {{max}} zmian naraz. Zapisz je w mniejszych częściach.",
+      "kpiForbidden": "Nie możesz zapisywać danych dla: {{names}}",
+      "kpiGone": "Już nie istnieje: {{names}}",
+      "kpiNotActive": "Nie jest już aktywne: {{names}}",
+      "nothingSaved": "Nic się nie zapisało.",
+      "conflict": "Ktoś inny zmienił te dane w międzyczasie. Nic się nie zapisało — sprawdź odświeżone wartości i zapisz ponownie."
+    },
+    "paste": {
+      "tooManyColumns": "Wklejony blok ma więcej kolumn niż siatka.",
+      "tooManyRows": "Wklejony blok ma więcej wierszy, niż jest dat poniżej tej komórki. Najpierw dodaj daty albo wklej blok zaczynający się od kolumny dat.",
+      "badDate": "Nie udało się odczytać daty „{{text}}”. Użyj formatu RRRR-MM-DD.",
+      "ambiguousDates": "Daty we wklejonym bloku da się odczytać jako dzień/miesiąc albo miesiąc/dzień. Użyj formatu RRRR-MM-DD.",
+      "futureDate": "Wklejony blok zawiera datę z przyszłości: {{date}}",
+      "duplicateDate": "Wklejony blok zawiera datę {{date}} dwa razy.",
+      "skippedReadOnly": "Siatka pominęła wartości wklejone dla KPI tylko do odczytu.",
+      "mappedByPosition": "Wklejony nagłówek nie pasuje do nazw KPI, więc kolumny wypełniono w kolejności widocznej tutaj."
+    }
   }
 }

@@ -3,7 +3,9 @@ package ch.nokillswit.plugins
 import ch.nokillswit.audit.audit
 import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.authz.ForbiddenException
+import ch.nokillswit.authz.ItemizedProblemException
 import ch.nokillswit.authz.NotFoundException
+import ch.nokillswit.authz.ProblemItem
 import ch.nokillswit.authz.TooManyRequestsException
 import ch.nokillswit.authz.UnauthorizedException
 import ch.nokillswit.auth.sso.SSO_CALLBACK_PATH
@@ -40,7 +42,9 @@ import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
  * RFC 7807 problem detail. Serialized as `application/problem+json`.
  *
  * `type` defaults to `about:blank`, in which case `title` is the standard reason phrase for
- * `status` (per the RFC). `detail` is the occurrence-specific message.
+ * `status` (per the RFC). `detail` is the occurrence-specific message. `errors` is the optional
+ * RFC 7807 extension member of an itemized failure ([ItemizedProblemException]); it is omitted
+ * from every other body.
  */
 @Serializable
 data class ProblemDetail(
@@ -49,6 +53,7 @@ data class ProblemDetail(
     val status: Int,
     val detail: String? = null,
     val instance: String? = null,
+    val errors: List<ProblemItem>? = null,
 )
 
 /** RFC 7807 media type for error bodies. */
@@ -66,8 +71,15 @@ suspend fun ApplicationCall.respondProblem(
     detail: String? = null,
     title: String = status.description,
     instance: String? = null,
+    errors: List<ProblemItem>? = null,
 ) {
-    val problem = ProblemDetail(title = title, status = status.value, detail = detail, instance = instance)
+    val problem = ProblemDetail(
+        title = title,
+        status = status.value,
+        detail = detail,
+        instance = instance,
+        errors = errors,
+    )
     respond(
         TextContent(
             problemSerializer.encodeToString(ProblemDetail.serializer(), problem),
@@ -75,6 +87,19 @@ suspend fun ApplicationCall.respondProblem(
             status,
         )
     )
+}
+
+// Denials are part of the security audit trail: who tried what they may not do.
+// [resourceIds] (ids only, comma-joined) names the denied resources of an itemized 403.
+private fun ApplicationCall.auditDenied(detail: String?, resourceIds: List<UInt> = emptyList()) {
+    val fields = mutableListOf<Pair<String, Any?>>(
+        "method" to request.local.method.value,
+        "path" to request.path(),
+        "userId" to principal<JWTPrincipal>()?.payload?.getClaim("userId")?.asLong(),
+        "detail" to detail,
+    )
+    if (resourceIds.isNotEmpty()) fields += "resourceIds" to resourceIds.joinToString(",")
+    audit("authz.denied", *fields.toTypedArray())
 }
 
 private const val PG_UNIQUE_VIOLATION = "23505"
@@ -327,15 +352,13 @@ fun Application.configureErrorHandling() {
             call.respondProblem(HttpStatusCode.Unauthorized, cause.message ?: "Unauthorized")
         }
         exception<ForbiddenException> { call, cause ->
-            // Denials are part of the security audit trail: who tried what they may not do.
-            audit(
-                "authz.denied",
-                "method" to call.request.local.method.value,
-                "path" to call.request.path(),
-                "userId" to call.principal<JWTPrincipal>()?.payload?.getClaim("userId")?.asLong(),
-                "detail" to cause.message,
-            )
+            call.auditDenied(cause.message)
             call.respondProblem(HttpStatusCode.Forbidden, cause.message ?: "Forbidden")
+        }
+        // An itemized failure (the optional `errors` member); a 403 is audited like any denial.
+        exception<ItemizedProblemException> { call, cause ->
+            if (cause.status == HttpStatusCode.Forbidden) call.auditDenied(cause.message, cause.deniedIds)
+            call.respondProblem(cause.status, cause.message, errors = cause.errors)
         }
         exception<NotFoundException> { call, cause ->
             call.respondProblem(HttpStatusCode.NotFound, cause.message ?: "Resource not found")

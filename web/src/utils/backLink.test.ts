@@ -13,6 +13,8 @@ describe("backLabelKey", () => {
     ["/users/7/details?name=A", "feedback.origin.details"],
     ["/teams/3/details?from=org", "teams.detailsTitle"],
     ["/teams/3/history", "teams.history.pageTitle"],
+    ["/teams/3/kpis?sel=4%2C5", "appShell.nav.teamKpis"],
+    ["/teams/3/kpis/extra", "feedback.origin.previous"],
     ["/feedback?tab=received", "appShell.nav.feedback"],
     ["/goals?tab=own#x", "appShell.nav.goals"],
     ["/users", "appShell.nav.users"],

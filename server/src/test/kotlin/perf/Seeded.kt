@@ -82,6 +82,9 @@ object Seeded {
  *   account_events        SIGNED_IN{mfa:"false"}, SIGNED_OUT{}  (SeedAccountEvents — AccountEventService.insert's own shape)
  *   notifications         TEAM_KPI_VALUE_RECORDED_TO_MEMBER params {date,value}  (SeedTeamKpis — the recorded point's ISO date + value;
  *                         the CORRECTED sibling reuses the real event's params)
+ *                         TEAM_KPI_VALUES_UPDATED_TO_MEMBER params {manager,title,team,kpiType,count,recorded,corrected,removed}
+ *                         (SeedTeamKpis — the grid-save summary, v4.25.0: built by the real `teamKpiValueBatchNotifications`, listed
+ *                         because the SPA wording keys on its counter params; the seeded saves carry recorded = count, 0, 0)
  *
  * A change to any of these shapes in the app means updating the generator and bumping DATASET_VERSION.
  */

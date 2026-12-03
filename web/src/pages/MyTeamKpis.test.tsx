@@ -8,7 +8,11 @@ import { TourContext } from "../components/tourSupport";
 
 function LocationProbe() {
   const location = useLocation();
-  return <div data-testid="location">{location.pathname}</div>;
+  return (
+    <div data-testid="location" data-search={location.search}>
+      {location.pathname}
+    </div>
+  );
 }
 
 const TOKEN_KEY = "lettuce.auth.token";
@@ -176,6 +180,25 @@ describe("MyTeamKpis page", () => {
     );
     // Cancel returns to the tab the button was clicked on (cancel=, v4.6.0).
     expect(create.getAttribute("href")).toContain(`cancel=${encodeURIComponent("/team-kpis?tab=managed")}`);
+  });
+
+  test("switching tabs drops the row selection - tabs never share ticks (v4.25.0)", async () => {
+    mockApi(mockFetch, { managerOfTeams: 1, kpis: [AAA_KPI] });
+    const user = userEvent.setup();
+    renderWithProviders(
+      <TourContext.Provider value={{ startTour: () => {}, startTutorial: () => {}, launchTutorial: () => {} }}>
+        <MyTeamKpis />
+        <LocationProbe />
+      </TourContext.Provider>,
+      { route: "/team-kpis" },
+    );
+
+    await user.click(await screen.findByRole("checkbox", { name: "Select Deploy weekly" }));
+    expect(screen.getByTestId("location").dataset.search).toBe("?sel=1");
+
+    await user.click(await screen.findByRole("tab", { name: "Managed KPIs" }));
+    await waitFor(() => expect(screen.getByTestId("location").dataset.search).toBe("?tab=managed"));
+    expect(await screen.findByRole("checkbox", { name: "Select Deploy weekly" })).not.toBeChecked();
   });
 
   test("?tab=managed falls back to the member tab for a non-manager", async () => {

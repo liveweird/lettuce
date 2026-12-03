@@ -202,6 +202,13 @@ export function formatDate(ms: number, locale: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(ms));
 }
 
+// Epoch millis of a CALENDAR date held as UTC midnight (`Date.parse("2026-07-10")`, as chart axes keep
+// them) -> the localized date ("Jul 10, 2026"), formatted in UTC. formatDate renders in local time, so
+// west of UTC the same value would read one day early; this one never moves the calendar date.
+export function formatUtcDate(ms: number, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(ms));
+}
+
 // Recency windows for the "Last modified" list filter.
 export type LastModifiedWindow = "all" | "week" | "month";
 

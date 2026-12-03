@@ -12,7 +12,7 @@ import { ReferenceArea } from "recharts";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { listTeamKpiValues, type TeamKpiResponse } from "../api/teamkpis";
-import { formatDate } from "../utils/datetime";
+import { formatUtcDate } from "../utils/datetime";
 import { formatGoalValue, formatTargetValue } from "../utils/goalValues";
 import { buildTeamKpiSeries, goodZoneBounds } from "../utils/teamKpiChart";
 import { loadErrorMessage } from "../utils/saveError";
@@ -74,7 +74,7 @@ export default function TeamKpiChart({ kpi }: { kpi: TeamKpiResponse }) {
           // true.
           type: "number",
           domain: ["dataMin", "dataMax"],
-          tickFormatter: (ts: number) => formatDate(ts, locale),
+          tickFormatter: (ts: number) => formatUtcDate(ts, locale),
         }}
         tooltipProps={{
           // Recharts' numeric-x tooltip payload includes a row for the x dataKey itself ("ts"),
@@ -82,7 +82,7 @@ export default function TeamKpiChart({ kpi }: { kpi: TeamKpiResponse }) {
           // millis — filter it out and format the numeric label as a date instead.
           content: ({ label, payload }) => (
             <ChartTooltip
-              label={typeof label === "number" ? formatDate(label, locale) : label}
+              label={typeof label === "number" ? formatUtcDate(label, locale) : label}
               payload={(payload ?? []).filter((item) => item.dataKey !== "ts")}
               series={series}
               valueFormatter={formatValue}

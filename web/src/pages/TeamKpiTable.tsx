@@ -1,8 +1,8 @@
-import { Alert, Select, Stack, Text } from "@mantine/core";
+import { Alert, Select, Stack } from "@mantine/core";
 import FilterMultiSelect from "../components/FilterMultiSelect";
 import ResponsiveTable from "../components/ResponsiveTable";
 import { useDebouncedValue } from "@mantine/hooks";
-import { IconChartLine, IconEye, IconPencil } from "@tabler/icons-react";
+import { IconChartLine } from "@tabler/icons-react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,22 +10,22 @@ import { getUserId } from "../api/session";
 import { listAllTeams } from "../api/teams";
 import { listTeamKpis, type TeamKpiListView, type TeamKpiStatus } from "../api/teamkpis";
 import ClearableTextInput from "../components/ClearableTextInput";
-import DateCell from "../components/DateCell";
 import EmptyState from "../components/EmptyState";
-import RowActions from "../components/RowActions";
 import FilterPanel from "../components/FilterPanel";
-import PersonCell from "../components/PersonCell";
 import ReportsScopeSelect from "../components/ReportsScopeSelect";
-import TeamKpiStatusBadge from "../components/TeamKpiStatusBadge";
+import TeamKpiSelectionBar from "../components/TeamKpiSelectionBar";
+import TeamKpiTableRow from "../components/TeamKpiTableRow";
 import PaginationBar from "../components/PaginationBar";
 import SortHeader from "../components/SortHeader";
 import TableLoadingRow from "../components/TableLoadingRow";
+import { useCurrentPath } from "../hooks/useCurrentPath";
 import { isKnownTeam, useKnownPicks } from "../hooks/useKnownPicks";
 import { usePagedSort } from "../hooks/usePagedSort";
+import { useTeamKpiSelection } from "../hooks/useTeamKpiSelection";
 import { isArrayOf, isOneOf, isString, isStringArray, useStoredState } from "../hooks/useStoredState";
 import { createdWindowCutoff, createdWindowOptions, type CreatedWindow } from "../utils/datetime";
-import { formatGoalValue, formatTargetValue } from "../utils/goalValues";
-import { teamKpiEditLink, teamKpiViewLink } from "../utils/teamKpiLinks";
+import { teamKpiDataLink } from "../utils/teamKpiLinks";
+import { MAX_SELECTED_KPIS } from "../utils/teamKpiSelection";
 import { loadErrorMessage } from "../utils/saveError";
 
 const BASE_SORT_FIELDS = ["title", "createdAt", "status", "targetValue", "currentValue"] as const;
@@ -67,7 +67,8 @@ export default function TeamKpiTable({
   /** Forwarded to the Filters toggle as `data-tour` (a tutorial anchor). */
   tourId?: string;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const here = useCurrentPath();
   const currentUserId = getUserId();
   const teamColumnVisible = teamId == null;
   // The Creator column (v2.26.0): managed surfaces only — the subtree view lists KPIs set by
@@ -79,7 +80,7 @@ export default function TeamKpiTable({
     ...(teamColumnVisible ? (["teamName"] as const) : []),
     ...(creatorColumnVisible ? (["creatorName"] as const) : []),
   ];
-  const columnCount = sortFields.length + 1; // sortable columns + the actions column
+  const columnCount = sortFields.length + 2; // the selection column + sortable columns + the actions column
 
   const storeKey = settingsKey ?? `teamKpis.${view}`;
   const [titleFilter, setTitleFilter] = useStoredState(`${storeKey}.filter.title`, "", isString);
@@ -123,7 +124,7 @@ export default function TeamKpiTable({
       "desc", // newest KPIs first (the server's default order)
     );
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, isPlaceholderData } = useQuery({
     queryKey: [
       "teamKpis",
       view,
@@ -152,6 +153,18 @@ export default function TeamKpiTable({
     placeholderData: keepPreviousData,
   });
 
+  // The row selection (v4.25.0) lives in the list URL's `sel`; the first ticked KPI fixes the type.
+  const pageLoaded = !isPlaceholderData && (data !== undefined || isError);
+  const selection = useTeamKpiSelection(data?.items ?? [], pageLoaded);
+  const pageIds = new Set((data?.items ?? []).map((row) => row.id));
+  // Ticked KPIs that no row of THIS page shows (another page, filtered out, or opened from a link) — counted so a full
+  // selection with no visible tick is explainable. Unknown (0) until the page has loaded.
+  const offPage = pageLoaded ? selection.ids.filter((id) => !pageIds.has(id)).length : 0;
+  const selectionNotes = [
+    selection.lockType === "NUMBER" ? t("teamKpi.select.onlyNumber") : null,
+    selection.lockType === "PERCENTAGE" ? t("teamKpi.select.onlyPercentage") : null,
+    selection.atCap ? t("teamKpi.select.atCap", { max: MAX_SELECTED_KPIS }) : null,
+  ].filter((note): note is string => note !== null);
   const teamOptions = (teams ?? []).map((team) => ({ value: String(team.id), label: team.name }));
 
   const total = data?.total ?? 0;
@@ -196,6 +209,17 @@ export default function TeamKpiTable({
         />
       </FilterPanel>
 
+      {/* Always mounted: an aria-live region must exist BEFORE its text changes, or the first tick is not announced. */}
+      <TeamKpiSelectionBar
+        ids={selection.ids}
+        offPage={offPage}
+        notes={selectionNotes}
+        here={here}
+        // The HR auditor's org-wide tab holds no pen: nothing to enter there.
+        dataLink={view === "all" ? undefined : teamKpiDataLink(selection.ids, here)}
+        onClear={selection.clear}
+      />
+
       {isError && (
         <Alert color="red" variant="light" title={t("teamKpi.loadListError")}>
           {loadErrorMessage(error, t)}
@@ -205,6 +229,7 @@ export default function TeamKpiTable({
       <ResponsiveTable density="wide">
         <ResponsiveTable.Thead>
           <ResponsiveTable.Tr>
+            <ResponsiveTable.Th width="narrow" aria-label={t("teamKpi.select.column")} />
             {teamColumnVisible && (
               <ResponsiveTable.Th sortable><SortHeader
                   field="teamName"
@@ -273,71 +298,26 @@ export default function TeamKpiTable({
             <TableLoadingRow colSpan={columnCount} />
           ) : data && data.items.length > 0 ? (
             data.items.map((k) => {
-              const backParam = backTo || undefined;
-              // DRAFT-only (the GoalTable idiom, narrowed): everything else opens the view.
-              // canManage is the server-computed manager-or-chain capability (v2.26.0).
-              const canEdit = k.canManage && k.status === "DRAFT";
+              const ticked = selection.ids.includes(k.id);
+              // Why an unticked row cannot be ticked: the other type (the first tick fixes it), else the cap.
+              const unavailableReason =
+                selection.lockType !== null && k.type !== selection.lockType
+                  ? t("teamKpi.select.mixedTypes")
+                  : selection.atCap
+                    ? t("teamKpi.select.atCap", { max: MAX_SELECTED_KPIS })
+                    : null;
               return (
-                <ResponsiveTable.Tr key={k.id}>
-                  {teamColumnVisible && (
-                    <ResponsiveTable.Td label={t("teamKpi.team")}>
-                      <Text size="sm" lineClamp={1} style={{ wordBreak: "break-word" }}>
-                        {k.teamName}
-                        {/* The managed view keeps a disbanded team's KPIs as history — say so
-                            (the view-header affordance, on the list). */}
-                        {k.teamDeleted ? ` (${t("teamKpi.teamDeleted")})` : ""}
-                      </Text>
-                    </ResponsiveTable.Td>
-                  )}
-                  <ResponsiveTable.Td label={t("teamKpi.title")} primary>
-                    <Text size="sm" lineClamp={2} style={{ wordBreak: "break-word" }}>
-                      {k.title}
-                    </Text>
-                  </ResponsiveTable.Td>
-                  {creatorColumnVisible && (
-                    <ResponsiveTable.Td label={t("common.field.creator")}>
-                      <PersonCell
-                        userId={k.creatorId}
-                        name={k.creatorName}
-                        deleted={k.creatorDeleted}
-                        currentUserId={currentUserId}
-                      />
-                    </ResponsiveTable.Td>
-                  )}
-                  <ResponsiveTable.Td label={t("teamKpi.createdAt")}>
-                    <DateCell value={k.createdAt} mode="date" />
-                  </ResponsiveTable.Td>
-                  <ResponsiveTable.Td label={t("common.field.status")}>
-                    <TeamKpiStatusBadge status={k.status} />
-                  </ResponsiveTable.Td>
-                  <ResponsiveTable.Td label={t("teamKpi.target")}>
-                    {formatTargetValue(k.type, k.targetValue, k.targetDirection, i18n.language)}
-                  </ResponsiveTable.Td>
-                  <ResponsiveTable.Td label={t("teamKpi.current")}>
-                    {formatGoalValue(k.type, k.currentValue, i18n.language)}
-                  </ResponsiveTable.Td>
-                  <ResponsiveTable.Td actions>
-                    {canEdit ? (
-                      <RowActions
-                        primary={{
-                          icon: <IconPencil size={16} />,
-                          label: t("common.action.edit"),
-                          ariaLabel: t("teamKpi.editAria", { title: k.title }),
-                          to: teamKpiEditLink(k.id, backParam),
-                        }}
-                      />
-                    ) : (
-                      <RowActions
-                        primary={{
-                          icon: <IconEye size={16} />,
-                          label: t("common.action.view"),
-                          ariaLabel: t("teamKpi.viewAria", { title: k.title }),
-                          to: teamKpiViewLink(k.id, backParam),
-                        }}
-                      />
-                    )}
-                  </ResponsiveTable.Td>
-                </ResponsiveTable.Tr>
+                <TeamKpiTableRow
+                  key={k.id}
+                  kpi={k}
+                  checked={ticked}
+                  unavailableReason={unavailableReason}
+                  onToggle={selection.toggle}
+                  teamColumnVisible={teamColumnVisible}
+                  creatorColumnVisible={creatorColumnVisible}
+                  currentUserId={currentUserId}
+                  backParam={backTo || undefined}
+                />
               );
             })
           ) : !isError ? (

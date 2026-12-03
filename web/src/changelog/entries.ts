@@ -17,6 +17,20 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "4.25.0",
+    date: "2026-12-03",
+    en: `Compare team KPIs on one chart, and enter their data in one grid.
+
+- **Compare KPIs on one chart.** Tick up to seven KPIs on the Team KPIs lists and choose "Show on chart": each KPI gets its own line, colour and dashed target line on a shared timeline, and you can hide the targets or open the numbers as a table. You can share the link to a comparison, and Back returns you to the same selection. Number and percentage KPIs can't be mixed on one chart.
+- **Enter data for several KPIs at once.** With KPIs ticked, choose "Enter data" to open a grid with one column per KPI and one row per date. Type to add or correct a value, clear a cell to remove it, move with the arrow keys and Enter, or paste a block copied from a spreadsheet. Changed cells are highlighted, and one Save stores everything together — or nothing, if something is wrong.
+- **Fewer notifications.** Saving the grid sends your team one notification per KPI instead of one per value.`,
+    pl: `Porównuj KPI zespołów na jednym wykresie i wpisuj ich dane w jednej siatce.
+
+- **Porównanie KPI na jednym wykresie.** Zaznacz do siedmiu KPI na listach KPI zespołów i wybierz "Pokaż na wykresie": każde KPI ma własną linię, kolor i przerywaną linię celu na wspólnej osi czasu, a Ty możesz ukryć cele albo otworzyć liczby w tabeli. Link do porównania możesz komuś wysłać, a przycisk Wstecz przywraca to samo zaznaczenie. Na jednym wykresie nie da się łączyć KPI liczbowych z procentowymi.
+- **Dane kilku KPI naraz.** Gdy masz zaznaczone KPI, wybierz "Wpisz dane", aby otworzyć siatkę: jedna kolumna na KPI, jeden wiersz na datę. Wpisz wartość, aby ją dodać lub poprawić, wyczyść komórkę, aby ją usunąć, poruszaj się strzałkami i klawiszem Enter albo wklej blok skopiowany z arkusza. Siatka wyróżnia zmienione komórki, a jedno "Zapisz" zapisuje wszystko razem — albo nic, jeśli coś jest nie tak.
+- **Mniej powiadomień.** Po zapisaniu siatki Twój zespół dostaje jedno powiadomienie na KPI zamiast jednego na każdą wartość.`,
+  },
+  {
     version: "4.24.0",
     date: "2026-12-02",
     en: `All your open action items in one place, and inactive people kept out of the way.

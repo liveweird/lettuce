@@ -11,6 +11,7 @@ import org.jetbrains.exposed.v1.core.dao.id.IdTable
 import org.jetbrains.exposed.v1.core.dao.id.UIntIdTable
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
+import org.jetbrains.exposed.v1.r2dbc.batchInsert
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
@@ -65,6 +66,14 @@ data class EventLogRow(
     val comment: String? = null,
 )
 
+/** One event of a [EventLog.createAll] batch (the arguments of [EventLog.create], minus the comment). */
+data class EventLogEntry(
+    val ownerId: UInt,
+    val actingUserId: UInt?,
+    val type: String,
+    val params: Map<String, String>,
+)
+
 class EventLog(private val database: R2dbcDatabase, private val table: EventLogTable) {
     /**
      * Inserts an audit event. The timestamp is set here, never taken from a caller.
@@ -91,6 +100,27 @@ class EventLog(private val database: R2dbcDatabase, private val table: EventLogT
             it[table.params] = encodeParams(eventParams)
             if (commentColumn != null) it[commentColumn] = comment
         }[table.id].value
+    }
+
+    /**
+     * Inserts several events in ONE transaction with ONE shared timestamp (a batched mutation is
+     * a single moment) and one multi-row insert. An empty list opens no transaction. Ids ascend in
+     * list order, so [listFor] (`timestamp DESC, id DESC`) reads them as the exact reverse of mint
+     * order. No comment support — a comment-carrying event goes through [create].
+     */
+    suspend fun createAll(entries: List<EventLogEntry>) {
+        if (entries.isEmpty()) return
+        val stamp = System.currentTimeMillis()
+        val events = table // the batchInsert lambda's receiver has its own `table`
+        suspendTransaction(database) {
+            events.batchInsert(entries) { entry ->
+                this[events.ownerId] = entry.ownerId
+                this[events.userId] = entry.actingUserId
+                this[events.timestamp] = stamp
+                this[events.eventType] = entry.type
+                this[events.params] = encodeParams(entry.params)
+            }
+        }
     }
 
     /**

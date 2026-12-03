@@ -6,6 +6,7 @@ import { canAudit, hasFeature } from "../api/session";
 import { useIsManager } from "../hooks/useIsManager";
 import { useCurrentPath } from "../hooks/useCurrentPath";
 import { teamKpiCreateLink } from "../utils/teamKpiLinks";
+import { SELECTION_PARAM } from "../utils/teamKpiSelection";
 import TeamKpiTable from "./TeamKpiTable";
 import EmptyCtaLink from "../components/EmptyCtaLink";
 import PageHeader from "../components/PageHeader";
@@ -50,6 +51,8 @@ export default function MyTeamKpis() {
     if (!isTeamKpisTab(value)) return;
     setSearchParams((params) => {
       params.set("tab", value);
+      // Tabs never share a selection (v4.25.0).
+      params.delete(SELECTION_PARAM);
       return params;
     });
   }

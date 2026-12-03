@@ -769,6 +769,15 @@ describe("ApiError", () => {
     expect(new ApiError(502, "<html>").instance).toBeUndefined();
     expect(new ApiError(400, { detail: 42 }).detail).toBeUndefined();
   });
+
+  test("exposes the itemized errors of a problem body, dropping malformed entries", () => {
+    const item = { code: "NOT_FOUND", detail: "gone", pointer: "#/kpis/0" };
+    expect(new ApiError(404, { title: "Not Found", errors: [item] }).errors).toEqual([item]);
+    expect(new ApiError(400, { errors: [item, { code: "X" }, null, "text", { ...item, pointer: 3 }] }).errors).toEqual([item]);
+    expect(new ApiError(400, { errors: "nope" }).errors).toEqual([]);
+    expect(new ApiError(400, { title: "Bad" }).errors).toEqual([]);
+    expect(new ApiError(500, null).errors).toEqual([]);
+  });
 });
 
 describe("shouldRetryQuery", () => {

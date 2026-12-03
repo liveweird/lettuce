@@ -16,3 +16,21 @@ export async function invalidateTeamKpi(queryClient: QueryClient, id?: number): 
   if (id != null) queryClient.invalidateQueries({ queryKey: ["teamKpiEvents", id] });
   queryClient.invalidateQueries({ queryKey: ["notifications"] });
 }
+
+/**
+ * `invalidateTeamKpi` for a whole selection (the data-entry grid's one save): the lists and the bell ONCE, then the document, the
+ * data points and the history of every id — looping `invalidateTeamKpi` would re-invalidate the lists per id. Awaits the lists, the
+ * documents and the data points (what the next screen renders from).
+ */
+export async function invalidateTeamKpis(queryClient: QueryClient, ids: readonly number[]): Promise<void> {
+  const settled: Promise<unknown>[] = [queryClient.invalidateQueries({ queryKey: ["teamKpis"] })];
+  for (const id of ids) {
+    settled.push(
+      queryClient.invalidateQueries({ queryKey: ["teamKpi", id] }),
+      queryClient.invalidateQueries({ queryKey: ["teamKpiValues", id] }),
+    );
+    void queryClient.invalidateQueries({ queryKey: ["teamKpiEvents", id] });
+  }
+  void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+  await Promise.all(settled);
+}

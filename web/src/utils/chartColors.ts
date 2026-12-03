@@ -1,6 +1,8 @@
 /**
- * Chart series colours for the telemetry panel's trends (the app's other chart, `TeamKpiChart`, is one brand-coloured line, so a
- * categorical palette is defined here once and every later multi-line chart draws from it).
+ * Chart series colours for the multi-line charts - the telemetry panel's trends and the Team KPI comparison chart
+ * (`TeamKpiCompareChart`, v4.25.0; the single-line `TeamKpiChart` stays brand-coloured) - so a categorical palette is defined
+ * here once and every multi-line chart draws from it. The comparison page caps its selection at the palette length
+ * (`MAX_SELECTED_KPIS`), never cycling a colour.
  *
  * The app's colour vocabulary reserves the brand green (`lettuce`: interactive), teal (success), red (error) and orange (soft
  * warning), so a series - which is an arbitrary NAME, a metric or a table - wears none of them. What is left is the seven
