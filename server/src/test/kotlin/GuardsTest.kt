@@ -27,6 +27,7 @@ import ch.nokillswit.feedbacks.FeedbackVisibility
 import ch.nokillswit.users.Feature
 import ch.nokillswit.users.UserRole
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -534,5 +535,32 @@ class GuardsTest {
         assertFailsWith<ForbiddenException> { ch.nokillswit.authz.requireSuccessionPlanWrite(stranger, plan) }
         assertFailsWith<ForbiddenException> { ch.nokillswit.authz.requireSuccessionPlanWrite(admin, plan) }
         assertFailsWith<ForbiddenException> { ch.nokillswit.authz.requireSuccessionPlanWrite(hr, plan) }
+    }
+
+    private fun kpi(managerId: UInt = 1u) = ch.nokillswit.teamkpis.TeamKpiResponse(
+        id = 60u, teamId = 7u, teamName = "Team", teamDeleted = false, managerId = managerId, managerName = "Mona",
+        creatorId = managerId, creatorName = "Mona", creatorDeleted = false, createdAt = 0L, title = "KPI",
+        description = "", type = ch.nokillswit.teamkpis.TeamKpiType.NUMBER, targetValue = 1.0,
+        targetDirection = ch.nokillswit.goals.TargetDirection.AT_LEAST, currentValue = 0.0, currentValueDate = null,
+        status = ch.nokillswit.teamkpis.TeamKpiStatus.ACTIVE, summary = null, lastModified = 0L,
+    )
+
+    @Test
+    fun `canWriteTeamKpiValues admits the manager, a member and the chain - never an outsider, admin or hr`() {
+        runBlocking {
+            suspend fun can(caller: CallerPrincipal, member: Boolean = false, chain: Boolean = false) =
+                ch.nokillswit.authz.canWriteTeamKpiValues(caller, kpi(), { member }, { chain })
+            assertTrue(can(provider)) // userId 1u is the KPI's current manager: no lookups needed
+            assertTrue(can(stranger, member = true))
+            assertTrue(can(stranger, chain = true))
+            assertFalse(can(stranger))
+            assertFalse(can(admin))
+            assertFalse(can(hr))
+            // The throwing form keeps its message.
+            val refused = assertFailsWith<ForbiddenException> {
+                ch.nokillswit.authz.requireTeamKpiValueWrite(stranger, kpi(), { false }, { false })
+            }
+            assertEquals(ch.nokillswit.authz.TEAM_KPI_VALUE_WRITE_DENIED, refused.message)
+        }
     }
 }

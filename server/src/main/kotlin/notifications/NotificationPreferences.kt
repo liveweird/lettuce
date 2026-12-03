@@ -63,6 +63,7 @@ val NotificationType.lockedOn: Boolean
         NotificationType.TEAM_KPI_VALUE_RECORDED_TO_MEMBER,
         NotificationType.TEAM_KPI_VALUE_CORRECTED_TO_MEMBER,
         NotificationType.TEAM_KPI_VALUE_REMOVED_TO_MEMBER,
+        NotificationType.TEAM_KPI_VALUES_UPDATED_TO_MEMBER,
         NotificationType.PERFORMANCE_REVIEW_PUBLISHED_TO_SUBORDINATE,
         NotificationType.PERFORMANCE_REVIEW_UNPUBLISHED_TO_SUBORDINATE,
         NotificationType.DAYS_OFF_CREATED,

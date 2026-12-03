@@ -11,6 +11,7 @@ import ch.nokillswit.teamkpis.teamKpiCreationEvent
 import ch.nokillswit.teamkpis.teamKpiTransitionEvent
 import ch.nokillswit.teamkpis.teamKpiTransitionNotifications
 import ch.nokillswit.teamkpis.teamKpiValueCorrectedEvent
+import ch.nokillswit.teamkpis.teamKpiValueBatchNotifications
 import ch.nokillswit.teamkpis.teamKpiValueNotifications
 import ch.nokillswit.teamkpis.teamKpiValueRecordedEvent
 import java.time.LocalDate
@@ -19,6 +20,9 @@ import kotlin.math.roundToLong
 private const val KPIS_PER_TEAM = 4
 private val VALUE_DAYS = listOf(4, 11, 18, 25)
 private const val CORRECTION_RATE = 0.01
+
+// Share of months whose points arrive as ONE data-grid save (v4.25.0, DATASET_VERSION 6).
+private const val GRID_SAVE_RATE = 0.1
 
 private class KpiRow(
     val id: UInt,
@@ -119,6 +123,7 @@ private class KpiWriter(private val ctx: SeedContext, private val mint: Notifica
         var month = firstMonth
         val total = ctx.spec.months
         for (m in 0 until total) {
+            val pending = mutableListOf<Pair<KpiValueRow, LocalDate>>()
             for (day in VALUE_DAYS) {
                 val date = month.withDayOfMonth(day)
                 val skipped = archivedOnce && date >= archiveDate && date <= reopenDate
@@ -126,10 +131,9 @@ private class KpiWriter(private val ctx: SeedContext, private val mint: Notifica
                 val progress = 0.45 + 0.55 * (m.toDouble() / total) + (rng.double() - 0.5) * 0.2
                 val raw = target * progress
                 val value = round1(if (type == TeamKpiType.PERCENTAGE) raw.coerceIn(0.0, 100.0) else raw.coerceAtLeast(0.0))
-                val point = KpiValueRow(valueIds.take(), id, date.toString(), value)
-                last = KpiValueRow(point.id, id, point.date, record(org, team, id, title, type, point, date))
-                values.add(last)
+                pending += KpiValueRow(valueIds.take(), id, date.toString(), value) to date
             }
+            persistMonth(org, team, id, title, type, pending).forEach { values.add(it); last = it }
             month = month.plusMonths(1)
         }
         if (archivedOnce) {
@@ -145,6 +149,52 @@ private class KpiWriter(private val ctx: SeedContext, private val mint: Notifica
                 last.value, last.date.ifEmpty { null }, summary, modified,
             ),
         )
+    }
+
+    /**
+     * A month's points: about [GRID_SAVE_RATE] of the months arrive as one grid save ([gridSave]), the
+     * rest one by one ([record]). Returns the rows as stored (a corrected value replaces the recorded one).
+     */
+    private fun persistMonth(
+        org: Org, team: Team, kpiId: UInt, title: String, type: TeamKpiType, points: List<Pair<KpiValueRow, LocalDate>>,
+    ): List<KpiValueRow> =
+        if (points.isNotEmpty() && rng.chance(GRID_SAVE_RATE)) {
+            gridSave(org, team, kpiId, title, type, points)
+        } else {
+            points.map { (point, date) -> KpiValueRow(point.id, kpiId, point.date, record(org, team, kpiId, title, type, point, date)) }
+        }
+
+    /**
+     * The month's points as ONE data-grid save (`POST /team-kpis/values/batch`): the same actor and the same
+     * moment (the last point's date) for every point, each still minting its own VALUE_RECORDED event, and
+     * ONE `TEAM_KPI_VALUES_UPDATED_TO_MEMBER` summary per recipient from two points (else the per-value
+     * fan-out). A grid save of fresh points corrects nothing, so no correction is rolled.
+     */
+    private fun gridSave(
+        org: Org, team: Team, kpiId: UInt, title: String, type: TeamKpiType, points: List<Pair<KpiValueRow, LocalDate>>,
+    ): List<KpiValueRow> {
+        val actorId = if (rng.chance(0.7)) team.managerId else rng.pick(team.memberIds)
+        val actorName = org.names.getValue(actorId)
+        val at = ctx.millis(points.last().second, 10 + rng.int(0, 6), rng.int(0, 59))
+        points.forEach { (point, _) ->
+            val recorded = teamKpiValueRecordedEvent(point.date, point.value)
+            events.add(kpiId, actorId, at, recorded.type.name, recorded.params)
+        }
+        val members = team.memberIds.toSet()
+        val notes = if (points.size >= 2) {
+            teamKpiValueBatchNotifications(
+                kpiId, members, team.managerId, actorId, actorName, title, team.name, type,
+                recorded = points.size, corrected = 0, removed = 0,
+            )
+        } else {
+            val only = points.single().first
+            teamKpiValueNotifications(
+                kpiId, NotificationType.TEAM_KPI_VALUE_RECORDED_TO_MEMBER, members, team.managerId, actorId, actorName,
+                title, team.name, type, mapOf("date" to only.date, "value" to only.value.toString()),
+            )
+        }
+        mint.emitAll(notes, at)
+        return points.map { it.first }
     }
 
     /**
@@ -188,7 +238,9 @@ private class KpiWriter(private val ctx: SeedContext, private val mint: Notifica
  * — all through the real pure builders; the first KPI of every team is archived and reopened mid-history. Notifications
  * (the team-KPI table in `notifications.md`): every transition and every data-point mutation notifies all
  * current team members plus the manager, minus the actor (`teamKpiTransitionNotifications`,
- * `teamKpiValueNotifications`), retention-shaped by [NotificationMint].
+ * `teamKpiValueNotifications`), retention-shaped by [NotificationMint]. Since dataset v6 (v4.25.0) about 10 % of
+ * the months are ONE data-grid save instead: one actor, one moment, one `VALUE_RECORDED` per point and a single
+ * `teamKpiValueBatchNotifications` summary per recipient.
  */
 suspend fun seedTeamKpis(ctx: SeedContext, org: Org, mint: NotificationMint) {
     val writer = KpiWriter(ctx, mint)

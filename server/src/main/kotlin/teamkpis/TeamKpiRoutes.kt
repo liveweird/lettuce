@@ -74,6 +74,12 @@ class TeamKpis {
 
         @Serializable @Resource("reopen") class Reopen(val parent: Id)
     }
+
+    // The grid's atomic save (v4.25.0): data points of several KPIs in one request. The constant
+    // segment `values` outranks `{id}` in routing.
+    @Serializable
+    @Resource("values/batch")
+    class ValuesBatch(val parent: TeamKpis = TeamKpis())
 }
 
 // Turn a structured event descriptor into the persistable audit event (the SPA localizes it).
@@ -98,6 +104,7 @@ fun Application.configureTeamKpiRoutes() {
     val kpiEventService = attributes[TeamKpiEventServiceKey]
     val notificationService = attributes[NotificationServiceKey]
     val shareAccess = attributes[ShareAccessKey]
+    val valueBatch = TeamKpiValueBatchHandler(kpiService, kpiEventService, notificationService)
 
     // Fan out a data-point mutation to the team's current members + manager, minus the ACTOR
     // (v2.26.0 — members and chain managers record data too, so the actor is the caller, not
@@ -272,6 +279,13 @@ fun Application.configureTeamKpiRoutes() {
                 // are true by construction — stamped like the single GET.
                 // The creating manager/chain manager reads (and manages) their own KPI at every status.
                 call.respond(HttpStatusCode.Created, created.copy(canManage = true, canRecordValues = true, canShare = true))
+            }
+            post<TeamKpis.ValuesBatch> {
+                // The gated caller first (feature 403), then the body, then the handler's order
+                // (shape 400 → per-KPI 403/404 → the one transaction) — see TeamKpiValueBatchHandler.
+                val caller = call.teamKpiCaller()
+                val request = call.receive<TeamKpiValueBatchRequest>()
+                call.respond(HttpStatusCode.OK, valueBatch.save(caller, request))
             }
             get<TeamKpis.Id> { route ->
                 val read = readGuardedKpi(call, route.id)

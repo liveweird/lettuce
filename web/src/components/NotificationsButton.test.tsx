@@ -1012,4 +1012,96 @@ describe("NotificationsButton — document sharing wording (v4.8.0)", () => {
     expect(screen.getByText("Sue Sharer udostępnił/a Ci 5 ocen okresowych.")).toBeInTheDocument();
     expect(screen.getByText(/Sue Sharer udostępnił\/a Ci 5 ocen okresowych\. Dostęp obowiązuje do /)).toBeInTheDocument();
   });
+
+  describe("the data-grid save summary (TEAM_KPI_VALUES_UPDATED_TO_MEMBER, v4.25.0)", () => {
+    const params = (counts: { recorded: number; corrected: number; removed: number }) => ({
+      manager: "Mona Manager",
+      title: "Uptime",
+      team: "Team AAA",
+      kpiType: "PERCENTAGE",
+      count: String(counts.recorded + counts.corrected + counts.removed),
+      recorded: String(counts.recorded),
+      corrected: String(counts.corrected),
+      removed: String(counts.removed),
+    });
+    const link = "/team-kpis/5/view";
+
+    test("words each single kind, the mixed form, singular and plural (en)", async () => {
+      const rows: Item[] = [
+        note(91, "TEAM_KPI_VALUES_UPDATED_TO_MEMBER", params({ recorded: 3, corrected: 0, removed: 0 }), link),
+        note(92, "TEAM_KPI_VALUES_UPDATED_TO_MEMBER", params({ recorded: 0, corrected: 2, removed: 0 }), link),
+        note(93, "TEAM_KPI_VALUES_UPDATED_TO_MEMBER", params({ recorded: 0, corrected: 0, removed: 4 }), link),
+        note(94, "TEAM_KPI_VALUES_UPDATED_TO_MEMBER", params({ recorded: 2, corrected: 1, removed: 1 }), link),
+        note(95, "TEAM_KPI_VALUES_UPDATED_TO_MEMBER", { ...params({ recorded: 1, corrected: 0, removed: 1 }), count: "2" }, link),
+      ];
+      setupMocks(mockFetch, rows, 5);
+      renderWithProviders(<Harness />);
+      await userEvent.setup().click(await screen.findByRole("button", { name: /\(|unread/i }));
+
+      expect(await screen.findByText('Mona Manager recorded 3 values for the KPI "Uptime" of team Team AAA.')).toBeInTheDocument();
+      expect(screen.getByText('Mona Manager corrected 2 data points of the KPI "Uptime" of team Team AAA.')).toBeInTheDocument();
+      expect(screen.getByText('Mona Manager removed 4 values from the KPI "Uptime" of team Team AAA.')).toBeInTheDocument();
+      // Mixed kinds use the neutral plural wording over the total.
+      expect(screen.getByText('Mona Manager updated 4 data points of the KPI "Uptime" of team Team AAA.')).toBeInTheDocument();
+      expect(screen.getByText('Mona Manager updated 2 data points of the KPI "Uptime" of team Team AAA.')).toBeInTheDocument();
+    });
+
+    test("a single-kind singular uses the _one form", async () => {
+      // The server mints the summary from two changes up, but the renderer must still be total.
+      const rows: Item[] = [
+        note(96, "TEAM_KPI_VALUES_UPDATED_TO_MEMBER", params({ recorded: 1, corrected: 0, removed: 0 }), link),
+        note(97, "TEAM_KPI_VALUES_UPDATED_TO_MEMBER", params({ recorded: 0, corrected: 1, removed: 0 }), link),
+        note(98, "TEAM_KPI_VALUES_UPDATED_TO_MEMBER", params({ recorded: 0, corrected: 0, removed: 1 }), link),
+      ];
+      setupMocks(mockFetch, rows, 3);
+      renderWithProviders(<Harness />);
+      await userEvent.setup().click(await screen.findByRole("button", { name: /\(|unread/i }));
+
+      expect(await screen.findByText('Mona Manager recorded 1 value for the KPI "Uptime" of team Team AAA.')).toBeInTheDocument();
+      expect(screen.getByText('Mona Manager corrected 1 data point of the KPI "Uptime" of team Team AAA.')).toBeInTheDocument();
+      expect(screen.getByText('Mona Manager removed 1 value from the KPI "Uptime" of team Team AAA.')).toBeInTheDocument();
+    });
+
+    test("a missing or garbled count renders the count-neutral wording", async () => {
+      const rows: Item[] = [
+        note(99, "TEAM_KPI_VALUES_UPDATED_TO_MEMBER", { manager: "Mona Manager", title: "Uptime", team: "Team AAA" }, link),
+        note(100, "TEAM_KPI_VALUES_UPDATED_TO_MEMBER", { ...params({ recorded: 2, corrected: 0, removed: 0 }), count: "abc" }, link),
+      ];
+      setupMocks(mockFetch, rows, 2);
+      renderWithProviders(<Harness />);
+      await userEvent.setup().click(await screen.findByRole("button", { name: /\(|unread/i }));
+
+      const items = await screen.findAllByRole("listitem");
+      const texts = items.map((i) => i.textContent ?? "");
+      expect(texts.filter((x) => x.includes('Mona Manager updated the data of the KPI "Uptime" of team Team AAA.'))).toHaveLength(2);
+      for (const x of texts) expect(x, x).not.toMatch(/notifications\.event|NaN|abc|teamKpiValuesUpdated/);
+    });
+
+    test("the Polish forms decline the noun and keep the inclusive slash verbs", async () => {
+      await i18n.changeLanguage("pl");
+      const rows: Item[] = [
+        note(101, "TEAM_KPI_VALUES_UPDATED_TO_MEMBER", params({ recorded: 2, corrected: 1, removed: 0 }), link),
+        note(102, "TEAM_KPI_VALUES_UPDATED_TO_MEMBER", params({ recorded: 5, corrected: 0, removed: 0 }), link),
+        note(103, "TEAM_KPI_VALUES_UPDATED_TO_MEMBER", params({ recorded: 0, corrected: 0, removed: 2 }), link),
+        note(104, "TEAM_KPI_VALUES_UPDATED_TO_MEMBER", params({ recorded: 0, corrected: 3, removed: 2 }), link),
+      ];
+      setupMocks(mockFetch, rows, 4);
+      renderWithProviders(<Harness />);
+      await userEvent.setup().click(await screen.findByRole("button", { name: /\(/ }));
+
+      expect(await screen.findByText("Mona Manager zaktualizował/zaktualizowała 3 punkty danych KPI „Uptime” zespołu Team AAA.")).toBeInTheDocument();
+      expect(screen.getByText("Mona Manager zapisał/zapisała 5 wartości w KPI „Uptime” zespołu Team AAA.")).toBeInTheDocument();
+      expect(screen.getByText("Mona Manager usunął/usunęła 2 wartości z KPI „Uptime” zespołu Team AAA.")).toBeInTheDocument();
+      expect(screen.getByText("Mona Manager zaktualizował/zaktualizowała 5 punktów danych KPI „Uptime” zespołu Team AAA.")).toBeInTheDocument();
+    });
+
+    test("a row links to the KPI", async () => {
+      setupMocks(mockFetch, [note(105, "TEAM_KPI_VALUES_UPDATED_TO_MEMBER", params({ recorded: 2, corrected: 0, removed: 0 }), link)], 1);
+      renderWithProviders(<Harness />);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("button", { name: /unread/i }));
+      await user.click(await screen.findByRole("button", { name: "Go to notification 105" }));
+      expect(screen.getByTestId("path")).toHaveTextContent("/team-kpis/5/view");
+    });
+  });
 });

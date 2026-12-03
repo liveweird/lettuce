@@ -87,6 +87,7 @@ const EVENT_KEY: Record<NotificationItem["type"], string> = {
   TEAM_KPI_VALUE_RECORDED_TO_MEMBER: "teamKpiValueRecorded",
   TEAM_KPI_VALUE_CORRECTED_TO_MEMBER: "teamKpiValueCorrected",
   TEAM_KPI_VALUE_REMOVED_TO_MEMBER: "teamKpiValueRemoved",
+  TEAM_KPI_VALUES_UPDATED_TO_MEMBER: "teamKpiValuesUpdated",
   PERFORMANCE_REVIEW_PUBLISHED_TO_SUBORDINATE: "performanceReviewPublished",
   PERFORMANCE_REVIEW_UNPUBLISHED_TO_SUBORDINATE: "performanceReviewUnpublished",
   DAYS_OFF_CREATED: "daysOffCreated",
@@ -159,6 +160,17 @@ const KPI_VALUE_SPEC: ParamFormatSpec = {
   kpiValueParams: ["value", "fromValue", "toValue"],
   dateParams: ["date", "fromDate", "toDate"],
 };
+// A data-grid save that changed two or more points of a KPI (v4.25.0): `{count, recorded, corrected,
+// removed}` counters (the total and the three kinds). The context names the kind when only one
+// counter is non-zero ("recorded N values"); a mixed save uses the base plural ("updated N data
+// points"), and a missing or garbled count falls back to the count-neutral base wording.
+const KPI_VALUES_UPDATED_SPEC: ParamFormatSpec = {
+  countParam: "count",
+  contextFn: (p) => {
+    const kinds = (["recorded", "corrected", "removed"] as const).filter((k) => Number(p[k]) > 0);
+    return kinds.length === 1 ? kinds[0] : undefined;
+  },
+};
 const REVIEW_PERIOD_SPEC: ParamFormatSpec = { monthParams: ["startMonth", "endMonth"] };
 // The create/delete fan-out (v3.9.0 — no approval lifecycle): params carry only person +
 // dates, deliberately no pool/type (the teammate redaction rule is honoured by construction).
@@ -220,6 +232,7 @@ const PARAM_FORMAT: Partial<Record<string, ParamFormatSpec>> = {
   teamKpiValueRecorded: KPI_VALUE_SPEC,
   teamKpiValueCorrected: KPI_VALUE_SPEC,
   teamKpiValueRemoved: KPI_VALUE_SPEC,
+  teamKpiValuesUpdated: KPI_VALUES_UPDATED_SPEC,
   performanceReviewPublished: REVIEW_PERIOD_SPEC,
   performanceReviewUnpublished: REVIEW_PERIOD_SPEC,
   daysOffCreated: DAYS_OFF_FANOUT_SPEC,
@@ -308,6 +321,7 @@ const TYPE_META: Record<NotificationItem["type"], { icon: typeof IconBell; color
   TEAM_KPI_VALUE_RECORDED_TO_MEMBER: { icon: IconChartLine, color: "teal" },
   TEAM_KPI_VALUE_CORRECTED_TO_MEMBER: { icon: IconChartLine, color: "indigo" },
   TEAM_KPI_VALUE_REMOVED_TO_MEMBER: { icon: IconChartLine, color: "gray" },
+  TEAM_KPI_VALUES_UPDATED_TO_MEMBER: { icon: IconChartLine, color: "indigo" },
   PERFORMANCE_REVIEW_PUBLISHED_TO_SUBORDINATE: { icon: IconClipboardText, color: "teal" },
   PERFORMANCE_REVIEW_UNPUBLISHED_TO_SUBORDINATE: { icon: IconClipboardText, color: "orange" },
   DAYS_OFF_CREATED: { icon: IconBeach, color: "teal" },

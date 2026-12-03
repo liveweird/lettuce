@@ -48,6 +48,8 @@ enum class NotificationType {
     TEAM_KPI_VALUE_RECORDED_TO_MEMBER,
     TEAM_KPI_VALUE_CORRECTED_TO_MEMBER,
     TEAM_KPI_VALUE_REMOVED_TO_MEMBER,
+    // v4.25.0: ONE summary per KPI for a data-grid save that changed two or more points.
+    TEAM_KPI_VALUES_UPDATED_TO_MEMBER,
     PERFORMANCE_REVIEW_PUBLISHED_TO_SUBORDINATE,
     PERFORMANCE_REVIEW_UNPUBLISHED_TO_SUBORDINATE,
     // The v3.9.0 lifecycle-free fan-out (create/delete alike — see daysoff/DaysOffNotifications.kt).
@@ -151,6 +153,7 @@ val NotificationType.feature: Feature?
         NotificationType.TEAM_KPI_VALUE_RECORDED_TO_MEMBER,
         NotificationType.TEAM_KPI_VALUE_CORRECTED_TO_MEMBER,
         NotificationType.TEAM_KPI_VALUE_REMOVED_TO_MEMBER,
+        NotificationType.TEAM_KPI_VALUES_UPDATED_TO_MEMBER,
         NotificationType.TEAM_KPI_SHARED,
         NotificationType.TEAM_KPI_SHARE_WITHDRAWN,
         -> Feature.TEAM_KPIS

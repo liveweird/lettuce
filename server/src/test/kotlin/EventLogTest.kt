@@ -6,6 +6,12 @@ import ch.nokillswit.feedbacks.FeedbackEventType
 import ch.nokillswit.feedbacks.FeedbackResponse
 import ch.nokillswit.feedbacks.FeedbackStatus
 import ch.nokillswit.feedbacks.FeedbackVisibility
+import ch.nokillswit.teamkpis.TeamKpiCreateRequest
+import ch.nokillswit.teamkpis.TeamKpiEvent
+import ch.nokillswit.teamkpis.TeamKpiEventType
+import ch.nokillswit.teamkpis.TeamKpiResponse
+import ch.nokillswit.teamkpis.TeamKpiType
+import ch.nokillswit.teams.Team
 import io.ktor.client.call.body
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -15,6 +21,7 @@ import io.ktor.server.testing.testApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * The shared [ch.nokillswit.infra.db.EventLog] mechanics' system-actor support (v3.11.0/V80):
@@ -58,5 +65,55 @@ class EventLogTest {
         assertEquals(FeedbackEventType.CREATED, userRow.type)
         assertEquals(providerId, userRow.userId)
         assertEquals("Test", userRow.userName)
+    }
+
+    private suspend fun io.ktor.client.HttpClient.createKpiFor(teamId: UInt): UInt =
+        post("/api/v1/team-kpis") {
+            contentType(ContentType.Application.Json)
+            setBody(
+                TeamKpiCreateRequest(
+                    teamId = teamId, title = "EventLog batch", description = "", type = TeamKpiType.NUMBER,
+                    targetValue = 10.0,
+                ),
+            )
+        }.body<TeamKpiResponse>().id
+
+    @Test
+    fun `createAll writes every row with one shared timestamp and lists them in reverse mint order`() = testApplication {
+        usePostgresTestcontainer()
+        val managerEmail = uniqueEmail("elog-manager")
+        val managerId = TestUsers.seed(managerEmail, "pw", roles = emptySet())
+        val team = Team(name = "elog-${java.util.UUID.randomUUID()}", managerId = managerId, memberIds = emptyList())
+        val teamId = TestServices.teams.create(team)
+        val kpiId = authedClient(managerEmail, "pw").createKpiFor(teamId)
+        val before = TestTeamKpiEvents.service.listForKpi(kpiId).size
+
+        TestTeamKpiEvents.service.createAll(
+            listOf("2026-01-01", "2026-01-02", "2026-01-03").map {
+                TeamKpiEvent(kpiId, managerId, TeamKpiEventType.VALUE_RECORDED, mapOf("date" to it, "value" to "1.0"))
+            },
+        )
+
+        val added = TestTeamKpiEvents.service.listForKpi(kpiId).take(3)
+        assertEquals(before + 3, TestTeamKpiEvents.service.listForKpi(kpiId).size)
+        assertEquals(1, added.map { it.timestamp }.distinct().size, "one timestamp for the whole batch")
+        // Newest first = the reverse of the list order the events were minted in.
+        assertEquals(listOf("2026-01-03", "2026-01-02", "2026-01-01"), added.map { it.params["date"] })
+        assertTrue(added.all { it.userId == managerId && it.userName != null })
+    }
+
+    @Test
+    fun `createAll with an empty list writes nothing`() = testApplication {
+        usePostgresTestcontainer()
+        val managerEmail = uniqueEmail("elog-manager")
+        val managerId = TestUsers.seed(managerEmail, "pw", roles = emptySet())
+        val team = Team(name = "elog-${java.util.UUID.randomUUID()}", managerId = managerId, memberIds = emptyList())
+        val teamId = TestServices.teams.create(team)
+        val kpiId = authedClient(managerEmail, "pw").createKpiFor(teamId)
+        val before = TestTeamKpiEvents.service.listForKpi(kpiId).size
+
+        TestTeamKpiEvents.service.createAll(emptyList())
+
+        assertEquals(before, TestTeamKpiEvents.service.listForKpi(kpiId).size)
     }
 }

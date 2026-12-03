@@ -1,6 +1,8 @@
 package ch.nokillswit.teamkpis
 
 import ch.nokillswit.authz.ConflictException
+import ch.nokillswit.authz.ItemizedProblemException
+import ch.nokillswit.authz.ProblemItem
 import ch.nokillswit.goals.TargetDirection
 import ch.nokillswit.infra.crypto.EncryptedAtRest
 import ch.nokillswit.infra.crypto.FieldCipher
@@ -15,10 +17,12 @@ import ch.nokillswit.teams.managesTeamOrChain as managesTeamOrChainInTx
 import ch.nokillswit.teams.transitiveSubordinateIds
 import ch.nokillswit.users.UserService
 import ch.nokillswit.users.userNameOf
+import io.ktor.http.HttpStatusCode
 import io.ktor.util.AttributeKey
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.singleOrNull
 import kotlinx.coroutines.flow.toList
+import java.time.LocalDate
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.core.dao.id.UIntIdTable
 import org.jetbrains.exposed.v1.r2dbc.*
@@ -303,6 +307,98 @@ class TeamKpiService(val database: R2dbcDatabase, private val cipher: FieldCiphe
         TeamKpiValues.deleteWhere { TeamKpiValues.id eq valueId }
         recomputeCurrent(kpiId)
         old
+    }
+
+    /**
+     * The grid's atomic save (v4.25.0): applies every entry of a validated-shape batch in ONE
+     * transaction and returns one plan per entry in REQUEST order (the changes really made — see
+     * [planTeamKpiValueBatch]; no-ops are dropped, so a replay returns empty plans).
+     *
+     * Phase 1 (read-only, nothing written) reads every KPI's status and type and throws by
+     * precedence: a vanished KPI → `404` (`NOT_FOUND`), a KPI that is not ACTIVE → `409`
+     * (`NOT_ACTIVE`), else any invalid item → `400` — each an [ItemizedProblemException] whose
+     * pointers index the request as sent. Phase 2 walks the KPIs in ascending id order (the fixed
+     * order is the deadlock guard between two concurrent batches), dates ascending within a KPI,
+     * and recomputes the denormalized current value only for a KPI that really changed. A racing
+     * single-route insert on the same (KPI, date) still raises 23505 → the central 409, rolling
+     * the whole batch back.
+     */
+    internal suspend fun applyValueBatch(
+        entries: List<TeamKpiValueBatchEntry>,
+        today: LocalDate = LocalDate.now(),
+    ): List<TeamKpiValueBatchPlan> = suspendTransaction(database) {
+        val byId = entries.withIndex().sortedBy { it.value.kpiId }
+        requireBatchApplicable(byId, today)
+        byId.map { (index, entry) -> index to applyBatchEntry(entry) }
+            .sortedBy { it.first }
+            .map { it.second }
+    }
+
+    // Phase 1 of [applyValueBatch]: throws the itemized 404 / 409 / 400, or returns when every
+    // entry may be applied. Runs inside the caller's transaction.
+    private suspend fun requireBatchApplicable(byId: List<IndexedValue<TeamKpiValueBatchEntry>>, today: LocalDate) {
+        val known = TeamKpis.selectAll()
+            .where { (TeamKpis.id inList byId.map { it.value.kpiId }) and active() }
+            .map { it[TeamKpis.id].value to Pair(it[TeamKpis.status], it[TeamKpis.type]) }
+            .toList()
+            .toMap()
+        val missing = byId.filter { it.value.kpiId !in known }
+        if (missing.isNotEmpty()) {
+            throw batchProblem(HttpStatusCode.NotFound, "Some team KPIs do not exist", "NOT_FOUND", "Team KPI not found", missing)
+        }
+        val inactive = byId.filter { known.getValue(it.value.kpiId).first != TeamKpiStatus.ACTIVE }
+        if (inactive.isNotEmpty()) {
+            throw batchProblem(
+                HttpStatusCode.Conflict,
+                "Data points can only be changed while the team KPI is ACTIVE",
+                "NOT_ACTIVE",
+                "Data points can only be changed while the team KPI is ACTIVE",
+                inactive,
+            )
+        }
+        val invalid = byId.flatMap { (index, entry) ->
+            teamKpiBatchItemProblems(index, entry, known.getValue(entry.kpiId).second, today)
+        }
+        if (invalid.isNotEmpty()) {
+            throw ItemizedProblemException(HttpStatusCode.BadRequest, "Some data points are invalid", invalid)
+        }
+    }
+
+    private fun batchProblem(
+        status: HttpStatusCode,
+        message: String,
+        code: String,
+        detail: String,
+        entries: List<IndexedValue<TeamKpiValueBatchEntry>>,
+    ) = ItemizedProblemException(status, message, entries.map { ProblemItem(code, detail, kpiPointer(it.index)) })
+
+    // Phase 2 of [applyValueBatch] for one KPI: one select of the points on the entry's dates,
+    // the planned inserts / updates / deletes, and the recompute when anything really changed.
+    private suspend fun applyBatchEntry(entry: TeamKpiValueBatchEntry): TeamKpiValueBatchPlan {
+        val target = entry.kpiId // the table lambdas' receivers shadow the property names
+        val dates = (entry.set.mapNotNull { it.date } + entry.remove).toSet()
+        val existing = TeamKpiValues.selectAll()
+            .where { (TeamKpiValues.kpiId eq target) and (TeamKpiValues.valueDate inList dates) }
+            .map { it.toValueResponse() }
+            .toList()
+            .associateBy { it.date }
+        val plan = planTeamKpiValueBatch(entry, existing)
+        if (plan.recorded.isNotEmpty()) {
+            TeamKpiValues.batchInsert(plan.recorded, shouldReturnGeneratedValues = false) { (date, newValue) ->
+                this[TeamKpiValues.kpiId] = target
+                this[TeamKpiValues.valueDate] = date
+                this[TeamKpiValues.value] = newValue
+            }
+        }
+        plan.corrected.forEach { rewrite ->
+            TeamKpiValues.update({ TeamKpiValues.id eq rewrite.old.id }) { it[value] = rewrite.newValue }
+        }
+        if (plan.removed.isNotEmpty()) {
+            val removedIds = plan.removed.map { it.id }
+            TeamKpiValues.deleteWhere { TeamKpiValues.id inList removedIds }
+        }
+        if (plan.changeCount > 0) recomputeCurrent(target)
+        return plan
     }
 
     /**

@@ -2647,6 +2647,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/team-kpis/values/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save data points of several team KPIs in one atomic batch
+         * @description The data-entry grid's one atomic Save (v4.25.0): upserts and removes data points of up to
+         *     20 team KPIs, **all or nothing** in one transaction. Authorization per KPI is the data-point
+         *     right of the single value routes — the team's manager, their management chain, or a
+         *     current team member; HR's read grant carries no pen. The per-user `TEAM_KPIS` feature
+         *     flag is enforced first (a disabled caller gets `403` whatever the body).
+         *
+         *     **Evaluation order.** (1) `401`, then the feature `403`; (2) a malformed body is `400`;
+         *     (3) the list shape — 1–20 entries, no `kpiId` twice, every entry with at least one
+         *     change, at most 1000 changes in total — is a plain `400` (no `errors`) before any KPI is
+         *     read; (4) per entry: a missing KPI is a `NOT_FOUND` item, a KPI the caller may not write a
+         *     `FORBIDDEN` item — any `FORBIDDEN` answers `403` for the whole call, else any `NOT_FOUND`
+         *     answers `404`; (5) inside the transaction: a KPI that is not ACTIVE answers `409`
+         *     (`NOT_ACTIVE` items), else any invalid item answers `400`. When several problem classes
+         *     meet, the precedence is `403` > `404` > `409` > `400`, and `errors` lists every item of
+         *     the class that set the status. Nothing is written unless the whole request is valid.
+         *
+         *     **Upsert by date, per KPI.** `set`: no point on that date → recorded
+         *     (`VALUE_RECORDED`); a point with a different value → corrected (`VALUE_CORRECTED`, all
+         *     four params); the same value → a no-op. `remove`: a point on that date → deleted
+         *     (`VALUE_REMOVED`); none → a no-op. A date may appear only once per KPI across `set` and
+         *     `remove`. A replay therefore answers `200` with zeros and changes, mints and notifies
+         *     nothing. Each KPI that really changed gets its denormalized current value recomputed
+         *     (the max-dated point); a pure no-op KPI keeps its `lastModified`. A racing single-route
+         *     write on the same date can still end as `409`, rolling the whole batch back (a plain
+         *     `409`, no `errors`).
+         *
+         *     **Item errors.** Pointers are JSON Pointers in URI-fragment form into the request as sent:
+         *     `#/kpis/{i}` (a whole KPI), `#/kpis/{i}/set/{j}`, `#/kpis/{i}/remove/{j}`. Codes — KPI
+         *     level: `FORBIDDEN`, `NOT_FOUND`, `NOT_ACTIVE`; item level: `VALUE_REQUIRED`,
+         *     `VALUE_NOT_FINITE`, `PERCENTAGE_OUT_OF_RANGE`, `DATE_REQUIRED`, `DATE_INVALID`,
+         *     `DATE_IN_FUTURE` (the single routes' rules and messages) and `DUPLICATE_DATE` (reported on
+         *     every later occurrence of a date). `remove` dates are only checked for `DATE_INVALID` and
+         *     `DUPLICATE_DATE`.
+         *
+         *     **Notifications.** After the commit, per KPI that really changed, every current team
+         *     member and the team's current manager except the actor are notified once: exactly one
+         *     change mints the single routes' per-value notification, two or more the summary
+         *     `TEAM_KPI_VALUES_UPDATED_TO_MEMBER`. One history event per real change, exactly as the
+         *     single routes mint. No audit-log event (`team_kpi_events` is the trail).
+         */
+        post: operations["saveTeamKpiValueBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/team-kpis/{id}": {
         parameters: {
             query?: never;
@@ -6932,6 +6990,42 @@ export interface components {
             /** @description The KPI's data points, sorted by date newest first. */
             items: components["schemas"]["TeamKpiValueResponse"][];
         };
+        TeamKpiValueBatchRequest: {
+            /** @description The KPIs to change — 1 to 20 entries, no `kpiId` twice, at most 1000 changes (`set` + `remove` entries) in total across all entries. */
+            kpis: components["schemas"]["TeamKpiValueBatchEntry"][];
+        };
+        /** @description The changes to one KPI — at least one of `set` / `remove` must be non-empty. A date may appear only once across the two lists. */
+        TeamKpiValueBatchEntry: {
+            /** Format: int32 */
+            kpiId: number;
+            /** @description Points to upsert by date: a new date is recorded, a different value on an existing date is a correction, the same value is a no-op. */
+            set?: components["schemas"]["TeamKpiValueWrite"][];
+            /** @description ISO `YYYY-MM-DD` dates whose point is deleted; a date without a point is a no-op. */
+            remove?: string[];
+        };
+        TeamKpiValueBatchResponse: {
+            /** @description One result per request entry, in request order. */
+            items: components["schemas"]["TeamKpiValueBatchResult"][];
+        };
+        TeamKpiValueBatchResult: {
+            /** Format: int32 */
+            kpiId: number;
+            /**
+             * Format: int32
+             * @description Points newly recorded.
+             */
+            recorded: number;
+            /**
+             * Format: int32
+             * @description Existing points whose value changed.
+             */
+            corrected: number;
+            /**
+             * Format: int32
+             * @description Points deleted. No-ops are not counted.
+             */
+            removed: number;
+        };
         TeamKpiArchiveRequest: {
             /** @description The archiving summary — required and non-blank; recorded on the KPI. */
             summary: string;
@@ -7673,7 +7767,7 @@ export interface components {
          * @description Notification kind — see `NotificationResponse.type` for what each carries and `NotificationPreferenceItem` for the per-type on/off switches (v4.0.0).
          * @enum {string}
          */
-        NotificationType: "FEEDBACK_REQUESTED_TO_PROVIDER" | "FEEDBACK_REQUESTED_TO_REQUESTER" | "FEEDBACK_SENT_TO_SUBJECT" | "FEEDBACK_SENT_TO_PROVIDER" | "FEEDBACK_SENT_TO_REQUESTER" | "FEEDBACK_SENT_TO_MANAGER" | "FEEDBACK_REJECTED_TO_REQUESTER" | "FEEDBACK_PICKED_UP_TO_REQUESTER" | "FEEDBACK_WITHDRAWN_TO_SUBJECT" | "FEEDBACK_WITHDRAWN_TO_REQUESTER" | "FEEDBACK_DELETED_TO_REQUESTER" | "FEEDBACK_REQUEST_EXPIRED_TO_REQUESTER" | "FEEDBACK_REQUEST_EXPIRED_TO_PROVIDER" | "ONE_ON_ONE_CREATED_TO_SUBORDINATE" | "ONE_ON_ONE_CREATED_TO_MANAGER" | "GOAL_ACTIVATED_TO_SUBORDINATE" | "GOAL_DEACTIVATED_TO_SUBORDINATE" | "GOAL_ARCHIVED_TO_SUBORDINATE" | "GOAL_REOPENED_TO_SUBORDINATE" | "GOAL_PROGRESS_UPDATED_TO_SUBORDINATE" | "GOAL_PROGRESS_UPDATED_TO_MANAGER" | "TEAM_KPI_ACTIVATED_TO_MEMBER" | "TEAM_KPI_DEACTIVATED_TO_MEMBER" | "TEAM_KPI_ARCHIVED_TO_MEMBER" | "TEAM_KPI_VALUE_RECORDED_TO_MEMBER" | "TEAM_KPI_VALUE_CORRECTED_TO_MEMBER" | "TEAM_KPI_VALUE_REMOVED_TO_MEMBER" | "TEAM_KPI_REOPENED_TO_MEMBER" | "PERFORMANCE_REVIEW_PUBLISHED_TO_SUBORDINATE" | "PERFORMANCE_REVIEW_UNPUBLISHED_TO_SUBORDINATE" | "DAYS_OFF_CREATED" | "DAYS_OFF_DELETED" | "DAYS_OFF_CORRECTED_TO_OWNER" | "DAYS_OFF_ALLOWANCE_CHANGED" | "PULSE_CYCLE_SCHEDULED" | "PULSE_CYCLE_OPENED" | "PULSE_RESULTS_AVAILABLE" | "PULSE_CYCLE_CANCELLED" | "IMPACT_ENTRY_CREATED_TO_MANAGER" | "IMPACT_ENTRY_UPDATED_TO_MANAGER" | "IMPACT_ENTRY_DELETED_TO_MANAGER" | "CAREER_POSITION_STARTED_TO_USER" | "FEEDBACK_SHARED" | "FEEDBACK_SHARE_WITHDRAWN" | "ONE_ON_ONE_SHARED" | "ONE_ON_ONE_SHARE_WITHDRAWN" | "GOAL_SHARED" | "GOAL_SHARE_WITHDRAWN" | "TEAM_KPI_SHARED" | "TEAM_KPI_SHARE_WITHDRAWN" | "PERFORMANCE_REVIEW_SHARED" | "PERFORMANCE_REVIEW_SHARE_WITHDRAWN" | "PERFORMANCE_REVIEWS_BATCH_SHARED" | "IMPACT_ENTRY_SHARED" | "IMPACT_ENTRY_SHARE_WITHDRAWN" | "SUCCESSION_PLAN_SHARED" | "SUCCESSION_PLAN_SHARE_WITHDRAWN" | "DAYS_OFF_CALENDAR_SHARED" | "DAYS_OFF_CALENDAR_SHARE_WITHDRAWN" | "DAYS_OFF_CALENDARS_BATCH_SHARED" | "PULSE_RESULTS_SHARED" | "PULSE_RESULTS_SHARE_WITHDRAWN" | "PASSWORD_CHANGED" | "ACCOUNT_REACTIVATED";
+        NotificationType: "FEEDBACK_REQUESTED_TO_PROVIDER" | "FEEDBACK_REQUESTED_TO_REQUESTER" | "FEEDBACK_SENT_TO_SUBJECT" | "FEEDBACK_SENT_TO_PROVIDER" | "FEEDBACK_SENT_TO_REQUESTER" | "FEEDBACK_SENT_TO_MANAGER" | "FEEDBACK_REJECTED_TO_REQUESTER" | "FEEDBACK_PICKED_UP_TO_REQUESTER" | "FEEDBACK_WITHDRAWN_TO_SUBJECT" | "FEEDBACK_WITHDRAWN_TO_REQUESTER" | "FEEDBACK_DELETED_TO_REQUESTER" | "FEEDBACK_REQUEST_EXPIRED_TO_REQUESTER" | "FEEDBACK_REQUEST_EXPIRED_TO_PROVIDER" | "ONE_ON_ONE_CREATED_TO_SUBORDINATE" | "ONE_ON_ONE_CREATED_TO_MANAGER" | "GOAL_ACTIVATED_TO_SUBORDINATE" | "GOAL_DEACTIVATED_TO_SUBORDINATE" | "GOAL_ARCHIVED_TO_SUBORDINATE" | "GOAL_REOPENED_TO_SUBORDINATE" | "GOAL_PROGRESS_UPDATED_TO_SUBORDINATE" | "GOAL_PROGRESS_UPDATED_TO_MANAGER" | "TEAM_KPI_ACTIVATED_TO_MEMBER" | "TEAM_KPI_DEACTIVATED_TO_MEMBER" | "TEAM_KPI_ARCHIVED_TO_MEMBER" | "TEAM_KPI_VALUE_RECORDED_TO_MEMBER" | "TEAM_KPI_VALUE_CORRECTED_TO_MEMBER" | "TEAM_KPI_VALUE_REMOVED_TO_MEMBER" | "TEAM_KPI_VALUES_UPDATED_TO_MEMBER" | "TEAM_KPI_REOPENED_TO_MEMBER" | "PERFORMANCE_REVIEW_PUBLISHED_TO_SUBORDINATE" | "PERFORMANCE_REVIEW_UNPUBLISHED_TO_SUBORDINATE" | "DAYS_OFF_CREATED" | "DAYS_OFF_DELETED" | "DAYS_OFF_CORRECTED_TO_OWNER" | "DAYS_OFF_ALLOWANCE_CHANGED" | "PULSE_CYCLE_SCHEDULED" | "PULSE_CYCLE_OPENED" | "PULSE_RESULTS_AVAILABLE" | "PULSE_CYCLE_CANCELLED" | "IMPACT_ENTRY_CREATED_TO_MANAGER" | "IMPACT_ENTRY_UPDATED_TO_MANAGER" | "IMPACT_ENTRY_DELETED_TO_MANAGER" | "CAREER_POSITION_STARTED_TO_USER" | "FEEDBACK_SHARED" | "FEEDBACK_SHARE_WITHDRAWN" | "ONE_ON_ONE_SHARED" | "ONE_ON_ONE_SHARE_WITHDRAWN" | "GOAL_SHARED" | "GOAL_SHARE_WITHDRAWN" | "TEAM_KPI_SHARED" | "TEAM_KPI_SHARE_WITHDRAWN" | "PERFORMANCE_REVIEW_SHARED" | "PERFORMANCE_REVIEW_SHARE_WITHDRAWN" | "PERFORMANCE_REVIEWS_BATCH_SHARED" | "IMPACT_ENTRY_SHARED" | "IMPACT_ENTRY_SHARE_WITHDRAWN" | "SUCCESSION_PLAN_SHARED" | "SUCCESSION_PLAN_SHARE_WITHDRAWN" | "DAYS_OFF_CALENDAR_SHARED" | "DAYS_OFF_CALENDAR_SHARE_WITHDRAWN" | "DAYS_OFF_CALENDARS_BATCH_SHARED" | "PULSE_RESULTS_SHARED" | "PULSE_RESULTS_SHARE_WITHDRAWN" | "PASSWORD_CHANGED" | "ACCOUNT_REACTIVATED";
         NotificationResponse: {
             /** Format: int32 */
             id: number;
@@ -7700,7 +7794,11 @@ export interface components {
              *     counterpart's name and the ISO meeting date). The GOAL_* kinds carry
              *     `{manager,title}` — the manager's name and the goal's plaintext title. The
              *     TEAM_KPI_* kinds carry `{manager,title,team}` — the manager's name, the KPI's
-             *     plaintext title, and the team's name. The PERFORMANCE_REVIEW_* kinds carry
+             *     plaintext title, and the team's name; the data-point kinds additionally carry `kpiType`
+             *     and their values, and `TEAM_KPI_VALUES_UPDATED_TO_MEMBER` (v4.25.0 — one per KPI for a
+             *     data-grid save that changed two or more points) carries `{manager,title,team,kpiType}`
+             *     plus the string counters `{count,recorded,corrected,removed}` (`count` is their sum;
+             *     never a value or a date) and links to the KPI. The PERFORMANCE_REVIEW_* kinds carry
              *     `{manager,startMonth,endMonth}` — the manager's name and the period's raw ISO
              *     month bounds (the client formats the period). DAYS_OFF_CREATED and DAYS_OFF_DELETED
              *     (v3.9.0 — the create/delete fan-out to every teammate plus each team's direct
@@ -8616,6 +8714,17 @@ export interface components {
             detail?: string;
             /** @description A URI reference identifying the specific occurrence. */
             instance?: string;
+            /** @description Extension member (RFC 9457), present only on itemized failures: one entry per offending request item, so a client can map each back to the input that caused it. */
+            errors?: components["schemas"]["ProblemItem"][];
+        };
+        /** @description One entry of an itemized problem body (`ProblemDetail.errors`). */
+        ProblemItem: {
+            /** @description A stable machine-readable token naming the kind of failure. */
+            code: string;
+            /** @description Human-readable explanation specific to this item. */
+            detail: string;
+            /** @description JSON Pointer in URI-fragment form to the request member the entry is about, e.g. `#/kpis/0/set/2`. */
+            pointer: string;
         };
     };
     responses: {
@@ -12812,6 +12921,69 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             /** @description The caller is not the team's current manager */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            413: components["responses"]["PayloadTooLarge"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    saveTeamKpiValueBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamKpiValueBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Applied — one item per request entry, in request order; no-ops are not counted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamKpiValueBatchResponse"];
+                };
+            };
+            /** @description A malformed body or list shape (a plain problem with no `errors`), or invalid data points — then `errors` names each one (`VALUE_REQUIRED`, `VALUE_NOT_FINITE`, `PERCENTAGE_OUT_OF_RANGE`, `DATE_REQUIRED`, `DATE_INVALID`, `DATE_IN_FUTURE`, `DUPLICATE_DATE`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The TEAM_KPIS feature is disabled for the caller (a plain problem), or the caller may not record data for at least one listed KPI — then `errors` holds a `FORBIDDEN` item per such KPI. The whole call is refused. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description One or more listed KPIs do not exist (or are deleted) and none is forbidden — `errors` holds a `NOT_FOUND` item per KPI */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description One or more listed KPIs are not ACTIVE — `errors` holds a `NOT_ACTIVE` item per KPI; or a racing write took a date first (a plain problem with no `errors`) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
