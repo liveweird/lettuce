@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { fillDate, AAA_ONE, expect, login, logout, MANAGER_AAA, notificationCard, openBell, rowByTitle, test, uniqueText } from "./helpers";
 import type { Page } from "@playwright/test";
 
@@ -7,6 +8,8 @@ import type { Page } from "@playwright/test";
 // editing inline on the KPI data tab, lifecycle actions at the bottom. Manager AAA ↔ team AAA
 // (members aaa-one/two/three). KPIs are new rows, so seeded accounts are never mutated; every
 // spec deletes what it creates (delete is DRAFT-only, so cleanup deactivates first when needed).
+
+const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 // Open the per-team KPI drill-down via the dashboard My-teams button, like a manager would.
 async function gotoTeamKpis(page: Page): Promise<void> {
@@ -216,4 +219,115 @@ test("activating at creation notifies the members, who record data but drive no 
   await logout(page);
   await login(page, MANAGER_AAA);
   await deleteKpi(page, id);
+});
+
+test("a manager enters data for two KPIs in one grid, the team hears once per KPI, and both KPIs share a chart", async ({ page }) => {
+  const titleA = uniqueText("E2E-kpi-grid-a");
+  const titleB = uniqueText("E2E-kpi-grid-b");
+  const labelA = `AAA · ${titleA}`;
+  const labelB = `AAA · ${titleB}`;
+  // A grid cell is a text input named "<Team · Title>, <date>" (plus its state once changed): match by the stable prefix.
+  const cell = (label: string, date: string) => page.getByRole("textbox", { name: `${label}, ${date}` });
+  const axeViolations = async () =>
+    (await new AxeBuilder({ page }).withTags(AXE_TAGS).include("main").analyze()).violations.map(
+      (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`,
+    );
+
+  await login(page, MANAGER_AAA);
+  await gotoTeamKpis(page);
+  const idA = await createKpi(page, titleA, true);
+  const idB = await createKpi(page, titleB, true);
+  await expect(rowByTitle(page, titleA).getByText("Active", { exact: true })).toBeVisible();
+  await expect(rowByTitle(page, titleB).getByText("Active", { exact: true })).toBeVisible();
+
+  // The first KPI already has a point on Jul 1 — the grid's existing date row to correct.
+  await rowByTitle(page, titleA).getByRole("link", { name: `View team KPI ${titleA}` }).click();
+  await page.getByRole("tab", { name: "KPI data" }).click();
+  await addValue(page, idA, "2026-07-01", "10");
+  await gotoTeamKpis(page);
+
+  // Tick both rows: the selection bar offers the chart and the grid.
+  await page.getByRole("checkbox", { name: `Select ${titleA}` }).check();
+  await page.getByRole("checkbox", { name: `Select ${titleB}` }).check();
+  await expect(page.getByText("Selected: 2", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Show on chart" })).toBeVisible();
+  await page.getByRole("link", { name: "Enter data" }).click();
+
+  // The grid: one column per KPI, the existing Jul 1 row prefilled for the first KPI.
+  await expect(page).toHaveURL(/\/team-kpis\/data/);
+  await expect(page.getByRole("heading", { name: "Enter KPI data" })).toBeVisible();
+  await expect(page.getByRole("columnheader").filter({ hasText: labelA })).toBeVisible();
+  await expect(page.getByRole("columnheader").filter({ hasText: labelB })).toBeVisible();
+  await expect(cell(labelA, "Jul 1, 2026")).toHaveValue("10");
+  await expect(cell(labelB, "Jul 1, 2026")).toHaveValue("");
+
+  // Correct Jul 1 for the first KPI, add it for the second, then open Jul 8 and fill both.
+  await cell(labelA, "Jul 1, 2026").fill("15");
+  await cell(labelA, "Jul 1, 2026").press("Tab");
+  await cell(labelB, "Jul 1, 2026").fill("30");
+  await cell(labelB, "Jul 1, 2026").press("Tab");
+  await fillDate(page, "Date", "2026-07-08");
+  await page.getByRole("button", { name: "Add date", exact: true }).click();
+  await cell(labelA, "Jul 8, 2026").fill("20");
+  await cell(labelA, "Jul 8, 2026").press("Tab");
+  await cell(labelB, "Jul 8, 2026").fill("40");
+  await cell(labelB, "Jul 8, 2026").press("Tab");
+  await expect(page.getByText("4 unsaved changes", { exact: true })).toBeVisible();
+  expect(await axeViolations()).toEqual([]);
+
+  // One Save stores all four changes; back on the list the ticks survive and Current moved.
+  await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().endsWith("/api/v1/team-kpis/values/batch") && r.request().method() === "POST" && r.ok(),
+    ),
+    page.getByRole("button", { name: "Save", exact: true }).click(),
+  ]);
+  await expect(page.getByText("Changes saved")).toBeVisible();
+  await expect(page).toHaveURL(/\/teams\/\d+\/kpis/);
+  await expect(page.getByRole("checkbox", { name: `Select ${titleA}` })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: `Select ${titleB}` })).toBeChecked();
+  await expect(rowByTitle(page, titleA).getByText("20", { exact: true })).toBeVisible();
+  await expect(rowByTitle(page, titleB).getByText("40", { exact: true })).toBeVisible();
+
+  // The same selection on one chart: a legend entry per KPI, the numbers behind it, Back keeps the ticks.
+  await page.getByRole("link", { name: "Show on chart" }).click();
+  await expect(page).toHaveURL(/\/team-kpis\/compare/);
+  await expect(page.getByRole("heading", { name: "Compare team KPIs" })).toBeVisible();
+  const chart = page.getByRole("group", { name: "Selected team KPIs over time" });
+  await expect(chart.getByText(labelA, { exact: true })).toBeVisible();
+  await expect(chart.getByText(labelB, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Show the numbers" }).click();
+  await expect(page.getByRole("cell", { name: "Jul 8, 2026", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Jul 1, 2026", exact: true })).toBeVisible();
+  expect(await axeViolations()).toEqual([]);
+  await page.getByRole("link", { name: /^Back to / }).click();
+  await expect(page).toHaveURL(/\/teams\/\d+\/kpis/);
+  await expect(page.getByRole("checkbox", { name: `Select ${titleA}` })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: `Select ${titleB}` })).toBeChecked();
+
+  // Each KPI's own KPI data tab shows what the grid stored.
+  for (const [id, values] of [
+    [idA, ["15", "20"]],
+    [idB, ["30", "40"]],
+  ] as const) {
+    await page.goto(`/team-kpis/${id}/view`);
+    await page.getByRole("tab", { name: "KPI data" }).click();
+    await expect(page.getByRole("cell", { name: "Jul 1, 2026", exact: true })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Jul 8, 2026", exact: true })).toBeVisible();
+    for (const value of values) await expect(page.getByRole("cell", { name: value, exact: true })).toBeVisible();
+  }
+
+  // The team hears once per KPI: a summary notification, not one card per changed value.
+  await logout(page);
+  await login(page, AAA_ONE);
+  const dialog = await openBell(page);
+  await expect(notificationCard(dialog, `Manager AAA recorded 2 values for the KPI "${titleB}" of team AAA`)).toBeVisible();
+  await expect(notificationCard(dialog, `Manager AAA updated 2 data points of the KPI "${titleA}" of team AAA`)).toBeVisible();
+  await expect(notificationCard(dialog, `on the KPI "${titleB}"`)).toHaveCount(0); // no per-value card ("recorded 30 for Jul 1, 2026 on …")
+
+  // Cleanup: the manager deactivates and deletes both KPIs.
+  await logout(page);
+  await login(page, MANAGER_AAA);
+  await deleteKpi(page, idA);
+  await deleteKpi(page, idB);
 });
