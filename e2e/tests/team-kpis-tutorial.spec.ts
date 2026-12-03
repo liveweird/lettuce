@@ -29,6 +29,7 @@ const MANAGER_LANDMARKS = [
   "Under Filters you narrow",
   "KPI data tab",
   "The Graph tab plots",
+  "Tick KPIs in a list",
   "Managed KPIs lists",
   "Here Filters add the Reports scope",
   "A new team KPI starts here",
@@ -68,7 +69,7 @@ function assertLandmarkOrder(seen: string[], landmarks: string[]) {
   }
 }
 
-test("the team KPIs tutorial walks a manager through 14 read-only steps and returns to the Team KPIs page", async ({
+test("the team KPIs tutorial walks a manager through 15 read-only steps and returns to the Team KPIs page", async ({
   page,
 }) => {
   await login(page, MANAGER_AAA);
@@ -79,14 +80,14 @@ test("the team KPIs tutorial walks a manager through 14 read-only steps and retu
 
   const seen = await walkTutorial(page);
 
-  expect(seen).toHaveLength(14);
+  expect(seen).toHaveLength(15);
   assertLandmarkOrder(seen, MANAGER_LANDMARKS);
   await expect(page).toHaveURL(/\/team-kpis\?tab=own/);
 
   expect(writes).toEqual([]);
 });
 
-test("the team KPIs tutorial shows a team member 7 steps without the manager steps", async ({
+test("the team KPIs tutorial shows a team member 8 steps without the manager steps", async ({
   page,
 }) => {
   await login(page, AAA_ONE);
@@ -97,7 +98,7 @@ test("the team KPIs tutorial shows a team member 7 steps without the manager ste
 
   const seen = await walkTutorial(page);
 
-  expect(seen).toHaveLength(7);
+  expect(seen).toHaveLength(8);
   for (const text of seen) {
     expect(text).not.toContain("Managed KPIs lists");
     expect(text).not.toContain("A new team KPI starts here");

@@ -229,7 +229,7 @@ export default function TeamKpiTable({
       <ResponsiveTable density="wide">
         <ResponsiveTable.Thead>
           <ResponsiveTable.Tr>
-            <ResponsiveTable.Th width="narrow" aria-label={t("teamKpi.select.column")} />
+            <ResponsiveTable.Th width="checkbox" aria-label={t("teamKpi.select.column")} />
             {teamColumnVisible && (
               <ResponsiveTable.Th sortable><SortHeader
                   field="teamName"

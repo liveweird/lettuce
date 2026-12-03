@@ -26,6 +26,8 @@
    once the table stacks. */
 .table th[data-width="narrow"] { width: 5rem; }
 .table th[data-width="wide"] { width: 18rem; }
+/* A row-selection column (v4.25.1): one checkbox (1.25rem) plus the table's 12px cell padding per side. */
+.table th[data-width="checkbox"] { width: 2.75rem; }
 /* A matrix-mode affordance for narrow numeric columns (e.g. a rotated SortHeader) — the
    HEADER, not the cell, sets a numeric column's width, so shrinking it here is what actually
    collapses the column (v3.11.1). */

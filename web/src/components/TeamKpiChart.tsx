@@ -94,6 +94,9 @@ export default function TeamKpiChart({ kpi }: { kpi: TeamKpiResponse }) {
             y: kpi.targetValue,
             label: t("teamKpi.targetLine", { target: formattedTarget }),
             color: "gray.6",
+            // Dashed, as the hint and the docs say — Mantine draws a reference line solid unless told (the comparison chart's
+            // targets use the same dash).
+            strokeDasharray: "4 4",
             // Recharts drops a reference line outside the data-derived y-domain by default
             // ("discard") — extend the domain instead, so the target is always visible even when
             // every recorded value is far below/above it.

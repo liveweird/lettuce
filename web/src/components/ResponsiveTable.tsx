@@ -87,13 +87,13 @@ function Th({ sortable, actions, primary, vertical, width, ...props }: Table.Th.
   /**
    * A list-mode width affordance for a `layout="fixed"` table whose columns would otherwise
    * share equal width regardless of content (e.g. a 1–2 digit line number next to a password
-   * cell) — `"narrow"` (5rem) or `"wide"` (18rem). Set on the header only, since a fixed layout
+   * cell) — `"narrow"` (5rem), `"wide"` (18rem) or `"checkbox"` (2.75rem, a row-selection column). Set on the header only, since a fixed layout
    * sizes columns from `<th>`, not `<td>`; the stacked container-query rules override it back to
    * `width: auto` once the table stacks, so it never affects the compact card view. Matrix
    * mode (`layout="auto"`) sizes from content and has never been reasoned about with it — keep
    * it to list tables.
    */
-  width?: "narrow" | "wide";
+  width?: "narrow" | "wide" | "checkbox";
 }) {
   return <Table.Th {...props} role="columnheader" scope="col" data-sortable={sortable || undefined}
     data-actions={actions || undefined} data-primary={primary || undefined} data-vertical={vertical || undefined}

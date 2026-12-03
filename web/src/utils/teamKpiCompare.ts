@@ -64,3 +64,46 @@ export function buildFigureRows(drawn: LoadedKpi[]): FigureRow[] {
       values: drawn.map(({ values }) => values.find((point) => point.date === date)?.value ?? null),
     }));
 }
+
+/** Where a target line's label sits: above (`insideBottom…`) or below (`insideTop…`) the line, at its right or left end. */
+export type TargetLabelPosition = "insideBottomRight" | "insideTopRight" | "insideBottomLeft" | "insideTopLeft";
+
+// Above-right first (the common case), then below-right, then the same pair at the left end.
+const LABEL_SLOTS: readonly { position: TargetLabelPosition; above: boolean; right: boolean }[] = [
+  { position: "insideBottomRight", above: true, right: true },
+  { position: "insideTopRight", above: false, right: true },
+  { position: "insideBottomLeft", above: true, right: false },
+  { position: "insideTopLeft", above: false, right: false },
+];
+
+// A label's height as a share of the plot's height: a ~16 px line of text on the smallest plot the 320 px chart leaves once its
+// axis and legend are drawn (~200 px), rounded up — so "too close" errs on the side of moving a label.
+const LABEL_SHARE = 0.09;
+
+/**
+ * Places the comparison chart's target labels so that two targets close together (or equal) never print over each other. The y
+ * span is every drawn value and every target (the chart extends its domain to the targets); a label covers `LABEL_SHARE` of it
+ * above or below its line. Targets are placed highest first, each in the first of above-right, below-right, above-left,
+ * below-left that overlaps no label already placed on that side; when all four are taken (five or more targets in one band) the
+ * label falls back to above-right. Returns one position per target, in the targets' order.
+ */
+export function targetLabelPositions(targets: number[], values: number[]): TargetLabelPosition[] {
+  const all = [...values, ...targets];
+  const span = Math.max(...all) - Math.min(...all);
+  const height = span > 0 ? span * LABEL_SHARE : 1;
+  const placed: { low: number; high: number; right: boolean }[] = [];
+  const result: TargetLabelPosition[] = new Array(targets.length);
+  const order = targets.map((value, index) => ({ value, index })).sort((a, b) => b.value - a.value || a.index - b.index);
+  for (const { value, index } of order) {
+    const slot =
+      LABEL_SLOTS.find(({ above, right }) => {
+        const low = above ? value : value - height;
+        const high = low + height;
+        return !placed.some((other) => other.right === right && low < other.high && other.low < high);
+      }) ?? LABEL_SLOTS[0];
+    const low = slot.above ? value : value - height;
+    placed.push({ low, high: low + height, right: slot.right });
+    result[index] = slot.position;
+  }
+  return result;
+}

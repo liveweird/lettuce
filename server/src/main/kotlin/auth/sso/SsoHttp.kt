@@ -86,19 +86,7 @@ class BoundedSsoHttp(
                         val connection = target.toURL().openConnection(Proxy.NO_PROXY) as HttpURLConnection
                         active.set(connection)
                         val response = try {
-                            connection.instanceFollowRedirects = false
-                            connection.connectTimeout = timeoutMillis
-                            connection.readTimeout = timeoutMillis
-                            connection.requestMethod = method
-                            connection.setRequestProperty("Accept", "application/json")
-                            connection.setRequestProperty("Accept-Encoding", "identity")
-                            if (authorization != null) connection.setRequestProperty("Authorization", authorization)
-                            if (body != null) {
-                                connection.doOutput = true
-                                connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
-                                connection.setFixedLengthStreamingMode(body.size)
-                                connection.outputStream.use { it.write(body) }
-                            }
+                            connection.send(method, body, authorization, cancelled)
                             val status = connection.responseCode
                             reading.set(true)
                             val declared = connection.contentLengthLong
@@ -149,6 +137,31 @@ class BoundedSsoHttp(
                 future?.cancel(true)
             }
         }
+
+    /**
+     * Configures the request, opens the socket and writes the body. The socket is opened after every request property
+     * (a connected request is frozen) and BEFORE the cancel check: a cancel that lands before the socket exists finds nothing
+     * to disconnect, and the worker used to go on and wait out the whole read timeout for a reply nobody reads (the v4.25.1
+     * CI flake). The canceller sets the flag before it reads `active`; the worker sets `active` before calling this — so
+     * either the check below sees the flag, or the canceller disconnects an open socket.
+     */
+    private fun HttpURLConnection.send(method: String, body: ByteArray?, authorization: String?, cancelled: AtomicBoolean) {
+        instanceFollowRedirects = false
+        connectTimeout = timeoutMillis
+        readTimeout = timeoutMillis
+        requestMethod = method
+        setRequestProperty("Accept", "application/json")
+        setRequestProperty("Accept-Encoding", "identity")
+        if (authorization != null) setRequestProperty("Authorization", authorization)
+        if (body != null) {
+            doOutput = true
+            setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+            setFixedLengthStreamingMode(body.size)
+        }
+        connect()
+        if (cancelled.get()) throw InterruptedIOException("SSO provider call cancelled")
+        if (body != null) outputStream.use { it.write(body) }
+    }
 
     private fun parse(raw: String): URI {
         val uri = runCatching { URI(raw.trim()) }.getOrNull()

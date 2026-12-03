@@ -4,7 +4,8 @@
 // exist. The lifecycle diagram and its four actions need no real KPI either — they render the
 // generalised `components/GoalLifecycle.tsx` with `keyPrefix="teamKpi"` (the same diagram the
 // KPI view page's own Lifecycle tab shows). The KPI data and Graph tabs need a real KPI to open,
-// so they stay body (concept) steps like the goals tutorial's progress step. See "Feature
+// so they stay body (concept) steps like the goals tutorial's progress step, and so does the
+// compare/enter-data step (its buttons appear only once a row is ticked). See "Feature
 // tutorials" in web/CLAUDE.md for the recipe this follows.
 import { Stack, Text } from "@mantine/core";
 import GoalLifecycle from "../components/GoalLifecycle";
@@ -62,6 +63,14 @@ const STEPS: readonly TourStepDef[] = [
   {
     target: "body",
     contentKey: "tutorials.teamKpis.steps.graph",
+    placement: "center",
+    feature: "TEAM_KPIS",
+  },
+  {
+    // v4.25.1: ticking rows → the comparison chart and the data-entry grid. A body step: the
+    // selection bar only shows once a row is ticked, and a tutorial never ticks anything.
+    target: "body",
+    contentKey: "tutorials.teamKpis.steps.compare",
     placement: "center",
     feature: "TEAM_KPIS",
   },

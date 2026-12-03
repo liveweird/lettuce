@@ -33,13 +33,13 @@ describe("TEAM_KPIS_TUTORIAL step list", () => {
     localStorage.removeItem(DISABLED_FEATURES_KEY);
   });
 
-  test("7 steps for a non-manager, 14 for a manager — exactly the managerOnly targets widen it", () => {
+  test("8 steps for a non-manager, 15 for a manager — exactly the managerOnly targets widen it", () => {
     const t = (k: string) => k;
     const nonManager = buildSteps(TEAM_KPIS_TUTORIAL.steps, t, false);
     const manager = buildSteps(TEAM_KPIS_TUTORIAL.steps, t, true);
 
     // The six DOM-anchored managerOnly steps ("lifecycleActions", the seventh, shares the "body"
-    // target with the four non-managerOnly concept steps, so it can't be asserted the same way —
+    // target with the five non-managerOnly concept steps, so it can't be asserted the same way —
     // its presence is covered by the body-step count below instead).
     const managerOnlyTargets = [
       '[data-tour="team-kpis-managed"]',
@@ -49,16 +49,16 @@ describe("TEAM_KPIS_TUTORIAL step list", () => {
       '[data-tour="team-kpis-form-actions"]',
       '[data-tour="dashboard-myTeams"]',
     ];
-    expect(nonManager).toHaveLength(7);
-    expect(manager).toHaveLength(14);
+    expect(nonManager).toHaveLength(8);
+    expect(manager).toHaveLength(15);
     for (const target of managerOnlyTargets) {
       expect(nonManager.some((s) => s.target === target), target).toBe(false);
       expect(manager.some((s) => s.target === target), target).toBe(true);
     }
-    // "body" is shared by intro/lifecycle/data/graph (everyone) and lifecycleActions
-    // (managerOnly): 4 vs 5.
-    expect(nonManager.filter((s) => s.target === "body")).toHaveLength(4);
-    expect(manager.filter((s) => s.target === "body")).toHaveLength(5);
+    // "body" is shared by intro/lifecycle/data/graph/compare (everyone) and lifecycleActions
+    // (managerOnly): 5 vs 6.
+    expect(nonManager.filter((s) => s.target === "body")).toHaveLength(5);
+    expect(manager.filter((s) => s.target === "body")).toHaveLength(6);
   });
 
   test("a caller without TEAM_KPIS enabled sees no steps at all", () => {
@@ -116,11 +116,11 @@ describe("TEAM_KPIS_TUTORIAL step list", () => {
     }
     expect(navigateTo).toHaveBeenCalledTimes(cases.length);
 
-    // The five concept steps (intro, lifecycle, data, graph, lifecycleActions) share the "body"
+    // The six concept steps (intro, lifecycle, data, graph, compare, lifecycleActions) share the "body"
     // target and never navigate.
     navigateTo.mockClear();
     const bodySteps = manager.filter((s) => s.target === "body");
-    expect(bodySteps).toHaveLength(5);
+    expect(bodySteps).toHaveLength(6);
     for (const step of bodySteps) await step.before!({} as never);
     expect(navigateTo).not.toHaveBeenCalled();
   });
