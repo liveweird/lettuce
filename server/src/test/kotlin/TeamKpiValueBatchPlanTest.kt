@@ -74,6 +74,7 @@ class TeamKpiValueBatchPlanTest {
                     set("2026-12-24", 5.0), // 4: future
                     set("2026-11-03", 5.0), // 5: fine
                     set("2026-11-03", 6.0), // 6: duplicate of 5
+                    set("2026-11-03", 101.0), // 7: duplicate of 5 AND out of range — both are reported
                 ),
                 remove = listOf("2026-11-03", "nope", "2026-11-09"),
             ),
@@ -86,6 +87,8 @@ class TeamKpiValueBatchPlanTest {
                 "DATE_INVALID" to "#/kpis/2/set/3",
                 "DATE_IN_FUTURE" to "#/kpis/2/set/4",
                 "DUPLICATE_DATE" to "#/kpis/2/set/6",
+                "PERCENTAGE_OUT_OF_RANGE" to "#/kpis/2/set/7",
+                "DUPLICATE_DATE" to "#/kpis/2/set/7",
                 "DUPLICATE_DATE" to "#/kpis/2/remove/0",
                 "DATE_INVALID" to "#/kpis/2/remove/1",
             ),

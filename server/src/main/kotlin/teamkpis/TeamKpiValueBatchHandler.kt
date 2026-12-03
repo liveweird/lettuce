@@ -29,7 +29,9 @@ import io.ktor.http.HttpStatusCode
  *    `TEAM_KPI_VALUES_UPDATED_TO_MEMBER` from two — and ONE
  *    [TeamKpiEventService.createAll], one event per real change exactly as the single routes mint.
  *
- * No `audit(...)` event: the single value routes have none either — `team_kpi_events` is the trail.
+ * No batch-specific `audit(...)` event: the single value routes have none either —
+ * `team_kpi_events` is the trail. The only audited path is the 403, as `authz.denied` (with the
+ * denied KPI ids in `resourceIds`).
  */
 internal class TeamKpiValueBatchHandler(
     private val kpiService: TeamKpiService,
@@ -56,6 +58,7 @@ internal class TeamKpiValueBatchHandler(
         val isMember = mutableMapOf<UInt, Boolean>()
         val inChain = mutableMapOf<UInt, Boolean>()
         val forbidden = mutableListOf<ProblemItem>()
+        val forbiddenIds = mutableListOf<UInt>()
         val missing = mutableListOf<ProblemItem>()
         read.forEachIndexed { index, kpi ->
             val pointer = kpiPointer(index)
@@ -68,11 +71,19 @@ internal class TeamKpiValueBatchHandler(
                     managesTeamManager = {
                         inChain.getOrPut(kpi.managerId) { kpiService.managesManagerOf(caller.userId, kpi.managerId) }
                     },
-                ) -> forbidden += ProblemItem("FORBIDDEN", TEAM_KPI_VALUE_WRITE_DENIED, pointer)
+                ) -> {
+                    forbidden += ProblemItem("FORBIDDEN", TEAM_KPI_VALUE_WRITE_DENIED, pointer)
+                    forbiddenIds += kpi.id
+                }
             }
         }
         if (forbidden.isNotEmpty()) {
-            throw ItemizedProblemException(HttpStatusCode.Forbidden, "You may not record data for some of these team KPIs", forbidden)
+            throw ItemizedProblemException(
+                HttpStatusCode.Forbidden,
+                "You may not record data for some of these team KPIs",
+                forbidden,
+                deniedIds = forbiddenIds,
+            )
         }
         if (missing.isNotEmpty()) {
             throw ItemizedProblemException(HttpStatusCode.NotFound, "Some team KPIs do not exist", missing)

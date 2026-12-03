@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.toList
 import java.time.LocalDate
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.core.dao.id.UIntIdTable
+import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption
 import org.jetbrains.exposed.v1.r2dbc.*
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
@@ -314,14 +315,18 @@ class TeamKpiService(val database: R2dbcDatabase, private val cipher: FieldCiphe
      * transaction and returns one plan per entry in REQUEST order (the changes really made — see
      * [planTeamKpiValueBatch]; no-ops are dropped, so a replay returns empty plans).
      *
-     * Phase 1 (read-only, nothing written) reads every KPI's status and type and throws by
-     * precedence: a vanished KPI → `404` (`NOT_FOUND`), a KPI that is not ACTIVE → `409`
-     * (`NOT_ACTIVE`), else any invalid item → `400` — each an [ItemizedProblemException] whose
-     * pointers index the request as sent. Phase 2 walks the KPIs in ascending id order (the fixed
-     * order is the deadlock guard between two concurrent batches), dates ascending within a KPI,
-     * and recomputes the denormalized current value only for a KPI that really changed. A racing
-     * single-route insert on the same (KPI, date) still raises 23505 → the central 409, rolling
-     * the whole batch back.
+     * Phase 1 (nothing written) reads every KPI's status and type `FOR NO KEY UPDATE`, ordered by
+     * id — the locks are taken in ONE order (the deadlock guard between two concurrent batches),
+     * serialise writers per KPI (the single value routes lock the same row in [requireActiveKpi])
+     * and make the ACTIVE check hold until commit. It throws by precedence: a vanished KPI → `404`
+     * (`NOT_FOUND`), a KPI that is not ACTIVE → `409` (`NOT_ACTIVE`), else any invalid item → `400`
+     * — each an [ItemizedProblemException] whose pointers index the request as sent. Phase 2 walks
+     * the KPIs in the same ascending id order, dates ascending within a KPI, and recomputes the
+     * denormalized current value only for a KPI that really changed. Its corrections and removals
+     * are written by row id AND the planned date, and an affected-row count short of the plan is a
+     * [ConflictException] (belt and braces: a row that moved or vanished since planning rolls the
+     * whole batch back as `409` instead of being overwritten); a racing insert on the same
+     * (KPI, date) raises 23505 → the central 409.
      */
     internal suspend fun applyValueBatch(
         entries: List<TeamKpiValueBatchEntry>,
@@ -339,6 +344,8 @@ class TeamKpiService(val database: R2dbcDatabase, private val cipher: FieldCiphe
     private suspend fun requireBatchApplicable(byId: List<IndexedValue<TeamKpiValueBatchEntry>>, today: LocalDate) {
         val known = TeamKpis.selectAll()
             .where { (TeamKpis.id inList byId.map { it.value.kpiId }) and active() }
+            .orderBy(TeamKpis.id to SortOrder.ASC)
+            .forUpdate(ForUpdateOption.PostgreSQL.ForNoKeyUpdate)
             .map { it[TeamKpis.id].value to Pair(it[TeamKpis.status], it[TeamKpis.type]) }
             .toList()
             .toMap()
@@ -383,6 +390,17 @@ class TeamKpiService(val database: R2dbcDatabase, private val cipher: FieldCiphe
             .toList()
             .associateBy { it.date }
         val plan = planTeamKpiValueBatch(entry, existing)
+        writeBatchPlan(target, plan)
+        return plan
+    }
+
+    /**
+     * Writes one KPI's [plan] (inside the caller's transaction): the inserts, then each correction
+     * and the removals addressed by row id AND the planned date. A write that matches fewer rows
+     * than planned — the point was re-dated or deleted since it was read — is a
+     * [ConflictException] (the whole batch rolls back), never a silent overwrite of another point.
+     */
+    internal suspend fun writeBatchPlan(target: UInt, plan: TeamKpiValueBatchPlan) {
         if (plan.recorded.isNotEmpty()) {
             TeamKpiValues.batchInsert(plan.recorded, shouldReturnGeneratedValues = false) { (date, newValue) ->
                 this[TeamKpiValues.kpiId] = target
@@ -391,23 +409,32 @@ class TeamKpiService(val database: R2dbcDatabase, private val cipher: FieldCiphe
             }
         }
         plan.corrected.forEach { rewrite ->
-            TeamKpiValues.update({ TeamKpiValues.id eq rewrite.old.id }) { it[value] = rewrite.newValue }
+            val rewritten = TeamKpiValues.update({
+                (TeamKpiValues.id eq rewrite.old.id) and (TeamKpiValues.valueDate eq rewrite.old.date)
+            }) { it[value] = rewrite.newValue }
+            if (rewritten != 1) throw pointChangedConflict()
         }
         if (plan.removed.isNotEmpty()) {
-            val removedIds = plan.removed.map { it.id }
-            TeamKpiValues.deleteWhere { TeamKpiValues.id inList removedIds }
+            val planned = plan.removed.map { (TeamKpiValues.id eq it.id) and (TeamKpiValues.valueDate eq it.date) }
+            val deleted = TeamKpiValues.deleteWhere { planned.compoundOr() }
+            if (deleted != plan.removed.size) throw pointChangedConflict()
         }
         if (plan.changeCount > 0) recomputeCurrent(target)
-        return plan
     }
+
+    private fun pointChangedConflict() =
+        ConflictException("A data point changed while the batch was being saved; reload and try again")
 
     /**
      * Values-mutation gate: the KPI's type when it exists (non-deleted) AND is ACTIVE; null when
-     * missing (→ 404); [ConflictException] otherwise. Runs inside the caller's transaction.
+     * missing (→ 404); [ConflictException] otherwise. Runs inside the caller's transaction. The
+     * read locks the KPI row (`FOR NO KEY UPDATE`) so a value write serialises with a concurrent
+     * batch save ([applyValueBatch]) and with a status transition until it commits.
      */
     private suspend fun requireActiveKpi(kpiId: UInt): TeamKpiType? {
         val current = TeamKpis.selectAll()
             .where { (TeamKpis.id eq kpiId) and active() }
+            .forUpdate(ForUpdateOption.PostgreSQL.ForNoKeyUpdate)
             .map { Pair(it[TeamKpis.status], it[TeamKpis.type]) }
             .singleOrNull()
             ?: return null

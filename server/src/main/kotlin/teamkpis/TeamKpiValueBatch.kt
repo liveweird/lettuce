@@ -94,19 +94,19 @@ internal fun teamKpiBatchItemProblems(
     today: LocalDate,
 ): List<ProblemItem> {
     val seen = mutableSetOf<String>()
-    fun item(problem: TeamKpiValueProblem?, date: String?, pointer: String): ProblemItem? {
+    // A later occurrence of a date is a DUPLICATE_DATE even when it also has its own problem.
+    fun items(problem: TeamKpiValueProblem?, date: String?, pointer: String): List<ProblemItem> {
         val duplicate = date != null && !seen.add(date)
-        return when {
-            problem != null -> ProblemItem(problem.code, problem.message, pointer)
-            duplicate -> ProblemItem("DUPLICATE_DATE", DUPLICATE_DATE_DETAIL, pointer)
-            else -> null
-        }
+        return listOfNotNull(
+            problem?.let { ProblemItem(it.code, it.message, pointer) },
+            if (duplicate) ProblemItem("DUPLICATE_DATE", DUPLICATE_DATE_DETAIL, pointer) else null,
+        )
     }
-    val setItems = entry.set.mapIndexedNotNull { j, write ->
-        item(teamKpiValueProblem(type, write, today), write.date, setPointer(index, j))
+    val setItems = entry.set.flatMapIndexed { j, write ->
+        items(teamKpiValueProblem(type, write, today), write.date, setPointer(index, j))
     }
-    val removeItems = entry.remove.mapIndexedNotNull { j, date ->
-        item(teamKpiRemoveDateProblem(date), date, removePointer(index, j))
+    val removeItems = entry.remove.flatMapIndexed { j, date ->
+        items(teamKpiRemoveDateProblem(date), date, removePointer(index, j))
     }
     return setItems + removeItems
 }

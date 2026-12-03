@@ -43,7 +43,7 @@ import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
  *
  * `type` defaults to `about:blank`, in which case `title` is the standard reason phrase for
  * `status` (per the RFC). `detail` is the occurrence-specific message. `errors` is the optional
- * RFC 9457 extension member of an itemized failure ([ItemizedProblemException]); it is omitted
+ * RFC 7807 extension member of an itemized failure ([ItemizedProblemException]); it is omitted
  * from every other body.
  */
 @Serializable
@@ -90,14 +90,16 @@ suspend fun ApplicationCall.respondProblem(
 }
 
 // Denials are part of the security audit trail: who tried what they may not do.
-private fun ApplicationCall.auditDenied(detail: String?) {
-    audit(
-        "authz.denied",
+// [resourceIds] (ids only, comma-joined) names the denied resources of an itemized 403.
+private fun ApplicationCall.auditDenied(detail: String?, resourceIds: List<UInt> = emptyList()) {
+    val fields = mutableListOf<Pair<String, Any?>>(
         "method" to request.local.method.value,
         "path" to request.path(),
         "userId" to principal<JWTPrincipal>()?.payload?.getClaim("userId")?.asLong(),
         "detail" to detail,
     )
+    if (resourceIds.isNotEmpty()) fields += "resourceIds" to resourceIds.joinToString(",")
+    audit("authz.denied", *fields.toTypedArray())
 }
 
 private const val PG_UNIQUE_VIOLATION = "23505"
@@ -355,7 +357,7 @@ fun Application.configureErrorHandling() {
         }
         // An itemized failure (the optional `errors` member); a 403 is audited like any denial.
         exception<ItemizedProblemException> { call, cause ->
-            if (cause.status == HttpStatusCode.Forbidden) call.auditDenied(cause.message)
+            if (cause.status == HttpStatusCode.Forbidden) call.auditDenied(cause.message, cause.deniedIds)
             call.respondProblem(cause.status, cause.message, errors = cause.errors)
         }
         exception<NotFoundException> { call, cause ->
