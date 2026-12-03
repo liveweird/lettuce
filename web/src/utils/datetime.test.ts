@@ -10,6 +10,9 @@ import {
   formatRelativeTime,
   formatDateTime,
   formatIsoDateRange,
+  formatDate,
+  formatUtcDate,
+  formatIsoDate,
   isCurrentPeriod,
   isoDayDiff,
   lastModifiedCutoff,
@@ -158,5 +161,24 @@ describe("month formatting (review periods)", () => {
     expect(isCurrentPeriod("2026-01", "2026-06", "2026-07")).toBe(false);
     // Single-month period.
     expect(isCurrentPeriod("2026-03", "2026-03", "2026-03")).toBe(true);
+  });
+});
+
+describe("calendar dates held as UTC-midnight millis (chart axes)", () => {
+  // vi.stubEnv writes the real process.env, and Node re-reads TZ on assignment, so Intl and Date follow.
+  afterEach(() => vi.unstubAllEnvs());
+
+  test("formatUtcDate keeps the calendar date west of UTC, where formatDate reads one day early", () => {
+    vi.stubEnv("TZ", "America/Los_Angeles");
+    const ms = Date.parse("2026-07-10");
+    // Guards the premise: the zone switch took effect, so local-time formatting really is a day early.
+    expect(formatDate(ms, "en")).toBe("Jul 9, 2026");
+    expect(formatUtcDate(ms, "en")).toBe("Jul 10, 2026");
+    expect(formatUtcDate(ms, "pl")).toBe(formatIsoDate("2026-07-10", "pl"));
+  });
+
+  test("formatUtcDate agrees with formatIsoDate east of UTC too", () => {
+    vi.stubEnv("TZ", "Pacific/Auckland");
+    expect(formatUtcDate(Date.parse("2026-07-10"), "en")).toBe(formatIsoDate("2026-07-10", "en"));
   });
 });

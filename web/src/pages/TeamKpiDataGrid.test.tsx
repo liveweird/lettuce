@@ -108,6 +108,8 @@ describe("TeamKpiDataGrid", () => {
     localStorage.setItem("lettuce.auth.disabledFeatures", JSON.stringify(["TEAM_KPIS"]));
     renderGrid();
     expect(screen.queryByRole("heading", { level: 1, name: "Enter KPI data" })).not.toBeInTheDocument();
+    // Nothing is requested: each call would be a 403 and an authz.denied audit event.
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   test("two KPIs load as columns with the saved points prefilled, newest date first, and no top back link", async () => {

@@ -349,6 +349,40 @@ describe("TeamKpiTable", () => {
       expect(mockFetch.mock.calls.some(([u]) => String(u) === "/api/v1/team-kpis/99")).toBe(true);
     });
 
+    test("a first KPI that is on the page needs no lookup, and nothing is fetched before the page has loaded", async () => {
+      mockApi(mockFetch);
+      renderTable("/team-kpis?sel=1", "teamKpis.sel6b");
+      await screen.findByRole("checkbox", { name: "Bug backlog — Can't mix number and percentage KPIs" });
+      expect(mockFetch.mock.calls.some(([u]) => String(u) === "/api/v1/team-kpis/1")).toBe(false);
+      // Not on the page: no "not on this page" suffix either.
+      expect(screen.getByText("Selected: 1")).toBeInTheDocument();
+    });
+
+    test("ticks that no row of this page shows are counted, and the type lock is said in words", async () => {
+      mockApi(mockFetch);
+      renderTable("/team-kpis?sel=1,99", "teamKpis.sel6c");
+      expect(await screen.findByText("Selected: 2 (1 not on this page)")).toBeInTheDocument();
+      expect(screen.getByText("Only number KPIs can be added to this selection.")).toBeInTheDocument();
+    });
+
+    test("at the cap the bar says so in words", async () => {
+      mockApi(mockFetch, AT_CAP_ROWS);
+      renderTable("/team-kpis?sel=1,2,3,4,5,6,7", "teamKpis.sel6d");
+      expect(await screen.findByText("You can select up to 7 KPIs")).toBeInTheDocument();
+    });
+
+    test("the live region is mounted before the first tick, so the tick is announced", async () => {
+      mockApi(mockFetch);
+      renderTable("/team-kpis", "teamKpis.sel6e");
+      await screen.findByText("Deploy weekly");
+      const region = screen.getByRole("status");
+      expect(region).toHaveAttribute("aria-live", "polite");
+      expect(region).toHaveTextContent("");
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select Deploy weekly" }));
+      expect(screen.getByRole("status")).toBe(region);
+      expect(region).toHaveTextContent("Selected: 1");
+    });
+
     test("an unknown first KPI (the lookup fails) is no lock", async () => {
       mockApi(mockFetch);
       renderTable("/team-kpis?sel=98", "teamKpis.sel7");

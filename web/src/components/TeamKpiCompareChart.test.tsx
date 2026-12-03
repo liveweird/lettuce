@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import type { ReactElement } from "react";
 import { renderWithProviders, screen } from "../test/render";
-import { formatDate } from "../utils/datetime";
+import { formatUtcDate } from "../utils/datetime";
 import TeamKpiCompareChart, { CompareTooltip } from "./TeamKpiCompareChart";
 
 interface Props {
@@ -85,8 +85,8 @@ describe("TeamKpiCompareChart", () => {
       <TeamKpiCompareChart rows={ROWS} lines={LINES} type="NUMBER" showTargets ariaLabel="Chart" />,
     );
     expect(JSON.parse(screen.getByTestId("line-chart").getAttribute("data-reference")!)).toEqual([
-      { y: 52, color: "blue.7", strokeDasharray: "4 4", label: "≥ 52", labelPosition: "insideBottomRight", ifOverflow: "extendDomain" },
-      { y: 20, color: "lime.9", strokeDasharray: "4 4", label: "≤ 20", labelPosition: "insideBottomRight", ifOverflow: "extendDomain" },
+      { y: 52, color: "blue.7", strokeDasharray: "4 4", label: "Team A · Deploys: ≥ 52", labelPosition: "insideBottomRight", ifOverflow: "extendDomain" },
+      { y: 20, color: "lime.9", strokeDasharray: "4 4", label: "Team B · Bugs: ≤ 20", labelPosition: "insideBottomRight", ifOverflow: "extendDomain" },
     ]);
     rerender(<TeamKpiCompareChart rows={ROWS} lines={LINES} type="NUMBER" showTargets={false} ariaLabel="Chart" />);
     expect(JSON.parse(screen.getByTestId("line-chart").getAttribute("data-reference")!)).toEqual([]);
@@ -94,12 +94,12 @@ describe("TeamKpiCompareChart", () => {
 
   test("ticks read as dates and a tick that is not a finite number reads as nothing", () => {
     renderWithProviders(<TeamKpiCompareChart rows={ROWS} lines={LINES} type="NUMBER" showTargets ariaLabel="Chart" />);
-    expect(screen.getByTestId("line-chart").getAttribute("data-ticks")).toBe(`${formatDate(JULY_10, "en")}||`);
+    expect(screen.getByTestId("line-chart").getAttribute("data-ticks")).toBe(`${formatUtcDate(JULY_10, "en")}||`);
   });
 
   test("the tooltip is dated and drops the numeric-x ghost row", () => {
     renderWithProviders(<TeamKpiCompareChart rows={ROWS} lines={LINES} type="NUMBER" showTargets ariaLabel="Chart" />);
-    expect(screen.getByTestId("tooltip")).toHaveTextContent(formatDate(JULY_10, "en"));
+    expect(screen.getByTestId("tooltip")).toHaveTextContent(formatUtcDate(JULY_10, "en"));
     expect(screen.getByTestId("tooltip").getAttribute("data-keys")).toBe("s0");
   });
 });
@@ -109,7 +109,7 @@ describe("CompareTooltip", () => {
 
   test("draws the date while active over one", () => {
     renderWithProviders(<CompareTooltip {...props} active label={JULY_10} payload={[]} />);
-    expect(screen.getByTestId("tooltip")).toHaveTextContent(formatDate(JULY_10, "en"));
+    expect(screen.getByTestId("tooltip")).toHaveTextContent(formatUtcDate(JULY_10, "en"));
   });
 
   test.each([

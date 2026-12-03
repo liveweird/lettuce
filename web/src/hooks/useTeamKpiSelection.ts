@@ -18,10 +18,14 @@ export interface TeamKpiSelection {
 /**
  * The Team KPI lists' row selection, held in the list URL's `sel` parameter (never stored): a tick rewrites it with `replace`, keeping every
  * other parameter, so browser Back from the chart restores the ticks and a tab switch (which drops `sel`) starts clean. The first ticked KPI
- * fixes the type: taken from the page's rows when that KPI is listed, else fetched (an unknown or failed lookup is no lock - the comparison page
+ * fixes the type: taken from the page's rows when that KPI is listed, else fetched once the page has loaded (an unknown or failed lookup is no lock - the comparison page
  * copes). `toggle` and `clear` are stable, so memoised rows do not re-render on every tick.
  */
-export function useTeamKpiSelection(pageRows: readonly { id: number; type: TeamKpiType }[]): TeamKpiSelection {
+export function useTeamKpiSelection(
+  pageRows: readonly { id: number; type: TeamKpiType }[],
+  /** The page's rows have loaded (the real page, not a placeholder): until then `pageRows` is empty and proves nothing. */
+  loaded: boolean,
+): TeamKpiSelection {
   const [searchParams, setSearchParams] = useSearchParams();
   const raw = searchParams.get(SELECTION_PARAM);
   const ids = parseKpiIds(raw);
@@ -45,7 +49,7 @@ export function useTeamKpiSelection(pageRows: readonly { id: number; type: TeamK
   const { data: fetched } = useQuery({
     queryKey: ["teamKpi", firstId],
     queryFn: () => getTeamKpi(firstId),
-    enabled: firstId !== undefined && listed === undefined,
+    enabled: loaded && firstId !== undefined && listed === undefined,
   });
   return { ids, toggle, clear, lockType: listed?.type ?? fetched?.type ?? null, atCap: ids.length >= MAX_SELECTED_KPIS };
 }

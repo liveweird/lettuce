@@ -146,7 +146,8 @@
   },
   "compare": {
     "title": "Porównanie KPI zespołów",
-    "hint": "Jedna linia na KPI, na podstawie zebranych punktów danych. Linie przerywane oznaczają cele.",
+    "hint": "Jedna linia na KPI, na podstawie zebranych punktów danych.",
+    "hintTargets": "Cienkie poziome linie oznaczają cele.",
     "showTargets": "Pokaż cele",
     "chartAria": "Wybrane KPI zespołów w czasie",
     "showFigures": "Pokaż liczby",
@@ -156,17 +157,20 @@
     "column": "Zaznacz",
     "rowAria": "Zaznacz {{title}}",
     "unavailableAria": "{{title}} — {{reason}}",
-    "mixedTypes": "Nie można łączyć KPI liczbowych z procentowymi",
+    "mixedTypes": "Nie możesz łączyć KPI liczbowych z procentowymi",
     "atCap": "Możesz zaznaczyć najwyżej {{max}} KPI",
     "count": "Zaznaczone: {{count}}",
+    "countOffPage": "Zaznaczone: {{count}} (poza tą stroną: {{offPage}})",
+    "onlyNumber": "Do tego zaznaczenia możesz dodać tylko KPI liczbowe.",
+    "onlyPercentage": "Do tego zaznaczenia możesz dodać tylko KPI procentowe.",
     "clear": "Wyczyść zaznaczenie",
     "showOnChart": "Pokaż na wykresie",
     "nothingSelected": "Nie ma KPI do pokazania. Najpierw zaznacz je na liście KPI zespołów.",
     "enterData": "Wpisz dane"
   },
   "leftOut": {
-    "unreadable": "Zaznaczone KPI, których nie da się otworzyć albo które już nie istnieją: {{count}}",
-    "otherType": "Poza wykresem, bo nie może on łączyć KPI liczbowych z procentowymi: {{names}}",
+    "unreadable": "Zaznaczone KPI, których nie możesz otworzyć albo które już nie istnieją: {{count}}",
+    "otherType": "Pominięto, bo wykres nie łączy KPI liczbowych z procentowymi: {{names}}",
     "noData": "Jeszcze bez danych: {{names}}"
   },
   "grid": {

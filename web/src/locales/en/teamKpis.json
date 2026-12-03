@@ -146,7 +146,8 @@
   },
   "compare": {
     "title": "Compare team KPIs",
-    "hint": "One line per KPI, from its collected data points. Dashed lines mark the targets.",
+    "hint": "One line per KPI, from its collected data points.",
+    "hintTargets": "Thin horizontal lines mark the targets.",
     "showTargets": "Show targets",
     "chartAria": "Selected team KPIs over time",
     "showFigures": "Show the numbers",
@@ -159,6 +160,9 @@
     "mixedTypes": "Can't mix number and percentage KPIs",
     "atCap": "You can select up to {{max}} KPIs",
     "count": "Selected: {{count}}",
+    "countOffPage": "Selected: {{count}} ({{offPage}} not on this page)",
+    "onlyNumber": "Only number KPIs can be added to this selection.",
+    "onlyPercentage": "Only percentage KPIs can be added to this selection.",
     "clear": "Clear selection",
     "showOnChart": "Show on chart",
     "nothingSelected": "No KPIs to show. Select them on the Team KPIs list first.",
@@ -166,7 +170,7 @@
   },
   "leftOut": {
     "unreadable": "Selected KPIs that can't be opened or no longer exist: {{count}}",
-    "otherType": "Not on the chart, because it can't mix number and percentage KPIs: {{names}}",
+    "otherType": "Not on the chart, because a chart can't mix number and percentage KPIs: {{names}}",
     "noData": "No data yet: {{names}}"
   },
   "grid": {

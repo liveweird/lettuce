@@ -124,7 +124,7 @@ export default function TeamKpiTable({
       "desc", // newest KPIs first (the server's default order)
     );
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, isPlaceholderData } = useQuery({
     queryKey: [
       "teamKpis",
       view,
@@ -154,7 +154,17 @@ export default function TeamKpiTable({
   });
 
   // The row selection (v4.25.0) lives in the list URL's `sel`; the first ticked KPI fixes the type.
-  const selection = useTeamKpiSelection(data?.items ?? []);
+  const pageLoaded = !isPlaceholderData && (data !== undefined || isError);
+  const selection = useTeamKpiSelection(data?.items ?? [], pageLoaded);
+  const pageIds = new Set((data?.items ?? []).map((row) => row.id));
+  // Ticked KPIs that no row of THIS page shows (another page, filtered out, or opened from a link) — counted so a full
+  // selection with no visible tick is explainable. Unknown (0) until the page has loaded.
+  const offPage = pageLoaded ? selection.ids.filter((id) => !pageIds.has(id)).length : 0;
+  const selectionNotes = [
+    selection.lockType === "NUMBER" ? t("teamKpi.select.onlyNumber") : null,
+    selection.lockType === "PERCENTAGE" ? t("teamKpi.select.onlyPercentage") : null,
+    selection.atCap ? t("teamKpi.select.atCap", { max: MAX_SELECTED_KPIS }) : null,
+  ].filter((note): note is string => note !== null);
   const teamOptions = (teams ?? []).map((team) => ({ value: String(team.id), label: team.name }));
 
   const total = data?.total ?? 0;
@@ -199,15 +209,16 @@ export default function TeamKpiTable({
         />
       </FilterPanel>
 
-      {selection.ids.length > 0 && (
-        <TeamKpiSelectionBar
-          ids={selection.ids}
-          here={here}
-          // The HR auditor's org-wide tab holds no pen: nothing to enter there.
-          dataLink={view === "all" ? undefined : teamKpiDataLink(selection.ids, here)}
-          onClear={selection.clear}
-        />
-      )}
+      {/* Always mounted: an aria-live region must exist BEFORE its text changes, or the first tick is not announced. */}
+      <TeamKpiSelectionBar
+        ids={selection.ids}
+        offPage={offPage}
+        notes={selectionNotes}
+        here={here}
+        // The HR auditor's org-wide tab holds no pen: nothing to enter there.
+        dataLink={view === "all" ? undefined : teamKpiDataLink(selection.ids, here)}
+        onClear={selection.clear}
+      />
 
       {isError && (
         <Alert color="red" variant="light" title={t("teamKpi.loadListError")}>

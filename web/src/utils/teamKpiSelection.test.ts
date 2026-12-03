@@ -29,6 +29,10 @@ describe("parseKpiIds", () => {
   test("a token wider than ten digits is junk", () => {
     expect(parseKpiIds("12345678901,7")).toEqual([7]);
   });
+
+  test("ids are unsigned 32-bit: the largest is kept, a ten-digit token above it is junk", () => {
+    expect(parseKpiIds("4294967295,4294967296,9999999999,7")).toEqual([4294967295, 7]);
+  });
 });
 
 describe("formatKpiIds", () => {

@@ -10,7 +10,7 @@ import ResponsiveTable from "../components/ResponsiveTable";
 import TeamKpiLeftOutNotice from "../components/TeamKpiLeftOutNotice";
 import { useSelectedTeamKpis } from "../hooks/useSelectedTeamKpis";
 import { backLabelKey } from "../utils/backLink";
-import { formatDate } from "../utils/datetime";
+import { formatIsoDate } from "../utils/datetime";
 import { formatGoalValue, formatTargetValue } from "../utils/goalValues";
 import { loadErrorMessage } from "../utils/saveError";
 import { buildCompareRows, buildFigureRows, partitionForChart, type LoadedKpi } from "../utils/teamKpiCompare";
@@ -50,7 +50,7 @@ export default function CompareTeamKpis() {
     <PageHeader
       back={{ to: backTo, label: t("feedback.backToLabel", { label: t(backLabelKey(backTo)) }) }}
       title={t("teamKpi.compare.title")}
-      description={t("teamKpi.compare.hint")}
+      description={showTargets ? `${t("teamKpi.compare.hint")} ${t("teamKpi.compare.hintTargets")}` : t("teamKpi.compare.hint")}
     />
   );
 
@@ -122,7 +122,7 @@ export default function CompareTeamKpis() {
                     {buildFigureRows(drawn).map((row) => (
                       <ResponsiveTable.Tr key={row.date}>
                         <ResponsiveTable.Td label={t("teamKpi.date")} primary>
-                          {formatDate(Date.parse(row.date), locale)}
+                          {formatIsoDate(row.date, locale)}
                         </ResponsiveTable.Td>
                         {drawn.map((item, index) => (
                           <ResponsiveTable.Td key={item.kpi.id} label={kpiLabel(item)}>

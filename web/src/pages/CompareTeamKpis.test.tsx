@@ -108,6 +108,31 @@ describe("CompareTeamKpis", () => {
     expect(screen.getByTestId("line-chart").getAttribute("data-labels")).toBe("Team AAA · KPI 1");
   });
 
+  test("a 400 (an id the server rejects) is counted as unreadable like a 403, not a failed page", async () => {
+    mockApi(mockFetch, { 1: { doc: kpi(1) }, 2: { doc: 400 } });
+    renderWithProviders(<CompareTeamKpis />, { route: "/team-kpis/compare?ids=1,2" });
+    expect(await screen.findByTestId("line-chart")).toBeInTheDocument();
+    expect(screen.getByText(/can't be opened or no longer exist: 1/)).toBeInTheDocument();
+  });
+
+  test("the numbers table dates are the calendar dates of the points (no local-time shift)", async () => {
+    mockApi(mockFetch, { 1: { doc: kpi(1) } });
+    renderWithProviders(<CompareTeamKpis />, { route: "/team-kpis/compare?ids=1" });
+    await screen.findByTestId("line-chart");
+    await userEvent.click(screen.getByRole("button", { name: "Show the numbers" }));
+    expect(screen.getByText("Jul 10, 2026")).toBeInTheDocument();
+    expect(screen.getByText("Jul 1, 2026")).toBeInTheDocument();
+  });
+
+  test("the hint names the target lines while they are shown and drops that sentence when they are switched off", async () => {
+    mockApi(mockFetch, { 1: { doc: kpi(1) } });
+    renderWithProviders(<CompareTeamKpis />, { route: "/team-kpis/compare?ids=1" });
+    await screen.findByTestId("line-chart");
+    expect(screen.getByText(/Thin horizontal lines mark the targets\./)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("switch", { name: "Show targets" }));
+    expect(screen.queryByText(/Thin horizontal lines/)).not.toBeInTheDocument();
+  });
+
   test("a KPI of the other type is named in the notice, not drawn", async () => {
     mockApi(mockFetch, { 1: { doc: kpi(1) }, 2: { doc: kpi(2, { type: "PERCENTAGE", title: "Coverage" }) } });
     renderWithProviders(<CompareTeamKpis />, { route: "/team-kpis/compare?ids=1,2" });
@@ -182,5 +207,7 @@ describe("CompareTeamKpis", () => {
     localStorage.setItem("lettuce.auth.disabledFeatures", JSON.stringify(["TEAM_KPIS"]));
     renderWithProviders(<CompareTeamKpis />, { route: "/team-kpis/compare?ids=1" });
     expect(screen.queryByRole("heading", { level: 1, name: "Compare team KPIs" })).not.toBeInTheDocument();
+    // Nothing is requested: each call would be a 403 and an authz.denied audit event.
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 });
