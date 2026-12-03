@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { TeamKpiResponse, TeamKpiValue } from "../api/teamkpis";
-import { buildCompareRows, buildFigureRows, partitionForChart, type LoadedKpi } from "./teamKpiCompare";
+import { buildCompareRows, buildFigureRows, partitionForChart, targetLabelPositions, type LoadedKpi } from "./teamKpiCompare";
 
 function loaded(id: number, type: "NUMBER" | "PERCENTAGE", points: [string, number][]): LoadedKpi {
   return {
@@ -58,5 +58,34 @@ describe("buildFigureRows", () => {
       { date: "2026-07-05", values: [null, 7] },
       { date: "2026-07-01", values: [5, null] },
     ]);
+  });
+});
+
+describe("targetLabelPositions", () => {
+  test("targets far apart all keep the default above-right label", () => {
+    expect(targetLabelPositions([98, 10, 50], [0, 100])).toEqual(["insideBottomRight", "insideBottomRight", "insideBottomRight"]);
+  });
+
+  test("two close targets: the higher label sits above its line, the lower one below its own", () => {
+    // The v4.25.0 case: 10 % and 4.5 % on a 0–100 % chart.
+    expect(targetLabelPositions([10, 4.5, 98], [3.7, 97])).toEqual(["insideBottomRight", "insideTopRight", "insideBottomRight"]);
+  });
+
+  test("equal targets take above-right, below-right, then the left end; a fifth falls back to above-right", () => {
+    expect(targetLabelPositions([50, 50, 50, 50, 50], [0, 100])).toEqual([
+      "insideBottomRight",
+      "insideTopRight",
+      "insideBottomLeft",
+      "insideTopLeft",
+      "insideBottomRight",
+    ]);
+  });
+
+  test("a flat chart (every value and target equal) still separates the labels", () => {
+    expect(targetLabelPositions([5, 5], [5])).toEqual(["insideBottomRight", "insideTopRight"]);
+  });
+
+  test("no targets, no positions", () => {
+    expect(targetLabelPositions([], [1, 2])).toEqual([]);
   });
 });

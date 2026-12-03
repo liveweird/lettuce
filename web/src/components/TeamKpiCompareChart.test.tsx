@@ -92,6 +92,15 @@ describe("TeamKpiCompareChart", () => {
     expect(JSON.parse(screen.getByTestId("line-chart").getAttribute("data-reference")!)).toEqual([]);
   });
 
+  test("two equal targets print their labels on opposite sides of the line, so they never overlap", () => {
+    const close = [LINES[0], { ...LINES[1], target: 52, targetLabel: "≥ 52" }];
+    renderWithProviders(<TeamKpiCompareChart rows={ROWS} lines={close} type="NUMBER" showTargets ariaLabel="Chart" />);
+    const positions = (JSON.parse(screen.getByTestId("line-chart").getAttribute("data-reference")!) as { labelPosition: string }[]).map(
+      (line) => line.labelPosition,
+    );
+    expect(positions).toEqual(["insideBottomRight", "insideTopRight"]);
+  });
+
   test("ticks read as dates and a tick that is not a finite number reads as nothing", () => {
     renderWithProviders(<TeamKpiCompareChart rows={ROWS} lines={LINES} type="NUMBER" showTargets ariaLabel="Chart" />);
     expect(screen.getByTestId("line-chart").getAttribute("data-ticks")).toBe(`${formatUtcDate(JULY_10, "en")}||`);

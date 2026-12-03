@@ -261,6 +261,13 @@ describe("TeamKpiTable", () => {
       );
     }
 
+    test("the selection column is only as wide as its checkbox", async () => {
+      mockApi(mockFetch);
+      renderTable("/team-kpis?tab=managed", "teamKpis.selWidth");
+      await screen.findByRole("checkbox", { name: "Select Deploy weekly" });
+      expect(screen.getByRole("columnheader", { name: "Select" })).toHaveAttribute("data-width", "checkbox");
+    });
+
     test("a tick writes sel, keeps the other params and shows the bar with the chart link carrying the current URL", async () => {
       mockApi(mockFetch);
       renderTable("/team-kpis?tab=managed", "teamKpis.sel1");

@@ -68,7 +68,8 @@ const TeamKpiTableRow = memo(function TeamKpiTableRow({
       </ResponsiveTable.Td>
       {teamColumnVisible && (
         <ResponsiveTable.Td label={t("teamKpi.team")}>
-          <Text size="sm" lineClamp={1} style={{ wordBreak: "break-word" }}>
+          {/* Two lines, like the title: with the selection column a two-word team name no longer fits one. */}
+          <Text size="sm" lineClamp={2} style={{ wordBreak: "break-word" }}>
             {k.teamName}
             {/* The managed view keeps a disbanded team's KPIs as history — say so
                 (the view-header affordance, on the list). */}
