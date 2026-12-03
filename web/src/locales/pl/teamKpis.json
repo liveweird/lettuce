@@ -143,5 +143,29 @@
     "valueAdded": "Punkt danych dodany",
     "valueSaved": "Punkt danych zaktualizowany",
     "valueRemoved": "Punkt danych usunięty"
+  },
+  "compare": {
+    "title": "Porównanie KPI zespołów",
+    "hint": "Jedna linia na KPI, na podstawie zebranych punktów danych. Linie przerywane oznaczają cele.",
+    "showTargets": "Pokaż cele",
+    "chartAria": "Wybrane KPI zespołów w czasie",
+    "showFigures": "Pokaż liczby",
+    "hideFigures": "Ukryj liczby"
+  },
+  "select": {
+    "column": "Zaznacz",
+    "rowAria": "Zaznacz {{title}}",
+    "unavailableAria": "{{title}} — {{reason}}",
+    "mixedTypes": "Nie można łączyć KPI liczbowych z procentowymi",
+    "atCap": "Możesz zaznaczyć najwyżej {{max}} KPI",
+    "count": "Zaznaczone: {{count}}",
+    "clear": "Wyczyść zaznaczenie",
+    "showOnChart": "Pokaż na wykresie",
+    "nothingSelected": "Nie ma KPI do pokazania. Najpierw zaznacz je na liście KPI zespołów."
+  },
+  "leftOut": {
+    "unreadable": "Zaznaczone KPI, których nie da się otworzyć albo które już nie istnieją: {{count}}",
+    "otherType": "Poza wykresem, bo nie może on łączyć KPI liczbowych z procentowymi: {{names}}",
+    "noData": "Jeszcze bez danych: {{names}}"
   }
 }

@@ -143,5 +143,29 @@
     "valueAdded": "Data point added",
     "valueSaved": "Data point updated",
     "valueRemoved": "Data point removed"
+  },
+  "compare": {
+    "title": "Compare team KPIs",
+    "hint": "One line per KPI, from its collected data points. Dashed lines mark the targets.",
+    "showTargets": "Show targets",
+    "chartAria": "Selected team KPIs over time",
+    "showFigures": "Show the numbers",
+    "hideFigures": "Hide the numbers"
+  },
+  "select": {
+    "column": "Select",
+    "rowAria": "Select {{title}}",
+    "unavailableAria": "{{title}} — {{reason}}",
+    "mixedTypes": "Can't mix number and percentage KPIs",
+    "atCap": "You can select up to {{max}} KPIs",
+    "count": "Selected: {{count}}",
+    "clear": "Clear selection",
+    "showOnChart": "Show on chart",
+    "nothingSelected": "No KPIs to show. Select them on the Team KPIs list first."
+  },
+  "leftOut": {
+    "unreadable": "Selected KPIs that can't be opened or no longer exist: {{count}}",
+    "otherType": "Not on the chart, because it can't mix number and percentage KPIs: {{names}}",
+    "noData": "No data yet: {{names}}"
   }
 }

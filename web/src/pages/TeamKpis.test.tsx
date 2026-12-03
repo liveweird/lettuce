@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { renderWithProviders, screen, waitFor } from "../test/render";
+import { fireEvent, renderWithProviders, screen, waitFor } from "../test/render";
 import { Route, Routes } from "react-router-dom";
 import TeamKpis from "./TeamKpis";
 import { jsonResponse } from "../test/http";
@@ -87,6 +87,17 @@ describe("TeamKpis drill-down", () => {
     expect(screen.getByRole("link", { name: /Back to My teams/ })).toHaveAttribute(
       "href",
       "/?tab=myTeams",
+    );
+  });
+
+  test("the drill-down offers the selection column and its chart link returns to this page (v4.25.0)", async () => {
+    mockApi(mockFetch);
+    renderPage("/teams/10/kpis?from=team");
+
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Select Deploy weekly" }));
+    const link = screen.getByRole("link", { name: "Show on chart" });
+    expect(link.getAttribute("href")).toBe(
+      `/team-kpis/compare?ids=1&back=${encodeURIComponent("/teams/10/kpis?from=team&sel=1")}`,
     );
   });
 
