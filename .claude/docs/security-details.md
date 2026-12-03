@@ -16,7 +16,8 @@ SSO flow limits (v4.23.0): the three flow routes (`start`, `callback`, `exchange
 blank follows the mode — 30/min in production, 1000/min in development — a number pins it in either mode, boot-validated
 like `loginPerMinute` (`1..100000`, `SecurityConfigTest`); `GET /login/options` stays outside it. Every outbound call to the
 provider (discovery, JWKS, token endpoint — `BoundedSsoHttp`) has per-read timeouts AND a whole-call deadline of 10 s, so a
-trickling endpoint cannot pin the bounded worker pool. The ID token is verified up to 16 KiB (`MAX_ID_TOKEN_LENGTH`); only
+trickling endpoint cannot pin the bounded worker pool; a cancelled call frees its worker at once, including a cancel that
+lands while the worker is still connecting (v4.25.1 — the worker checks the cancel flag once its socket is open). The ID token is verified up to 16 KiB (`MAX_ID_TOKEN_LENGTH`); only
 a token of at most 8 KiB (`MAX_RETAINED_ID_TOKEN_CHARS`) is RETAINED for sign-out — a larger one signs the user in
 normally but logout then falls back to the local-only `204` (no `id_token_hint`). The `sso_seen_states` table is bounded
 at 10,000 rows and EVICTS the oldest (by `expires_at`) rather than refusing: a login is never rejected before the identity

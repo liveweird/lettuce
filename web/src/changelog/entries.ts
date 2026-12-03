@@ -19,18 +19,20 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     version: "4.25.1",
     date: "2026-12-03",
-    en: `Small fixes to Team KPIs.
+    en: `Small fixes to Team KPIs, and one to single sign-on.
 
 - **Target labels no longer overlap.** On the comparison chart, two targets close together (or equal) now print their labels on different sides of the line, so both stay readable.
 - **Dashed target line.** A single KPI's Graph tab now draws its target as a dashed line, as its description always said.
 - **Team names fit.** The tick column on the Team KPI lists is only as wide as its checkbox, and a long team name wraps onto a second line instead of being cut off.
-- **Tutorial.** "How team KPIs work" now has a step on ticking KPIs for "Show on chart" and "Enter data".`,
-    pl: `Drobne poprawki w KPI zespołów.
+- **Tutorial.** "How team KPIs work" now has a step on ticking KPIs for "Show on chart" and "Enter data".
+- **Single sign-on.** A sign-in call to the identity provider that is cancelled at the very moment it connects no longer keeps one of the few connection slots busy for up to 10 seconds.`,
+    pl: `Drobne poprawki w KPI zespołów i jedna w logowaniu jednokrotnym.
 
 - **Etykiety celów już się nie nakładają.** Na wykresie porównania dwa bliskie (albo równe) cele mają etykiety po różnych stronach linii, więc oba da się przeczytać.
 - **Przerywana linia celu.** Zakładka Wykres pojedynczego KPI rysuje cel przerywaną linią, tak jak zawsze mówił jej opis.
 - **Nazwy zespołów się mieszczą.** Kolumna zaznaczania na listach KPI zespołów jest tylko tak szeroka jak jej pole wyboru, a długa nazwa zespołu przechodzi do drugiego wiersza zamiast się ucinać.
-- **Samouczek.** "Jak działają KPI zespołów" ma nowy krok o zaznaczaniu KPI dla "Pokaż na wykresie" i "Wpisz dane".`,
+- **Samouczek.** "Jak działają KPI zespołów" ma nowy krok o zaznaczaniu KPI dla "Pokaż na wykresie" i "Wpisz dane".
+- **Logowanie jednokrotne.** Wywołanie dostawcy tożsamości anulowane dokładnie w chwili łączenia nie blokuje już jednego z niewielu połączeń na maksymalnie 10 sekund.`,
   },
   {
     version: "4.25.0",

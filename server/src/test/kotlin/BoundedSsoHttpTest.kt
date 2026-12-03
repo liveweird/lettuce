@@ -47,6 +47,10 @@ import kotlinx.coroutines.withTimeout
  * development, and failures that carry the scheme and host and nothing else. In-process plain-HTTP servers on 127.0.0.1
  * (the development-mode `allowHttp`); the untrusted-certificate case uses a throwaway keystore.
  */
+// The cancel-while-connecting race test: how many calls, and how late after the launch each one is cancelled.
+private const val ROUNDS = 400
+private const val MAX_CANCEL_DELAY_NANOS = 2_000_000L
+
 class BoundedSsoHttpTest {
 
     private class Fixture(configure: (HttpServer) -> Unit) : AutoCloseable {
@@ -342,6 +346,35 @@ class BoundedSsoHttpTest {
                 val elapsed = (System.nanoTime() - started) / 1_000_000
                 assertTrue(elapsed < 1_000, "the cancel returned in $elapsed ms, not after a read timeout")
                 assertFailsWith<CancellationException> { pending.await() }
+            }
+        }
+    }
+
+    @Test
+    fun `a call cancelled while its worker is still connecting never holds that worker until the read timeout`() {
+        // The race behind the v4.25.1 CI flake: a cancel that lands after the worker created its connection but before the
+        // socket is open finds nothing to disconnect, and the worker used to go on to connect and wait for a reply the
+        // provider never sends — held for the whole read timeout. Hundreds of calls cancelled at random instants around that
+        // window, against a peer that never answers: afterwards the pool must be idle long before the 30 s read timeout.
+        val release = CountDownLatch(1)
+        Fixture { server -> server.createContext("/held") { exchange -> release.await(); exchange.close() } }.use { fixture ->
+            try {
+                runBlocking {
+                    val pool = newSsoHttpExecutor()
+                    val client = BoundedSsoHttp(
+                        allowHttp = true, timeout = Duration.ofSeconds(30), deadline = Duration.ofSeconds(60), executor = pool,
+                    )
+                    val random = kotlin.random.Random(4251)
+                    repeat(ROUNDS) {
+                        val call = async(Dispatchers.Default) { runCatching { client.getJson("${fixture.base}/held") } }
+                        val until = System.nanoTime() + random.nextLong(MAX_CANCEL_DELAY_NANOS)
+                        while (System.nanoTime() < until) Thread.onSpinWait()
+                        call.cancelAndJoin()
+                    }
+                    withTimeout(5_000) { while (pool.activeCount > 0 || pool.queue.isNotEmpty()) delay(20) }
+                }
+            } finally {
+                release.countDown()
             }
         }
     }
