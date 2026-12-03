@@ -59,11 +59,11 @@ function countOf(text: string, char: string): number {
   return text.split(char).length - 1;
 }
 
-/** The digits of `integer` once `grouping` separators (which must sit in threes) are removed; `null` when the shape is not a number. */
+/** The digits of `integer` once `grouping` separators (which must sit in threes, the first group not starting with 0) are removed; `null` when the shape is not a number. */
 function integerDigits(integer: string, grouping: string | null): string | null {
   if (grouping === null) return /^\d*$/.test(integer) ? integer : null;
   const escaped = grouping.replace(".", "\\.");
-  if (!new RegExp(`^\\d{1,3}(?:${escaped}\\d{3})+$`).test(integer)) return null;
+  if (!new RegExp(`^[1-9]\\d{0,2}(?:${escaped}\\d{3})+$`).test(integer)) return null;
   return integer.split(grouping).join("");
 }
 
@@ -89,8 +89,11 @@ function parseMagnitude(body: string, locale: string): number | undefined {
   const separator = commas > 0 ? "," : ".";
   if (commas + dots > 1) return assemble(body, separator, undefined);
   const [integer, fraction] = body.split(separator);
-  // A lone separator is the decimal one — unless it is the locale's grouping character followed by exactly three digits.
-  if (separator === localeSeparators(locale).group && /^\d{3}$/.test(fraction)) return assemble(body, separator, undefined);
+  // A lone separator is the decimal one — unless it is the locale's grouping character followed by exactly three digits
+  // (and the integer part does not start with 0: `0,500` is a half, never 500).
+  if (separator === localeSeparators(locale).group && /^\d{3}$/.test(fraction) && !integer.startsWith("0")) {
+    return assemble(body, separator, undefined);
+  }
   return assemble(integer, null, fraction);
 }
 

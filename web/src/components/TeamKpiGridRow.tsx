@@ -1,5 +1,5 @@
-import { memo } from "react";
-import { Table, Text } from "@mantine/core";
+import { memo, useId } from "react";
+import { Table, Text, VisuallyHidden } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { formatIsoDate } from "../utils/datetime";
 import { formatGoalValue } from "../utils/goalValues";
@@ -12,6 +12,9 @@ import classes from "./TeamKpiGrid.module.css";
  * One date row of the grid. Memoised: the draft and the server errors are passed per row (`cells` / `errors` keep their identity
  * until THIS row changes), so a keystroke re-renders one row. Editable cells are plain text inputs carrying `data-row` / `data-col`
  * (and `data-date` / `data-kpi`) — the grid's delegated key, focus and paste handlers read them; read-only cells are plain text.
+ * A cell's accessible NAME is always "KPI, date"; its state or error (new value, changed, will be removed, "Enter a number", a
+ * server message) is a visually hidden note the input points at with `aria-describedby` (sighted users get the error outline and
+ * the status line under the table).
  */
 const TeamKpiGridRow = memo(function TeamKpiGridRow({
   date,
@@ -35,6 +38,7 @@ const TeamKpiGridRow = memo(function TeamKpiGridRow({
 }) {
   const { t } = useTranslation();
   const dateLabel = formatIsoDate(date, locale);
+  const noteIdPrefix = useId();
   return (
     <ResponsiveTable.Tr>
       <Table.Th scope="row" role="rowheader" data-primary className={classes.rowHeader}>
@@ -57,12 +61,13 @@ const TeamKpiGridRow = memo(function TeamKpiGridRow({
         const serverError = errors?.[kpiId];
         const message = describeCell(state, serverError, column, locale, t);
         const dataState = serverError ? "invalid" : state.kind === "unchanged" ? undefined : state.kind;
-        const kpiLabel = column.label;
+        const noteId = message ? `${noteIdPrefix}-${kpiId}` : undefined;
         return (
           <ResponsiveTable.Td key={kpiId} label={column.label} className={classes.cell} data-state={dataState}>
             <input
               type="text"
-              inputMode="decimal"
+              // A NUMBER may be negative and decimal-pad keyboards (iOS) have no minus sign; a PERCENTAGE never is.
+              inputMode={column.kpi.type === "PERCENTAGE" ? "decimal" : "text"}
               autoComplete="off"
               className={classes.input}
               data-row={row}
@@ -71,15 +76,13 @@ const TeamKpiGridRow = memo(function TeamKpiGridRow({
               data-kpi={kpiId}
               value={text ?? (saved === undefined ? "" : formatCellNumber(saved, locale))}
               placeholder={state.kind === "removed" ? formatCellNumber(state.old, locale) : undefined}
-              aria-label={
-                message
-                  ? t("teamKpi.grid.cellAriaState", { kpi: kpiLabel, date: dateLabel, state: message })
-                  : t("teamKpi.grid.cellAria", { kpi: kpiLabel, date: dateLabel })
-              }
+              aria-label={t("teamKpi.grid.cellAria", { kpi: column.label, date: dateLabel })}
+              aria-describedby={noteId}
               aria-invalid={dataState === "invalid" || undefined}
               onChange={(event) => onChange(date, kpiId, event.currentTarget.value)}
               onBlur={() => onCommit(date, kpiId)}
             />
+            {noteId && <VisuallyHidden id={noteId}>{message}</VisuallyHidden>}
           </ResponsiveTable.Td>
         );
       })}

@@ -1,10 +1,15 @@
 import { MAX_BATCH_CHANGES } from "../api/teamkpis";
 import { gridDates, parseCellNumber, type GridColumn, type GridDraft } from "./teamKpiGrid";
+import { foldDiacritics } from "./text";
 
 // Pasting a block copied from a spreadsheet into the data-entry grid — pure and all-or-nothing: an error changes nothing.
-// A DATED block (first cell of every row is a date) maps its value cells onto the grid's columns from the first one; a PLAIN
-// block (no dates) lands at the focused cell. Empty pasted cells never delete; pasted texts become typed text and go through the
-// same per-cell validation as typing. The grid never guesses a day/month order.
+// A DATED block (the first column holds dates) maps its value cells onto the grid's columns — by the header's labels when the
+// block has a header row that names the grid's columns, else by position from the first column; a PLAIN block (no dates) lands at
+// the focused cell, positionally: an empty row or cell of it SKIPS its place (it never shifts what follows) and never deletes.
+// The first row is a header ONLY when the block is dated (the rows below start with dates) or, in a plain block, when every
+// non-empty cell of it is a column label of the grid; anything else is data — a placeholder such as `-` or `n/a` lands as typed
+// text and is flagged by the per-cell validation like typed text. The grid never guesses a day/month order and never guesses a
+// header.
 
 type PasteErrorKey =
   | "teamKpi.grid.error.tooManyChanges"
@@ -23,7 +28,7 @@ interface PasteError {
 
 export type PasteResult =
   | { kind: "native" }
-  | { kind: "applied"; draft: GridDraft; skippedReadOnly: boolean }
+  | { kind: "applied"; draft: GridDraft; skippedReadOnly: boolean; mappedByPosition: boolean }
   | PasteError;
 
 /** The focused cell a plain block starts at (`col` = the column's index in the grid). */
@@ -46,16 +51,33 @@ interface PasteInput {
 
 const fail = (errorKey: PasteErrorKey, params?: Record<string, string | number>): PasteError => ({ kind: "error", errorKey, params });
 
-/** Rows on newlines (CRLF too, one trailing newline ignored), cells on tabs, cells trimmed, fully empty rows dropped. */
+/**
+ * Rows on newlines (CRLF too, one trailing newline ignored), cells on tabs, cells trimmed. Trailing empty cells of a row and
+ * trailing empty rows are dropped (a spreadsheet's trailing tab/newline is not content); an empty row in the middle or at the
+ * start stays, as `[]`, because a plain block is placed by position.
+ */
 function splitClipboard(text: string): string[][] {
   const normalized = text.replace(/\r\n?/g, "\n").replace(/\n$/, "");
-  return normalized
-    .split("\n")
-    .map((line) => line.split("\t").map((cell) => cell.trim()))
-    .filter((cells) => cells.some((cell) => cell !== ""));
+  const rows = normalized.split("\n").map((line) => {
+    const cells = line.split("\t").map((cell) => cell.trim());
+    while (cells.length > 0 && cells[cells.length - 1] === "") cells.pop();
+    return cells;
+  });
+  while (rows.length > 0 && rows[rows.length - 1].length === 0) rows.pop();
+  return rows;
 }
 
-const DATE_LIKE = /^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}$/;
+/** A date written in a shape this grid recognises as a date (readable or not): `2026-07-05`, `5.7.2026`, `1.2.26`, `2026-07-05 00:00`, `5-Jul-2026`, `Jul 5, 2026`. */
+const DATE_SHAPES = [
+  /^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}(?!\d)/,
+  /^\d{1,2}[\s.\-/]*\p{L}{3,}\.?[\s.\-/,]*\d{2,4}(?!\d)/u,
+  /^\p{L}{3,}\.?\s*\d{1,2}(?:st|nd|rd|th)?,?\s+\d{2,4}(?!\d)/u,
+];
+
+function looksLikeDate(text: string): boolean {
+  return DATE_SHAPES.some((shape) => shape.test(text));
+}
+
 const YEAR_FIRST = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/;
 const DOTTED_DAY_FIRST = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/;
 const SLASHED = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
@@ -138,14 +160,62 @@ function applyWrites(
   return { draft: { cells, addedDates }, skippedReadOnly };
 }
 
-function applyDated(rows: string[][], input: PasteInput): PasteResult {
+/** A block read against the grid: dated (`header` = the labels row above the dates, if any) or plain. */
+type Block =
+  | { kind: "dated"; header: string[] | null; rows: string[][] }
+  | { kind: "plain"; rows: string[][] };
+
+const fold = (text: string): string => foldDiacritics(text.replace(/\s+/g, " ").trim());
+
+/** The one grid column a header cell names (its "Team · Title" label, else its title alone), or `null` when none or several fit. */
+function columnNamedBy(cell: string, columns: readonly GridColumn[]): number | null {
+  const key = fold(cell);
+  if (key === "") return null;
+  const indices = (read: (column: GridColumn) => string) => columns.flatMap((column, index) => (fold(read(column)) === key ? [index] : []));
+  const byLabel = indices((column) => column.label);
+  const found = byLabel.length > 0 ? byLabel : indices((column) => column.kpi.title);
+  return found.length === 1 ? found[0] : null;
+}
+
+/** The grid column of every header cell, or `null` unless EACH cell names one column and no column is named twice. */
+function mapHeader(cells: readonly string[], columns: readonly GridColumn[]): number[] | null {
+  if (cells.length === 0) return null;
+  const mapped = cells.map((cell) => columnNamedBy(cell, columns));
+  if (mapped.some((index) => index === null) || new Set(mapped).size !== mapped.length) return null;
+  return mapped as number[];
+}
+
+/** Dated when the first column holds dates (a blank or plain-text first row above them is the header); else plain. */
+function readBlock(rows: string[][], input: PasteInput): Block {
+  const filled = rows.filter((row) => row.length > 0);
+  const [first, ...rest] = filled;
+  if (looksLikeDate(first[0])) return { kind: "dated", header: null, rows: filled };
+  if (rest.length > 0 && looksLikeDate(rest[0][0])) {
+    const headerLike = first[0] === "" || parseCellNumber(first[0], input.locale) === undefined;
+    return headerLike ? { kind: "dated", header: first, rows: rest } : { kind: "dated", header: null, rows: filled };
+  }
+  const namesColumns = rest.length > 0 && first.every((cell) => cell === "" || columnNamedBy(cell, input.columns) !== null);
+  return { kind: "plain", rows: namesColumns ? rows.slice(rows.indexOf(first) + 1) : rows };
+}
+
+/** The cells that would become changes: every non-empty value cell (a dated block's date column is not one). */
+function valueCellCount(block: Block): number {
+  const skip = block.kind === "dated" ? 1 : 0;
+  return block.rows.reduce((total, row) => total + row.slice(skip).filter((cell) => cell !== "").length, 0);
+}
+
+function applyDated({ header, rows }: Extract<Block, { kind: "dated" }>, input: PasteInput): PasteResult {
   const dates = readDates(rows.map((row) => row[0]), input.today);
   if (!Array.isArray(dates)) return dates;
-  if (Math.max(...rows.map((row) => row.length - 1)) > input.columns.length) return fail("teamKpi.grid.paste.tooManyColumns");
+  const byLabel = header ? mapHeader(header.slice(1), input.columns) : null;
+  const capacity = byLabel ? byLabel.length : input.columns.length;
+  if (Math.max(...rows.map((row) => row.length - 1)) > capacity) return fail("teamKpi.grid.paste.tooManyColumns");
   const known = new Set(gridDates(input.columns, input.draft));
-  const writes = rows.flatMap((row, index) => row.slice(1).map((text, col) => ({ date: dates[index], col, text })));
+  const writes = rows.flatMap((row, index) =>
+    row.slice(1).map((text, offset) => ({ date: dates[index], col: byLabel ? byLabel[offset] : offset, text })),
+  );
   const applied = applyWrites(input.draft, input.columns, writes, dates.filter((date) => !known.has(date)));
-  return { kind: "applied", ...applied };
+  return { kind: "applied", ...applied, mappedByPosition: header !== null && byLabel === null };
 }
 
 function applyPlain(rows: string[][], input: PasteInput): PasteResult {
@@ -155,26 +225,18 @@ function applyPlain(rows: string[][], input: PasteInput): PasteResult {
   if (start + rows.length > shownDates.length) return fail("teamKpi.grid.paste.tooManyRows");
   if (anchor.col + Math.max(...rows.map((row) => row.length)) > columns.length) return fail("teamKpi.grid.paste.tooManyColumns");
   const writes = rows.flatMap((row, index) => row.map((text, offset) => ({ date: shownDates[start + index], col: anchor.col + offset, text })));
-  return { kind: "applied", ...applyWrites(input.draft, columns, writes, []) };
-}
-
-/** A first row that is plain text (not blank, not a date, not a number) above more rows is a header. */
-function withoutHeader(rows: string[][], locale: string): string[][] {
-  const first = rows[0][0];
-  const isHeader = rows.length > 1 && first !== "" && !DATE_LIKE.test(first) && parseCellNumber(first, locale) === undefined;
-  return isHeader ? rows.slice(1) : rows;
+  return { kind: "applied", ...applyWrites(input.draft, columns, writes, []), mappedByPosition: false };
 }
 
 /**
  * Reads the clipboard text against the grid. `native` = a single cell (or nothing usable): let the browser paste into the input as
- * usual. `applied` = the new draft (and whether values aimed at read-only columns were skipped). `error` = refused, nothing changes.
+ * usual. `applied` = the new draft (whether values aimed at read-only columns were skipped, whether a dated block's header was
+ * ignored because it names no grid column). `error` = refused, nothing changes.
  */
 export function pasteIntoGrid(input: PasteInput): PasteResult {
   const rows = splitClipboard(input.text);
   if (rows.length === 0 || (rows.length === 1 && rows[0].length === 1)) return { kind: "native" };
-  if (rows.reduce((total, row) => total + row.length, 0) > MAX_BATCH_CHANGES) {
-    return fail("teamKpi.grid.error.tooManyChanges", { max: MAX_BATCH_CHANGES });
-  }
-  const body = withoutHeader(rows, input.locale);
-  return DATE_LIKE.test(body[0][0]) ? applyDated(body, input) : applyPlain(body, input);
+  const block = readBlock(rows, input);
+  if (valueCellCount(block) > MAX_BATCH_CHANGES) return fail("teamKpi.grid.error.tooManyChanges", { max: MAX_BATCH_CHANGES });
+  return block.kind === "dated" ? applyDated(block, input) : applyPlain(block.rows, input);
 }

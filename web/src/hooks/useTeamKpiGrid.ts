@@ -76,7 +76,7 @@ export interface TeamKpiGrid {
   draft: GridDraft;
   /** Every known date, newest first. */
   dates: string[];
-  /** The rows on screen: the newest window, plus every row with typed text or opened by the user. */
+  /** The rows on screen: the newest window, plus every row that has had typed text or been opened by the user (it stays for the session). */
   shownDates: string[];
   olderHidden: boolean;
   showOlder: () => void;
@@ -94,6 +94,8 @@ export interface TeamKpiGrid {
   setServerErrors: (errors: { kpiId: number; date: string; message: string }[]) => void;
   focusRequest: FocusRequest | null;
   requestFocus: (date: string, kpiId: number | null) => void;
+  /** Called once a request has been acted on, so a remounted table never replays it. */
+  clearFocusRequest: () => void;
 }
 
 /**
@@ -107,10 +109,19 @@ export function useTeamKpiGrid(columns: GridColumn[], locale: string): TeamKpiGr
   const [serverErrors, setServerErrorState] = useState<ServerCellErrors>({});
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
 
+  const [revealed, setRevealed] = useState<ReadonlySet<string>>(new Set());
+
   const dates = useMemo(() => gridDates(columns, draft), [columns, draft]);
+  // A row outside the window that the user typed into or opened stays on screen for the session: dropping it when its text is
+  // reverted or blurred away would make the focused row vanish under the user.
+  const wanted = useMemo(() => dates.filter((date) => date in draft.cells || draft.addedDates.includes(date)), [dates, draft]);
+  if (wanted.some((date) => !revealed.has(date))) {
+    // Derived state: adjusting it while rendering makes React re-render at once.
+    setRevealed(new Set([...revealed, ...wanted]));
+  }
   const shownDates = useMemo(
-    () => dates.filter((date, index) => index < windowSize || date in draft.cells || draft.addedDates.includes(date)),
-    [dates, windowSize, draft],
+    () => dates.filter((date, index) => index < windowSize || revealed.has(date) || wanted.includes(date)),
+    [dates, windowSize, revealed, wanted],
   );
   const { changes, invalid } = useMemo(() => collectChanges(columns, draft, locale), [columns, draft, locale]);
 
@@ -129,6 +140,7 @@ export function useTeamKpiGrid(columns: GridColumn[], locale: string): TeamKpiGr
   const requestFocus = useCallback((date: string, kpiId: number | null) => {
     setFocusRequest((current) => ({ date, kpiId, n: (current?.n ?? 0) + 1 }));
   }, []);
+  const clearFocusRequest = useCallback(() => setFocusRequest(null), []);
 
   const setCell = useCallback(
     (date: string, kpiId: number, text: string) => {
@@ -191,5 +203,6 @@ export function useTeamKpiGrid(columns: GridColumn[], locale: string): TeamKpiGr
     setServerErrors,
     focusRequest,
     requestFocus,
+    clearFocusRequest,
   };
 }

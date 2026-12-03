@@ -179,7 +179,6 @@
     "pasteHint": "Możesz wkleić blok skopiowany z arkusza: daty w pierwszej kolumnie, potem po jednej kolumnie na KPI, w kolejności widocznej tutaj.",
     "addDate": "Dodaj datę",
     "cellAria": "{{kpi}}, {{date}}",
-    "cellAriaState": "{{kpi}}, {{date}} — {{state}}",
     "state": {
       "added": "nowa wartość",
       "corrected": "zmieniona, było {{old}}",
@@ -219,7 +218,8 @@
       "ambiguousDates": "Daty we wklejonym bloku da się odczytać jako dzień/miesiąc albo miesiąc/dzień. Użyj formatu RRRR-MM-DD.",
       "futureDate": "Wklejony blok zawiera datę z przyszłości: {{date}}",
       "duplicateDate": "Wklejony blok zawiera datę {{date}} dwa razy.",
-      "skippedReadOnly": "Siatka pominęła wartości wklejone dla KPI tylko do odczytu."
+      "skippedReadOnly": "Siatka pominęła wartości wklejone dla KPI tylko do odczytu.",
+      "mappedByPosition": "Wklejony nagłówek nie pasuje do nazw KPI, więc kolumny wypełniono w kolejności widocznej tutaj."
     }
   }
 }

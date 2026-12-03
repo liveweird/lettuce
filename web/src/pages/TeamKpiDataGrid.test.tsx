@@ -135,11 +135,12 @@ describe("TeamKpiDataGrid", () => {
     await screen.findByRole("textbox", { name: /^Team AAA · KPI 1, Jul 10, 2026/ });
 
     type(cell("Coverage", "Jul 1, 2026"), "55,5");
-    expect(screen.getByRole("textbox", { name: "Team AAA · Coverage, Jul 1, 2026 — new value" })).toBeInTheDocument();
+    // The accessible NAME stays "KPI, date"; the changing state is the cell's description.
+    expect(screen.getByRole("textbox", { name: "Team AAA · Coverage, Jul 1, 2026", description: "new value" })).toBeInTheDocument();
     type(cell("KPI 1", "Jul 10, 2026"), "13");
-    expect(screen.getByRole("textbox", { name: "Team AAA · KPI 1, Jul 10, 2026 — changed, was 12" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Team AAA · KPI 1, Jul 10, 2026", description: "changed, was 12" })).toBeInTheDocument();
     type(cell("KPI 1", "Jul 1, 2026"), "");
-    expect(screen.getByRole("textbox", { name: "Team AAA · KPI 1, Jul 1, 2026 — will be removed, was 5" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Team AAA · KPI 1, Jul 1, 2026", description: "will be removed, was 5" })).toBeInTheDocument();
     expect(screen.getByText("3 unsaved changes")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
 
@@ -291,11 +292,15 @@ describe("TeamKpiDataGrid", () => {
     expect(screen.getByText("Fix 1 highlighted cell before saving.")).toBeInTheDocument();
     expect(cell("Coverage", "Jul 1, 2026")).toHaveFocus();
     expect(cell("Coverage", "Jul 1, 2026")).toHaveAttribute("aria-invalid", "true");
-    expect(cell("Coverage", "Jul 1, 2026").getAttribute("aria-label")).toContain("A percentage must be between 0 and 100");
+    expect(cell("Coverage", "Jul 1, 2026")).toHaveAccessibleName("Team AAA · Coverage, Jul 1, 2026");
+    expect(cell("Coverage", "Jul 1, 2026")).toHaveAccessibleDescription("A percentage must be between 0 and 100");
     expect(batchCalls(mockFetch)).toHaveLength(0);
 
     type(cell("Coverage", "Jul 1, 2026"), "abc");
-    expect(cell("Coverage", "Jul 1, 2026").getAttribute("aria-label")).toContain("Enter a number");
+    expect(cell("Coverage", "Jul 1, 2026")).toHaveAccessibleDescription("Enter a number");
+    expect(cell("KPI 1", "Jul 10, 2026")).toHaveAccessibleDescription("changed, was 12");
+    // A cell with nothing to say has no description at all.
+    expect(cell("KPI 1", "Jul 1, 2026")).not.toHaveAttribute("aria-describedby");
   });
 
   test("a 400 with itemized errors marks the right cells and keeps the typing", async () => {
@@ -316,7 +321,8 @@ describe("TeamKpiDataGrid", () => {
     expect(await screen.findByText("Fix 1 highlighted cell before saving.")).toBeInTheDocument();
     const marked = cell("Coverage", "Jul 1, 2026");
     expect(marked).toHaveAttribute("aria-invalid", "true");
-    expect(marked.getAttribute("aria-label")).toContain("A percentage must be between 0 and 100");
+    expect(marked).toHaveAccessibleName("Team AAA · Coverage, Jul 1, 2026");
+    expect(marked).toHaveAccessibleDescription("A percentage must be between 0 and 100");
     expect(marked).toHaveFocus();
     expect(marked.value).toBe("55");
     expect(cell("KPI 1", "Jul 10, 2026")).not.toHaveAttribute("aria-invalid");

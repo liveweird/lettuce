@@ -179,7 +179,6 @@
     "pasteHint": "You can paste a block copied from a spreadsheet: dates in the first column, then one column per KPI in the order shown here.",
     "addDate": "Add date",
     "cellAria": "{{kpi}}, {{date}}",
-    "cellAriaState": "{{kpi}}, {{date}} — {{state}}",
     "state": {
       "added": "new value",
       "corrected": "changed, was {{old}}",
@@ -215,7 +214,8 @@
       "ambiguousDates": "The dates in the pasted block can be read as day/month or month/day. Use YYYY-MM-DD.",
       "futureDate": "The pasted block contains a future date: {{date}}",
       "duplicateDate": "The pasted block contains the date {{date}} twice.",
-      "skippedReadOnly": "The grid skipped the values pasted for read-only KPIs."
+      "skippedReadOnly": "The grid skipped the values pasted for read-only KPIs.",
+      "mappedByPosition": "The pasted header doesn't match the KPI names, so the columns were filled in the order shown here."
     }
   }
 }

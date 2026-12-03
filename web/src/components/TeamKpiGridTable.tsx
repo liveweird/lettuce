@@ -44,13 +44,15 @@ export default function TeamKpiGridTable({ grid, columns, locale }: { grid: Team
 
   const editableCols = columns.flatMap((column, index) => (column.readOnly ? [] : [index]));
   const hasEditable = editableCols.length > 0;
-  const { focusRequest } = grid;
+  const { focusRequest, clearFocusRequest } = grid;
 
   useEffect(() => {
     if (!focusRequest) return;
     const byKpi = focusRequest.kpiId === null ? "" : `[data-kpi="${focusRequest.kpiId}"]`;
     wrapperRef.current?.querySelector<HTMLInputElement>(`input[data-date="${focusRequest.date}"]${byKpi}`)?.focus();
-  }, [focusRequest]);
+    // Consumed: a table that remounts (loading, error, back) must not replay it.
+    clearFocusRequest();
+  }, [focusRequest, clearFocusRequest]);
 
   function focusCell(row: number, col: number) {
     wrapperRef.current?.querySelector<HTMLInputElement>(`input[data-row="${row}"][data-col="${col}"]`)?.focus();
@@ -96,7 +98,13 @@ export default function TeamKpiGridTable({ grid, columns, locale }: { grid: Team
     if (result.kind === "native") return;
     event.preventDefault();
     if (result.kind === "error") setPasteNotice({ error: true, text: t(result.errorKey, result.params) });
-    else setPasteNotice(result.skippedReadOnly ? { error: false, text: t("teamKpi.grid.paste.skippedReadOnly") } : null);
+    else {
+      const notes = [
+        ...(result.skippedReadOnly ? [t("teamKpi.grid.paste.skippedReadOnly")] : []),
+        ...(result.mappedByPosition ? [t("teamKpi.grid.paste.mappedByPosition")] : []),
+      ];
+      setPasteNotice(notes.length > 0 ? { error: false, text: notes.join(" ") } : null);
+    }
   }
 
   function submitNewDate() {
