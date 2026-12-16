@@ -9,7 +9,6 @@ import { impactEntryCreateLink } from "../utils/impactLogLinks";
 import ImpactLogTable from "./ImpactLogTable";
 import EmptyCtaLink from "../components/EmptyCtaLink";
 import PageHeader from "../components/PageHeader";
-import TutorialButton from "../components/TutorialButton";
 
 const TABS = ["own", "managed"] as const;
 type ImpactLogTab = (typeof TABS)[number];
@@ -57,7 +56,6 @@ export default function ImpactLog() {
             >
               {t("impactLog.newEntry")}
             </Button>
-            <TutorialButton id="impactLog" tourId="impact-log-tutorial" />
           </>
         }
       />

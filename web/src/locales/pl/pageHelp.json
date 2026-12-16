@@ -1,0 +1,281 @@
+{
+  "dashboard": {
+    "title": "Pomoc dotycząca pulpitu",
+    "intro": "Karty Przełożeni, Osoby na równorzędnych stanowiskach, Podwładni i Moje zespoły pozwalają przechodzić między powiązanymi z Tobą osobami i zespołami. Aplikacja zapamiętuje na tym urządzeniu ostatnio wybraną kartę.",
+    "detail": "Otwórz osobę lub zespół, aby zobaczyć działania dostępne w ramach tej relacji. Osoby zarządzające mają dodatkowe skróty dotyczące podwładnych, a niedostępne obszary pozostają ukryte, gdy dana funkcja jest wyłączona."
+  },
+  "users": {
+    "title": "Pomoc dotycząca użytkowników",
+    "intro": "Przeszukuj katalog według nazwy i zawężaj wyniki według adresu e-mail, roli, statusu konta lub identyfikatora zewnętrznego. Otwórz nazwę osoby, aby przejść do jej profilu i działań zależnych od Waszej relacji.",
+    "detail": "Administratorzy mogą tworzyć i importować konta, a w menu wiersza edytować dane, ustawiać nowe hasło, wybierać dostęp do funkcji, dezaktywować, ponownie aktywować lub usuwać konto."
+  },
+  "userForm": {
+    "title": "Pomoc dotycząca kont użytkowników"
+  },
+  "userImport": {
+    "title": "Pomoc dotycząca importowania użytkowników"
+  },
+  "userDetails": {
+    "title": "Pomoc dotycząca szczegółów użytkownika"
+  },
+  "userFeatures": {
+    "title": "Pomoc dotycząca dostępu do funkcji"
+  },
+  "userTeams": {
+    "title": "Pomoc dotycząca zespołów użytkownika"
+  },
+  "teams": {
+    "title": "Pomoc dotycząca zespołów",
+    "intro": "Wyszukuj zespoły według nazwy lub filtruj je według bieżącej osoby zarządzającej. Otwórz nazwę zespołu, aby zobaczyć jego przełożonego, skład i dostępne działania.",
+    "detail": "Każda osoba może przeglądać zespoły; administratorzy mogą je tworzyć, edytować i usuwać. Historia okresów zarządzania i członkostwa jest przechowywana oddzielnie od bieżącego składu."
+  },
+  "teamForm": {
+    "title": "Pomoc dotycząca konfiguracji zespołu"
+  },
+  "teamDetails": {
+    "title": "Pomoc dotycząca szczegółów zespołu"
+  },
+  "teamHistory": {
+    "title": "Pomoc dotycząca historii zespołu"
+  },
+  "orgChart": {
+    "title": "Pomoc dotycząca struktury organizacji",
+    "intro": "Diagram łączy zespoły przez osoby nimi zarządzające i osobno pokazuje relacje zarządzania oraz członkostwa. Rozwijaj lub zwijaj zespoły i opcjonalnie pokaż nieaktywne osoby.",
+    "detail": "Pole Na dzień pozwala sprawdzić organizację w innej dacie. Widok historyczny może zawierać usunięte zespoły, które wtedy istniały; osoby bez datowanego powiązania z zespołem nie są na nim umieszczane."
+  },
+  "career": {
+    "title": "Pomoc dotycząca kariery",
+    "intro": "Moja kariera to oś czasu stanowisk, poziomów, ścieżek i kompetencji dostępna tylko do odczytu; przełożeni utrzymują ją z poziomu Twojego profilu.",
+    "detail": "Osoby zarządzające widzą również Piramidę zespołu, która porównuje bieżące położenie w strukturze kariery osób z ich hierarchii raportowania. Obszar kariery jest dostępny niezależnie od przełączników funkcji."
+  },
+  "userCareer": {
+    "title": "Pomoc dotycząca historii kariery"
+  },
+  "shares": {
+    "title": "Pomoc dotycząca udostępnionych materiałów",
+    "intro": "Widok Udostępnione zbiera udostępnione dokumenty, kalendarze dni wolnych oraz wyniki Pulsu. Udostępnienie daje dostęp tylko do odczytu. Może wygasnąć lub zakończyć się, gdy udostępniający/a straci dostęp.",
+    "detail": "W zakładce Udostępnione mi zobaczysz, co udostępniły Ci inne osoby. Możesz na przykład otworzyć udostępniony cel lub ocenę. Samo udostępnienie daje prawo odczytu, bez możliwości edycji ani dalszego udostępniania.",
+    "note": "W zakładce Udostępnione przeze mnie zobaczysz udostępnione przez siebie pozycje i wycofasz aktywne udostępnienia. Użyj filtrów typu i statusu, aby znaleźć konkretne pozycje."
+  },
+  "activity": {
+    "title": "Pomoc dotycząca Twojej aktywności",
+    "intro": "To chronologiczny rejestr Twoich działań: zmian dokumentów, udostępnień, operacji dotyczących nieobecności i kariery, wykonanych przez Ciebie zmian struktury zespołów oraz logowań. Nie jest to lista zmian dokonanych przez inne osoby w Twoich danych.",
+    "detail": "Filtruj według obszaru lub daty i przełączaj kolejność od najnowszych albo najstarszych. Łącza otwierają dane, które nadal możesz czytać; usunięte lub niedostępne dane zachowują opis, ale są oznaczone jako niedostępne, a wyłączone dla Ciebie obszary są pomijane."
+  },
+  "userActivity": {
+    "title": "Pomoc dotycząca aktywności użytkownika"
+  },
+  "password": {
+    "title": "Pomoc dotycząca zmiany hasła"
+  },
+  "notificationPreferences": {
+    "title": "Pomoc dotycząca ustawień powiadomień"
+  },
+  "changelog": {
+    "title": "Pomoc dotycząca nowości"
+  },
+  "notFound": {
+    "title": "Pomoc dotycząca tej strony"
+  },
+  "feedback": {
+    "title": "Feedback w skrócie"
+  },
+  "feedbackForm": {
+    "title": "Napisz feedback"
+  },
+  "feedbackRequest": {
+    "title": "Zamów feedback o tej osobie"
+  },
+  "feedbackAsk": {
+    "title": "Poproś o feedback o sobie"
+  },
+  "feedbackView": {
+    "title": "Przejrzyj feedback"
+  },
+  "personFeedback": {
+    "title": "Feedback powiązany z tą osobą"
+  },
+  "kudos": {
+    "title": "Pomoc dotycząca tablicy kudos",
+    "intro": "Kudos to publiczne wyrazy uznania udostępniane w organizacji. Na tablicy zobaczysz wyróżnione osoby, autora/kę każdego kudo i datę publikacji.",
+    "detail": "Wybierz Nowe kudo, aby wyróżnić w jednej wiadomości maksymalnie cztery osoby. Widoczność jest zawsze publiczna, dlatego przed wysłaniem sprawdź treść i odbiorców."
+  },
+  "kudoForm": {
+    "title": "Napisz kudo"
+  },
+  "oneOnOnes": {
+    "title": "Spotkania 1:1 w skrócie"
+  },
+  "oneOnOneForm": {
+    "title": "Rozpocznij spotkanie 1:1"
+  },
+  "oneOnOneEdit": {
+    "title": "Udokumentuj spotkanie 1:1"
+  },
+  "oneOnOneView": {
+    "title": "Przejrzyj spotkanie 1:1"
+  },
+  "personOneOnOnes": {
+    "title": "Historia 1:1 z tą osobą"
+  },
+  "goals": {
+    "title": "Cele w skrócie"
+  },
+  "goalForm": {
+    "title": "Zdefiniuj cel"
+  },
+  "goalView": {
+    "title": "Przejrzyj cel"
+  },
+  "personGoals": {
+    "title": "Cele powiązane z tą osobą"
+  },
+  "impactLog": {
+    "title": "Dziennik wpływu w skrócie"
+  },
+  "impactForm": {
+    "title": "Napisz wpis w dzienniku"
+  },
+  "impactView": {
+    "title": "Przejrzyj wpis w dzienniku"
+  },
+  "personImpact": {
+    "title": "Dziennik wpływu tej osoby"
+  },
+  "succession": {
+    "title": "Plany sukcesji w skrócie"
+  },
+  "successionForm": {
+    "title": "Utwórz plan sukcesji"
+  },
+  "successionView": {
+    "title": "Przejrzyj plan sukcesji"
+  },
+  "successionNomination": {
+    "title": "Zarządzaj nominacją"
+  },
+  "personSuccession": {
+    "title": "Plany sukcesji powiązane z tą osobą"
+  },
+  "teamKpis": {
+    "title": "KPI zespołów"
+  },
+  "kpiForm": {
+    "title": "Definiowanie KPI zespołu"
+  },
+  "kpiView": {
+    "title": "Szczegóły KPI"
+  },
+  "kpiCompare": {
+    "title": "Porównanie KPI zespołów"
+  },
+  "kpiData": {
+    "title": "Wprowadzanie danych KPI"
+  },
+  "teamKpiList": {
+    "title": "KPI wybranego zespołu"
+  },
+  "performance": {
+    "title": "Oceny okresowe"
+  },
+  "reviewForm": {
+    "title": "Tworzenie oceny okresowej"
+  },
+  "reviewView": {
+    "title": "Szczegóły oceny"
+  },
+  "reviewShare": {
+    "title": "Udostępnianie ocen okresowych"
+  },
+  "personReviews": {
+    "title": "Oceny wybranej osoby"
+  },
+  "reviewPeriods": {
+    "title": "Pomoc dotycząca okresów ocen",
+    "intro": "Oś czasu definiuje zakresy miesięcy używane w ocenach okresowych. Każda osoba może ją odczytać, a bieżący okres jest oznaczony dla szybkiej orientacji.",
+    "detail": "Osoby administrujące dodają kolejne okresy bez luk i nakładania. Można usunąć tylko najnowszy okres i tylko wtedy, gdy nie odwołuje się do niego żadna ocena."
+  },
+  "pulse": {
+    "title": "Badania pulsowe"
+  },
+  "pulseCycles": {
+    "title": "Pomoc dotycząca cykli badań pulsowych",
+    "intro": "Osoby administrujące planują tutaj okna badań dla organizacji. Cykl przechodzi z zaplanowanego do otwartego, a następnie zamkniętego; w danym momencie może istnieć tylko jeden niezakończony cykl.",
+    "detail": "Przed otwarciem sprawdź daty i pytanie rotacyjne. Zamknięcie udostępnia uprawnione wyniki zbiorcze, natomiast anulowanie kończy cykl bez tworzenia okresu wyników."
+  },
+  "daysOff": {
+    "title": "Dni wolne"
+  },
+  "daysOffForm": {
+    "title": "Rejestrowanie dni wolnych"
+  },
+  "daysOffShare": {
+    "title": "Udostępnianie kalendarzy wolnego"
+  },
+  "personDaysOff": {
+    "title": "Dni wolne wybranej osoby"
+  },
+  "publicHolidays": {
+    "title": "Pomoc dotycząca świąt i dni ustawowo wolnych",
+    "intro": "Te daty obowiązują w całej organizacji i nie pomniejszają budżetu dni wolnych. Każda osoba może odczytać kalendarz, a osoby administrujące mogą dodawać lub usuwać daty.",
+    "detail": "Zmiana rejestru wpływa tylko na przyszłe obliczenia kosztu. Wcześniej zarejestrowane dni wolne zachowują koszt obliczony podczas tworzenia."
+  },
+  "leavePools": {
+    "title": "Pomoc dotycząca rodzajów pul płatnego wolnego",
+    "intro": "Rodzaje pul określają kategorie płatnego wolnego, które osoby zarządzające mogą przyznawać. Każdy rodzaj ustala, czy niewykorzystane dni przechodzą na kolejny rok; domyślna pula jest zawsze dostępna i nie można jej zarchiwizować.",
+    "detail": "Osoby administrujące mogą dodawać, zmieniać nazwy i archiwizować rodzaje. Archiwizacja rodzaju innego niż domyślny archiwizuje też aktywne przydziały, ale wcześniejsze wpisy i historia budżetu zachowują nazwę puli."
+  },
+  "templates": {
+    "title": "Pomoc dotycząca szablonów feedbacku",
+    "intro": "Szablony dostarczają wielokrotnie używaną, uporządkowaną treść do feedbacku. Wyszukaj listę po nazwie i otwórz szablon, aby zobaczyć wyrenderowany podgląd.",
+    "detail": "Osoby administrujące mogą tworzyć, edytować i usuwać szablony. Pozostałe osoby mają widok tylko do odczytu i mogą używać treści jako wskazówki podczas pisania feedbacku."
+  },
+  "templateForm": {
+    "title": "Edycja szablonu feedbacku"
+  },
+  "templateView": {
+    "title": "Szablon feedbacku"
+  },
+  "dictionary": {
+    "title": "Słownik konfiguracyjny"
+  },
+  "careerPaths": {
+    "title": "Pomoc dotycząca ścieżek kariery",
+    "intro": "Ścieżki kariery to szerokie kierunki zawodowe używane w profilach kariery i powiązanych filtrach. Uporządkowana lista jest widoczna dla wszystkich i pokazuje bieżący język, gdy tłumaczenie jest dostępne.",
+    "detail": "Osoby administrujące utrzymują wszystkie obsługiwane tłumaczenia, dodają lub usuwają ścieżki i zmieniają kolejność. Zapis obejmuje cały słownik naraz."
+  },
+  "careerSpecializations": {
+    "title": "Pomoc dotycząca specjalizacji zawodowych",
+    "intro": "Specjalizacje opisują obszar wiedzy danej osoby i zasilają filtry związane z karierą. Uporządkowana lista jest wspólna dla całej organizacji.",
+    "detail": "Osoby administrujące utrzymują tłumaczenia, dodają lub usuwają wpisy i ustalają ich kolejność. Zapis stosuje wszystkie zmiany w tym słowniku jednocześnie."
+  },
+  "seniorityLevels": {
+    "title": "Pomoc dotycząca poziomów stanowisk",
+    "intro": "Poziomy stanowisk zapewniają wspólne etykiety rozwoju używane w profilach kariery i filtrach. Ich kolejność powinna odzwierciedlać przyjętą w organizacji ścieżkę rozwoju.",
+    "detail": "Osoby administrujące utrzymują każde obsługiwane tłumaczenie oraz mogą dodawać, usuwać i porządkować poziomy. Przed zapisem sprawdź pełną sekwencję słownika."
+  },
+  "pulseRotatingQuestions": {
+    "title": "Pomoc dotycząca pytań rotacyjnych badania pulsowego",
+    "intro": "Ten słownik dostarcza pytanie rotacyjne wyświetlane obok standardowych pytań badania pulsowego. Wpisy są uporządkowane i lokalizowane dla osób uczestniczących w badaniu.",
+    "detail": "Osoby administrujące mogą edytować tłumaczenia, dodawać lub usuwać pytania i zmieniać ich kolejność. Przed zapisem całej listy zadbaj o brzmienie odpowiednie do anonimowego raportowania zbiorczego."
+  },
+  "alerts": {
+    "title": "Pomoc dotycząca alertów",
+    "intro": "Ten rejestr dostępny dla osób administrujących steruje ogłoszeniami widocznymi w aplikacji. Filtruj po tytule lub aktywności i sprawdzaj początek oraz koniec każdego alertu.",
+    "detail": "Utwórz alert dla nowego ogłoszenia, edytuj jego treść lub okno widoczności albo usuń go, gdy nie powinien już pozostawać w rejestrze."
+  },
+  "alertForm": {
+    "title": "Edycja alertu"
+  },
+  "featureFlags": {
+    "title": "Pomoc dotycząca flag funkcji",
+    "intro": "Wybierz funkcję, aby sprawdzić, czy jest włączona dla każdej osoby. Szukaj po nazwie albo filtruj po stanie, adresie e-mail i zespole, aby zawęzić rejestr.",
+    "detail": "Osoby administrujące mogą przełączyć ustawienie jednej osoby albo włączyć lub wyłączyć funkcję dla wszystkich osób pasujących do bieżących filtrów. Działanie zbiorcze pokazuje liczbę osób i wymaga potwierdzenia."
+  },
+  "integrationClients": {
+    "title": "Pomoc dotycząca klientów integracji",
+    "intro": "Ten rejestr dla osób administrujących zawiera tożsamości techniczne do integracyjnego API GraphQL Lettuce tylko do odczytu. Pokazuje stan klienta, twórcę/czynię i ostatnie użycie, ale nigdy zapisane dane uwierzytelniające.",
+    "detail": "Po dodaniu klienta klucz API jest pokazany dokładnie raz. Skopiuj go bezpośrednio do zatwierdzonego menedżera sekretów — nigdy do kodu źródłowego, zgłoszenia ani czatu.",
+    "note": "Unieważnienie natychmiast zatrzymuje klucz i jest nieodwracalne. Aby obrócić dostęp, utwórz nowego klienta; włączenie punktu GraphQL pozostaje ustawieniem wdrożenia."
+  }
+}

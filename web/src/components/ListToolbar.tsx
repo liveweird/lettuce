@@ -8,6 +8,7 @@ import { FilterPanelBody, FilterToggle } from "./FilterPanel";
 import classes from "./ListToolbar.module.css";
 
 export type ListToolbarProps = {
+  tourId?: string;
   /** The collapsible filter panel: its controls, the active count on the toggle, and the
    *  view's storage key (the FilterPanel contract). `onClear` shows a "Clear filters" link
    *  while any filter is active. */
@@ -34,12 +35,12 @@ export type ListToolbarProps = {
  * secondary controls on the right, and the open filter panel spanning the width below. One
  * shape for every list, so filters are always found in the same place.
  */
-export default function ListToolbar({ filters, search, right }: ListToolbarProps) {
+export default function ListToolbar({ tourId, filters, search, right }: ListToolbarProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useFilterPanel(filters?.storageKey);
   const showClear = filters?.onClear != null && filters.activeCount > 0;
   return (
-    <Stack gap="sm">
+    <Stack gap="sm" data-tour={tourId}>
       <Group justify="space-between" align="center" wrap="wrap" gap="sm">
         <Group gap="xs" align="center" wrap="wrap" className={search ? classes.withSearch : classes.controls}>
           {search && (

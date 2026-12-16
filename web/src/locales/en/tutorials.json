@@ -1,4 +1,38 @@
 {
+  "illustrations": {
+    "carryOver": {
+      "previous": "Previous 1:1",
+      "open": "Open action item",
+      "next": "Next 1:1",
+      "carried": "Carried over",
+      "done": "Latest 1:1",
+      "resolved": "Resolved",
+      "description": "An open action item moves from the previous 1:1 into the next meeting and stays there until it is resolved."
+    },
+    "leaveBudget": {
+      "allowance": "Yearly allowance",
+      "carryOver": "Carry-over",
+      "corrections": "Corrections",
+      "used": "Used",
+      "remaining": "Remaining",
+      "description": "The remaining paid leave budget equals the yearly allowance plus carry-over, adjusted by corrections, minus used days."
+    },
+    "pulsePrivacy": {
+      "encrypted": "Encrypted responses",
+      "threshold": "3+",
+      "minimum": "responses per team",
+      "aggregate": "Team result",
+      "noNames": "Aggregates, no names",
+      "description": "Encrypted individual responses become an anonymous team aggregate only when at least three people respond."
+    },
+    "impactStory": {
+      "happened": "What happened",
+      "contribution": "My contribution",
+      "impact": "Why it mattered",
+      "evidence": "Evidence",
+      "description": "An impact entry tells one story in four parts: what happened, your contribution, why it mattered and the evidence."
+    }
+  },
   "feedbacks": {
     "launch": "How feedback works",
     "steps": {

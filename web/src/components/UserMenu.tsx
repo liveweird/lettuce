@@ -1,4 +1,5 @@
 import { Link as RouterLink } from "react-router-dom";
+import { useContext, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -19,7 +20,7 @@ import {
   IconBell,
   IconCheck,
   IconChevronDown,
-  IconHelp,
+  IconHelpCircle,
   IconHistory,
   IconKey,
   IconLogout,
@@ -31,8 +32,7 @@ import { useChangelogUnseen } from "../hooks/useChangelogSeen";
 import { useMenuTabExit } from "../hooks/useMenuTabExit";
 import { toggleTelemetryPanel, useTelemetryPanelOpen } from "../hooks/useTelemetryPanel";
 import DestructiveMenuItem from "./DestructiveMenuItem";
-import TutorialsSubmenu from "./TutorialsSubmenu";
-import { useTour } from "./tourSupport";
+import { TourContext } from "./tourSupport";
 
 const THEMES = [
   { value: "light", label: "appShell.account.themeLight" },
@@ -46,7 +46,7 @@ const NAME_SKELETON_WIDTH = 96;
 
 /**
  * The header account menu (v4.22.0): the signed-in user's identity (name, email, roles), then every account-scoped control - the
- * language, the colour scheme, Change password, Notification preferences, the tutorials, Replay the tour, the Changelog (with the
+ * language, the colour scheme, Change password, Notification preferences, the tutorial library, the Changelog (with the
  * what's-new marker), the ADMIN telemetry toggle - and Logout. Always rendered (even before - or without - the profile query
  * resolving), so Logout never depends on a successful GET /users/{id}.
  *
@@ -62,10 +62,11 @@ const NAME_SKELETON_WIDTH = 96;
 export default function UserMenu({ onLogout }: { onLogout: () => void }) {
   const { t, i18n } = useTranslation();
   const { colorScheme, setColorScheme } = useMantineColorScheme();
-  const { startTour } = useTour();
   const changelogUnseen = useChangelogUnseen();
   const telemetryOpen = useTelemetryPanelOpen();
   const tabExit = useMenuTabExit();
+  const tour = useContext(TourContext);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const userId = getUserId();
   const admin = isAdmin();
   const roles = getRoles();
@@ -93,7 +94,7 @@ export default function UserMenu({ onLogout }: { onLogout: () => void }) {
         <Menu.Target>
           {/* No aria-label: the name is the visible name plus a visually hidden "User menu" (WCAG 2.5.3 Label in Name - a label that
               replaces the visible words fails axe's label-content-name-mismatch). The avatar is decoration for the name beside it. */}
-          <UnstyledButton px={4} py={2} data-tour="user-menu">
+          <UnstyledButton ref={menuButton} px={4} py={2} data-tour="user-menu">
             <Group gap={6} wrap="nowrap">
               <Avatar name={data?.name} color="initials" size={28} radius="xl" aria-hidden />
               {isLoading ? (
@@ -170,10 +171,6 @@ export default function UserMenu({ onLogout }: { onLogout: () => void }) {
         >
           {t("appShell.nav.notificationPreferences")}
         </Menu.Item>
-        <TutorialsSubmenu />
-        <Menu.Item leftSection={<IconHelp size={14} />} onClick={startTour}>
-          {t("tour.replay")}
-        </Menu.Item>
         <Menu.Item
           component={RouterLink}
           to="/changelog"
@@ -188,6 +185,16 @@ export default function UserMenu({ onLogout }: { onLogout: () => void }) {
         >
           {t("appShell.nav.changelog")}
         </Menu.Item>
+        {tour && (
+          <Menu.Item
+            leftSection={<IconHelpCircle size={14} aria-hidden="true" />}
+            onClick={() => {
+              if (menuButton.current) tour.openLibrary(menuButton.current);
+            }}
+          >
+            {t("appShell.nav.tutorials")}
+          </Menu.Item>
+        )}
         {admin && (
           // ADMIN-only tooling, not a feature or a nav leaf (v4.20.0): a toggle for the shell's telemetry aside; the check mark (and
           // aria-current) says it is on.

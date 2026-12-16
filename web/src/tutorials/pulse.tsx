@@ -8,6 +8,8 @@
 // — the cycle machine (Scheduled → Open → Closed, Cancelled from anywhere) is an admin registry,
 // described in copy rather than rendered. See web/docs/tutorials.md for the
 // recipe this follows.
+import { Stack, Text } from "@mantine/core";
+import TutorialConceptIllustration from "../components/TutorialConceptIllustration";
 import type { TourStepDef } from "../components/tourSupport";
 import type { TutorialDef } from "./types";
 
@@ -38,6 +40,12 @@ const STEPS: readonly TourStepDef[] = [
     contentKey: "tutorials.pulse.steps.anonymity",
     placement: "center",
     feature: "PULSE_SURVEYS",
+    render: (text) => (
+      <Stack gap="sm">
+        <Text size="sm">{text}</Text>
+        <TutorialConceptIllustration kind="pulsePrivacy" />
+      </Stack>
+    ),
   },
   {
     target: '[data-tour="pulse-results"]',

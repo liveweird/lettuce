@@ -36,8 +36,8 @@ export default function Shares() {
       <PageHeader title={t("sharing.page.title")} description={t("sharing.page.description")} />
       <Tabs value={activeTab} onChange={selectTab} keepMounted={false}>
         <Tabs.List>
-          <Tabs.Tab value="withMe">{t("sharing.page.tab.withMe")}</Tabs.Tab>
-          <Tabs.Tab value="byMe">{t("sharing.page.tab.byMe")}</Tabs.Tab>
+          <Tabs.Tab value="withMe" data-tour="shares-with-me">{t("sharing.page.tab.withMe")}</Tabs.Tab>
+          <Tabs.Tab value="byMe" data-tour="shares-by-me">{t("sharing.page.tab.byMe")}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="withMe" pt="md">
           <Stack gap="md">

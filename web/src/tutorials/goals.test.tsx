@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { theme } from "../theme";
 import { cssVariablesResolver } from "../themeVariables";
 import AppDatesProvider from "../components/AppDatesProvider";
-import { buildSteps, TourContext } from "../components/tourSupport";
+import { buildSteps } from "../components/tourSupport";
 import { goalCreateLink } from "../utils/goalLinks";
 import { GOALS_TUTORIAL } from "./goals";
 import MyGoals from "../pages/MyGoals";
@@ -136,19 +136,14 @@ function pickerHandler(url: string): Response {
   return jsonResponse(200, { items: [], page: 1, pageSize: 100, total: 0 });
 }
 
-// A no-op TourContext — MyGoals' header TutorialButton needs one, and this suite pins the two
-// pages' anchors rather than the launcher's own wiring (covered in pages/MyGoals.test.tsx and
-// components/Tour.test.tsx). Both helpers assume `fetch` is already stubbed by the caller.
 function renderGoalsHub(route: string) {
   return render(
     <MantineProvider env="test" theme={theme} cssVariablesResolver={cssVariablesResolver}>
       <AppDatesProvider>
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-          <TourContext.Provider value={{ startTour: () => {}, startTutorial: () => {}, launchTutorial: () => {} }}>
-            <MemoryRouter initialEntries={[route]}>
-              <MyGoals />
-            </MemoryRouter>
-          </TourContext.Provider>
+          <MemoryRouter initialEntries={[route]}>
+            <MyGoals />
+          </MemoryRouter>
         </QueryClientProvider>
       </AppDatesProvider>
     </MantineProvider>,
@@ -198,7 +193,6 @@ describe("goal tutorial anchors exist on the real pages", () => {
       '[data-tour="goals-managed"]',
       '[data-tour="goals-filters"]',
       '[data-tour="goals-new"]',
-      '[data-tour="goals-tutorial"]',
     ]) {
       expect(document.querySelector(target), target).not.toBeNull();
     }

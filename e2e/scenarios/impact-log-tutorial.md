@@ -17,8 +17,8 @@
 1. Manager AAA signs in; the alert banner is collapsed first (a pre-existing active alert's
    expanded banner would overlay the header). They open the Impact log page; from here on every
    non-GET API request the page issues is recorded, to prove afterward that nothing was written.
-2. They click "How the impact log works" in the page header and click "Next" through every step
-   until "Done".
+2. They click the single contextual "How the impact log works" button in the app header; it starts
+   directly, with no page-local button or library dialog. They click "Next" until "Done".
    - *Expected*: exactly 12 steps for a manager (intro, My journal, its Filters, the New-entry
      action, the form's permanent title/period header, the form's step rail, the four sections'
      meaning, the form's Back/Next/Create actions, My subordinates' journals, its Filters, the

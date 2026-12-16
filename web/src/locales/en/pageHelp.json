@@ -1,0 +1,281 @@
+{
+  "dashboard": {
+    "title": "Help with Dashboard",
+    "intro": "Use Managers, Peers, Subordinates, and My teams to move between the people and teams connected to you. The app remembers your last tab on this device.",
+    "detail": "Open a person or team to see the actions available in that relationship. Managers get additional work links for their reports; unavailable areas stay hidden when a feature is disabled."
+  },
+  "users": {
+    "title": "Help with Users",
+    "intro": "Search the directory by name and narrow it by email, role, account status, or external identifier. Open a name for the person's profile and relationship-specific actions.",
+    "detail": "Administrators can create or import accounts and use each row's menu to edit details, reset a password, choose feature access, deactivate, reactivate, or delete an account."
+  },
+  "userForm": {
+    "title": "Help with user accounts"
+  },
+  "userImport": {
+    "title": "Help with importing users"
+  },
+  "userDetails": {
+    "title": "Help with user details"
+  },
+  "userFeatures": {
+    "title": "Help with feature access"
+  },
+  "userTeams": {
+    "title": "Help with a user's teams"
+  },
+  "teams": {
+    "title": "Help with Teams",
+    "intro": "Search teams by name or filter them by their current manager. Open a team name to see its manager, roster, and the actions available to you.",
+    "detail": "Everyone can browse teams; administrators can create, edit, or delete them. Dated manager and membership history is kept separately from the current roster."
+  },
+  "teamForm": {
+    "title": "Help with team setup"
+  },
+  "teamDetails": {
+    "title": "Help with team details"
+  },
+  "teamHistory": {
+    "title": "Help with team history"
+  },
+  "orgChart": {
+    "title": "Help with the organization chart",
+    "intro": "The chart connects teams through their managers and shows separate management and membership links. Expand or collapse teams and optionally include inactive people.",
+    "detail": "Use As of to inspect the organization on another date. Historical charts can include deleted teams that existed then; people without a dated team connection are not placed on that historical chart."
+  },
+  "career": {
+    "title": "Help with Career",
+    "intro": "My career is your read-only timeline of positions, levels, tracks, and competencies; your managers maintain it from your profile.",
+    "detail": "Managers also see Team pyramid, which compares the current career placement of people in their reporting structure. Career is available independently of feature switches."
+  },
+  "userCareer": {
+    "title": "Help with career history"
+  },
+  "shares": {
+    "title": "Help with Shared",
+    "intro": "Shared collects documents, days-off calendars and Pulse results that people have shared. A share grants read-only access. It can expire or end when the person who shared it loses access.",
+    "detail": "Shared with me lists what other people have shared with you. For example, you can open a shared goal or review. Sharing alone gives you no permission to edit it or share it onward.",
+    "note": "Shared by me lists what you have shared and lets you withdraw an active share. Use the type and status filters to find specific entries."
+  },
+  "activity": {
+    "title": "Help with My activity",
+    "intro": "This is your own chronological trail: document changes, shares, days-off and career actions, team-structure changes you made, and sign-ins. It is not a list of changes other people made to your records.",
+    "detail": "Filter by area or date and switch between newest and oldest first. Open links take you to records you can still read; deleted or inaccessible records remain described but show as no longer available, and areas disabled for you are omitted."
+  },
+  "userActivity": {
+    "title": "Help with user activity"
+  },
+  "password": {
+    "title": "Help with changing passwords"
+  },
+  "notificationPreferences": {
+    "title": "Help with notification preferences"
+  },
+  "changelog": {
+    "title": "Help with What's new"
+  },
+  "notFound": {
+    "title": "Help with this page"
+  },
+  "feedback": {
+    "title": "Feedback at a glance"
+  },
+  "feedbackForm": {
+    "title": "Write feedback"
+  },
+  "feedbackRequest": {
+    "title": "Request feedback about someone"
+  },
+  "feedbackAsk": {
+    "title": "Ask for feedback about yourself"
+  },
+  "feedbackView": {
+    "title": "Review feedback"
+  },
+  "personFeedback": {
+    "title": "Feedback connected with this person"
+  },
+  "kudos": {
+    "title": "Help with Kudos",
+    "intro": "Kudos are public recognition shared with the organization. Browse the wall to see who was recognized, who wrote each kudo, and when it was posted.",
+    "detail": "Use New kudo to recognize up to four people in one message. The visibility is fixed to Public, so review the text and recipients before sending."
+  },
+  "kudoForm": {
+    "title": "Write a kudo"
+  },
+  "oneOnOnes": {
+    "title": "1:1 meetings at a glance"
+  },
+  "oneOnOneForm": {
+    "title": "Start a 1:1 meeting"
+  },
+  "oneOnOneEdit": {
+    "title": "Document a 1:1 meeting"
+  },
+  "oneOnOneView": {
+    "title": "Review a 1:1 meeting"
+  },
+  "personOneOnOnes": {
+    "title": "1:1 history with this person"
+  },
+  "goals": {
+    "title": "Goals at a glance"
+  },
+  "goalForm": {
+    "title": "Define a goal"
+  },
+  "goalView": {
+    "title": "Review a goal"
+  },
+  "personGoals": {
+    "title": "Goals connected with this person"
+  },
+  "impactLog": {
+    "title": "Impact log at a glance"
+  },
+  "impactForm": {
+    "title": "Write a journal entry"
+  },
+  "impactView": {
+    "title": "Review a journal entry"
+  },
+  "personImpact": {
+    "title": "This person's impact log"
+  },
+  "succession": {
+    "title": "Succession plans at a glance"
+  },
+  "successionForm": {
+    "title": "Create a succession plan"
+  },
+  "successionView": {
+    "title": "Review a succession plan"
+  },
+  "successionNomination": {
+    "title": "Manage a successor nomination"
+  },
+  "personSuccession": {
+    "title": "Succession plans connected with this person"
+  },
+  "teamKpis": {
+    "title": "Team KPIs"
+  },
+  "kpiForm": {
+    "title": "Define a team KPI"
+  },
+  "kpiView": {
+    "title": "KPI details"
+  },
+  "kpiCompare": {
+    "title": "Compare team KPIs"
+  },
+  "kpiData": {
+    "title": "Enter KPI data"
+  },
+  "teamKpiList": {
+    "title": "A team's KPIs"
+  },
+  "performance": {
+    "title": "Performance reviews"
+  },
+  "reviewForm": {
+    "title": "Write a performance review"
+  },
+  "reviewView": {
+    "title": "Review details"
+  },
+  "reviewShare": {
+    "title": "Share performance reviews"
+  },
+  "personReviews": {
+    "title": "A person's performance reviews"
+  },
+  "reviewPeriods": {
+    "title": "Help with review periods",
+    "intro": "The timeline defines the month ranges used by performance reviews. Everyone can read it, and the current period is marked for quick orientation.",
+    "detail": "Administrators append periods without gaps or overlaps. Only the latest period can be removed, and only while no review refers to it."
+  },
+  "pulse": {
+    "title": "Pulse surveys"
+  },
+  "pulseCycles": {
+    "title": "Help with pulse cycles",
+    "intro": "Administrators schedule the organization's survey windows here. A cycle progresses from scheduled to open to closed; only one non-terminal cycle can exist at a time.",
+    "detail": "Check the dates and rotating question before opening a cycle. Closing makes eligible aggregate results available, while cancellation ends a cycle without turning it into a results period."
+  },
+  "daysOff": {
+    "title": "Days off"
+  },
+  "daysOffForm": {
+    "title": "Record days off"
+  },
+  "daysOffShare": {
+    "title": "Share days-off calendars"
+  },
+  "personDaysOff": {
+    "title": "A person's days off"
+  },
+  "publicHolidays": {
+    "title": "Help with public holidays",
+    "intro": "These organization-wide dates do not count against days-off budgets. Everyone can read the calendar; administrators can add or remove dates.",
+    "detail": "Changing the registry affects future cost calculations only. Already-recorded days-off entries keep the cost calculated when they were created."
+  },
+  "leavePools": {
+    "title": "Help with paid-leave pool kinds",
+    "intro": "Pool kinds define the paid-leave categories that managers can grant to people. Each kind controls whether unused days carry into the next year; the default pool is always available and cannot be archived.",
+    "detail": "Administrators can add, rename or archive kinds. Archiving a non-default kind also archives its active grants, but past entries and budget history keep the pool's name."
+  },
+  "templates": {
+    "title": "Help with feedback templates",
+    "intro": "Templates provide reusable, structured text for feedback. Search the list by name and open a template to preview its rendered content.",
+    "detail": "Administrators can create, edit and delete templates. Other users get a read-only view and can use the content as guidance when writing feedback."
+  },
+  "templateForm": {
+    "title": "Edit a feedback template"
+  },
+  "templateView": {
+    "title": "Feedback template"
+  },
+  "dictionary": {
+    "title": "Configuration dictionary"
+  },
+  "careerPaths": {
+    "title": "Help with career paths",
+    "intro": "Career paths are the broad professional tracks used in people's career profiles and related filters. The ordered list is visible to everyone and displays the current language when available.",
+    "detail": "Administrators maintain every supported translation, add or remove paths and reorder the list. Save applies the whole dictionary together."
+  },
+  "careerSpecializations": {
+    "title": "Help with career specializations",
+    "intro": "Specializations describe a person's area of expertise and power career-related filters. The ordered list is shared across the organization.",
+    "detail": "Administrators maintain translations, add or remove entries and arrange their order. Save applies all changes to this dictionary at once."
+  },
+  "seniorityLevels": {
+    "title": "Help with seniority levels",
+    "intro": "Seniority levels provide the shared progression labels used in career profiles and filters. Their order should follow the organization's intended progression.",
+    "detail": "Administrators maintain each supported translation and can add, remove or reorder levels. Review the full sequence before saving the dictionary."
+  },
+  "pulseRotatingQuestions": {
+    "title": "Help with pulse rotating questions",
+    "intro": "This dictionary supplies the rotating question used alongside the standard pulse survey questions. Entries are ordered and localized for survey participants.",
+    "detail": "Administrators can edit translations, add or remove questions and change their order. Keep wording suitable for anonymous aggregate reporting before saving the complete list."
+  },
+  "alerts": {
+    "title": "Help with Alerts",
+    "intro": "This administrator-only registry controls announcements shown in the app. Filter by title or active state, and check each alert's start and end bounds.",
+    "detail": "Create an alert for a new announcement, edit its content or visibility window, or delete it when it should no longer remain in the registry."
+  },
+  "alertForm": {
+    "title": "Edit an alert"
+  },
+  "featureFlags": {
+    "title": "Help with feature flags",
+    "intro": "Choose a feature to see whether it is enabled for each person. Search by name, or filter by state, email and team to focus the registry.",
+    "detail": "Administrators can toggle one person or enable or disable the feature for every person matching the current filters. Bulk actions show the affected count and require confirmation."
+  },
+  "integrationClients": {
+    "title": "Help with integration clients",
+    "intro": "This administrator-only registry contains technical identities for Lettuce's read-only GraphQL integration API. It shows each client's status, creator and last use; it never displays stored credentials.",
+    "detail": "When you add a client, its API key is shown exactly once. Copy it directly into an approved secret manager—never into source code, tickets or chat.",
+    "note": "Revocation stops the key immediately and cannot be undone. Create a new client to rotate access; whether the GraphQL endpoint is enabled remains a deployment setting."
+  }
+}

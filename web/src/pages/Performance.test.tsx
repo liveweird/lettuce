@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { useLocation } from "react-router-dom";
 import { renderWithProviders, screen, waitFor } from "../test/render";
-import { TourContext } from "../components/tourSupport";
 import Performance from "./Performance";
 import { jsonResponse } from "../test/http";
 
@@ -41,16 +40,8 @@ function reviewUrls(mockFetch: FetchMock): string[] {
     .filter((u) => u.startsWith("/api/v1/performance-reviews?"));
 }
 
-// The page's header now always renders a TutorialButton (useTour()), so every render needs a
-// TourContext — a no-op startTutorial by default; the launcher test below supplies a spy (the
-// MyGoals.test.tsx/DaysOff.test.tsx idiom).
-function renderPerformance(route = "/performance", startTutorial: (id: string) => void = () => {}) {
-  return renderWithProviders(
-    <TourContext.Provider value={{ startTour: () => {}, startTutorial, launchTutorial: () => {} }}>
-      <Performance />
-    </TourContext.Provider>,
-    { route },
-  );
+function renderPerformance(route = "/performance") {
+  return renderWithProviders(<Performance />, { route });
 }
 
 describe("Performance page", () => {
@@ -132,18 +123,6 @@ describe("Performance page", () => {
     expect(await screen.findByText("No performance reviews")).toBeInTheDocument();
     expect(reviewUrls(mockFetch).at(-1)).toContain("view=own");
     expect(screen.queryByRole("tab", { name: "Team's performance" })).not.toBeInTheDocument();
-  });
-
-  test("the tutorial launcher starts the performance reviews tutorial via useTour", async () => {
-    mockApi(mockFetch);
-    const startTutorial = vi.fn();
-    const user = userEvent.setup();
-    renderPerformance("/performance", startTutorial);
-
-    const launcher = await screen.findByRole("button", { name: "How performance reviews work" });
-    await user.click(launcher);
-
-    expect(startTutorial).toHaveBeenCalledWith("performanceReviews");
   });
 
   test("a disabled PERFORMANCE_REVIEWS feature redirects the page to / (v1.53.0)", async () => {

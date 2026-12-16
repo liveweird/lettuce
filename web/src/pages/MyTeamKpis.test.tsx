@@ -4,7 +4,6 @@ import { useLocation } from "react-router-dom";
 import { renderWithProviders, screen, waitFor } from "../test/render";
 import MyTeamKpis from "./MyTeamKpis";
 import { jsonResponse } from "../test/http";
-import { TourContext } from "../components/tourSupport";
 
 function LocationProbe() {
   const location = useLocation();
@@ -90,16 +89,8 @@ function kpiUrls(mockFetch: FetchMock): string[] {
     .filter((u) => u.startsWith("/api/v1/team-kpis?"));
 }
 
-// The page's header now always renders a TutorialButton (useTour()), so every render needs a
-// TourContext — a no-op startTutorial by default; the launcher test below supplies a spy (the
-// MyGoals.test.tsx idiom).
-function renderMyTeamKpis(route = "/team-kpis", startTutorial: (id: string) => void = () => {}) {
-  return renderWithProviders(
-    <TourContext.Provider value={{ startTour: () => {}, startTutorial, launchTutorial: () => {} }}>
-      <MyTeamKpis />
-    </TourContext.Provider>,
-    { route },
-  );
+function renderMyTeamKpis(route = "/team-kpis") {
+  return renderWithProviders(<MyTeamKpis />, { route });
 }
 
 describe("MyTeamKpis page", () => {
@@ -186,10 +177,10 @@ describe("MyTeamKpis page", () => {
     mockApi(mockFetch, { managerOfTeams: 1, kpis: [AAA_KPI] });
     const user = userEvent.setup();
     renderWithProviders(
-      <TourContext.Provider value={{ startTour: () => {}, startTutorial: () => {}, launchTutorial: () => {} }}>
+      <>
         <MyTeamKpis />
         <LocationProbe />
-      </TourContext.Provider>,
+      </>,
       { route: "/team-kpis" },
     );
 
@@ -233,18 +224,6 @@ describe("MyTeamKpis page", () => {
     expect(await screen.findByText("Team AAA")).toBeInTheDocument();
     expect(kpiUrls(mockFetch).at(-1)).toContain("view=own");
     expect(screen.queryByRole("tab", { name: "All teams" })).not.toBeInTheDocument();
-  });
-
-  test("the tutorial launcher starts the team KPIs tutorial via useTour", async () => {
-    mockApi(mockFetch);
-    const startTutorial = vi.fn();
-    const user = userEvent.setup();
-    renderMyTeamKpis("/team-kpis", startTutorial);
-
-    const launcher = await screen.findByRole("button", { name: "How team KPIs work" });
-    await user.click(launcher);
-
-    expect(startTutorial).toHaveBeenCalledWith("teamKpis");
   });
 
   test("a disabled TEAM_KPIS feature redirects the page to / (v1.53.0)", async () => {

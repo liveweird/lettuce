@@ -9,7 +9,6 @@ import { feedbackCreateLink } from "../utils/feedbackLinks";
 import FeedbackTable from "./FeedbackTable";
 import EmptyCtaLink from "../components/EmptyCtaLink";
 import PageHeader from "../components/PageHeader";
-import TutorialButton from "../components/TutorialButton";
 
 const TABS = ["received", "provided", "team"] as const;
 type FeedbackTab = (typeof TABS)[number];
@@ -56,7 +55,6 @@ export default function Feedback() {
             >
               {t("feedback.newFeedback")}
             </Button>
-            <TutorialButton id="feedbacks" tourId="feedback-tutorial" />
           </>
         }
       />

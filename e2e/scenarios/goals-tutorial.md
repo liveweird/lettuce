@@ -14,8 +14,8 @@
    expanded banner would overlay the header). They open the Goals page and note their current
    own goal total via the API, to prove afterward that nothing changed (the managed total is
    deliberately not compared: the parallel `goals.spec.ts` creates goals for AAA Two as Manager AAA).
-2. They click "How goals work" in the page header and click "Next" through every step until
-   "Done".
+2. They click the single contextual "How goals work" button in the app header; it starts the walk
+   directly, with no page-local button or library dialog. They click "Next" until "Done".
    - *Expected*: exactly 12 steps for a manager (intro, lifecycle, My goals, Filters, progress,
      Goals I've set, the New-goal form's setup and actions, the goal page's lifecycle actions, My
      subordinates, and My managers).

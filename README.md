@@ -19,7 +19,7 @@ peer-feedback tool now covers:
 - **Around it all** — teams with a transitive management chain, layered RBAC
   (admin, read-only HR auditor), per-user feature flags, opt-in email MFA, in-app
   notifications mirrored by email, admin broadcast alerts, dictionary-backed
-  career profiles, and a bilingual (English/Polish) UI with a guided tour.
+  career profiles, and a bilingual (English/Polish) UI with contextual walkthroughs.
 - **Integration API** — a read-only GraphQL endpoint for other systems (data
   warehouses, BI, HR tooling) with admin-issued API keys; see
   [Integration API](#integration-api-read-only-for-other-apps) below.
@@ -40,6 +40,12 @@ GraphQL contract at `server/src/main/resources/graphql/schema.graphqls`.
 Completed audit work, accepted decisions, and parked production topics are recorded
 in [Audit status](.claude/docs/audit-status.md).
 
+## Guided help
+
+Select the question mark beside Search to start the walkthrough for the current
+sidebar page. On forms and individual records, it explains the current view.
+The account menu's **Tutorials** entry lists the walkthroughs available to you
+and lets you replay the quick app tour.
 
 ## Running the whole stack (one command)
 

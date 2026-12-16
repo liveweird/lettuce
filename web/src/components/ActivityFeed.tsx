@@ -207,6 +207,7 @@ export default function ActivityFeed({ userId, storeKey }: { userId: number; sto
   return (
     <Stack gap="md">
       <ListToolbar
+        tourId="activity-toolbar"
         filters={{
           activeCount: activeFilterCount,
           storageKey: storeKey,

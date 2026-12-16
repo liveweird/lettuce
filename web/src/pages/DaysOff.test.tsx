@@ -4,7 +4,6 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { useLocation } from "react-router-dom";
 import { renderWithProviders } from "../test/render";
 import { jsonResponse } from "../test/http";
-import { TourContext } from "../components/tourSupport";
 import DaysOff from "./DaysOff";
 
 function LocationProbe() {
@@ -65,16 +64,8 @@ const BUDGET = {
   remaining: 17.5,
 };
 
-// The page's header now always renders a TutorialButton (useTour()), so every render needs a
-// TourContext — a no-op startTutorial by default; the launcher test below supplies a spy (the
-// MyGoals.test.tsx idiom).
-function renderDaysOff(route = "/days-off", startTutorial: (id: string) => void = () => {}) {
-  return renderWithProviders(
-    <TourContext.Provider value={{ startTour: () => {}, startTutorial, launchTutorial: () => {} }}>
-      <DaysOff />
-    </TourContext.Provider>,
-    { route },
-  );
+function renderDaysOff(route = "/days-off") {
+  return renderWithProviders(<DaysOff />, { route });
 }
 
 describe("DaysOff page", () => {
@@ -496,10 +487,10 @@ describe("DaysOff page", () => {
     try {
       setupMocks();
       renderWithProviders(
-        <TourContext.Provider value={{ startTour: () => {}, startTutorial: () => {}, launchTutorial: () => {} }}>
+        <>
           <DaysOff />
           <LocationProbe />
-        </TourContext.Provider>,
+        </>,
         { route: "/days-off" },
       );
 
@@ -669,10 +660,10 @@ describe("DaysOff page", () => {
     test("leaving the Calendar tab drops the calendar deep-link params from the URL", async () => {
       setupMocks({ managed: 0 });
       renderWithProviders(
-        <TourContext.Provider value={{ startTour: () => {}, startTutorial: () => {}, launchTutorial: () => {} }}>
+        <>
           <DaysOff />
           <SearchProbe />
-        </TourContext.Provider>,
+        </>,
         { route: "/days-off?tab=calendar&scope=shared&user=21" },
       );
       await screen.findByText("Pat Person");
@@ -682,14 +673,4 @@ describe("DaysOff page", () => {
     });
   });
 
-  test("the tutorial launcher starts the days-off tutorial via useTour", async () => {
-    setupMocks();
-    const startTutorial = vi.fn();
-    renderDaysOff("/days-off", startTutorial);
-
-    const launcher = await screen.findByRole("button", { name: "How days off work" });
-    await userEvent.click(launcher);
-
-    expect(startTutorial).toHaveBeenCalledWith("daysOff");
-  });
 });

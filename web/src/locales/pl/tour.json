@@ -1,5 +1,4 @@
 {
-  "replay": "Odtwórz przewodnik",
   "stepCounter": "Krok {{current}} z {{total}}",
   "nav": {
     "back": "Wstecz",
@@ -28,8 +27,9 @@
     "succession": "Plany sukcesji — Twoja prywatna przestrzeń planowania kluczowych stanowisk i ich następców.",
     "config": "Konfiguracja — użytkownicy, zespoły, struktura organizacji, szablony feedbacku i rejestry; administratorzy zarządzają tu też cyklami pulsu, flagami funkcji, klientami integracji i alertami.",
     "dictionaries": "Słowniki — wspólne listy, z których korzysta aplikacja: ścieżki kariery, specjalizacje, poziomy zaszeregowania i pytania ankiety pulsu.",
+    "tutorials": "Samouczki — skorzystaj z pomocy dotyczącej bieżącej strony. Otwórz Samouczki w menu konta, by przejrzeć wszystkie przewodniki lub odtworzyć krótką prezentację.",
     "search": "Szukaj lub przejdź do dowolnej strony — albo wciśnij ⌘K / Ctrl K, gdy nie piszesz w polu.",
     "notifications": "Powiadomienia — dzwonek zaświeci się, gdy coś będzie Cię dotyczyć.",
-    "userMenu": "Menu Twojego konta — język, motyw, Twoje hasło, ustawienia powiadomień, samouczki, historia zmian, ponowne odtworzenie tego przewodnika i wylogowanie. To wszystko! W każdej chwili możesz odtworzyć ten przewodnik stąd — a na każdej stronie funkcji znajdziesz przycisk pokazujący, jak ona działa."
+    "userMenu": "Menu Twojego konta — zmień język, motyw, hasło lub ustawienia powiadomień, sprawdź historię zmian albo się wyloguj."
   }
 }

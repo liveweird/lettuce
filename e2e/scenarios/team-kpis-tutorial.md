@@ -17,8 +17,8 @@
 1. Manager AAA signs in; the alert banner is collapsed first (a pre-existing active alert's
    expanded banner would overlay the header). They open the Team KPIs page; from here on every
    non-GET API request the page issues is recorded, to prove afterward that nothing was written.
-2. They click "How team KPIs work" in the page header and click "Next" through every step until
-   "Done".
+2. They click the single contextual "How team KPIs work" button in the app header; it starts
+   directly, with no page-local button or library dialog. They click "Next" until "Done".
    - *Expected*: exactly 15 steps for a manager (intro, the lifecycle diagram, My teams' KPIs, its
      Filters, the KPI data tab, the Graph tab, ticking KPIs for the comparison chart and the data
      grid (v4.25.1), Managed KPIs, its Filters with the Reports scope,

@@ -74,7 +74,7 @@ export default defineConfig({
             // path (`i18n-<lang>`), so a new shipped language needs no config edit. EN stays in `i18n`.
             {
               name: (id: string) => {
-                const m = /src[\\/]locales[\\/](?!en[\\/])([^\\/]+)[\\/]|node_modules[\\/]dayjs[\\/]locale[\\/](?!en\.)([^\\/.]+)\.js/.exec(id);
+                const m = /src[\\/]locales[\\/](?!en[\\/])([^\\/]+)[\\/](?!pageHelpDetails\.json$)|node_modules[\\/]dayjs[\\/]locale[\\/](?!en\.)([^\\/.]+)\.js/.exec(id);
                 const lang = m?.[1] ?? m?.[2];
                 return lang ? `i18n-${lang}` : null;
               },

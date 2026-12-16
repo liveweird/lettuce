@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import dayjs from "dayjs";
+import enPageHelp from "./locales/en/pageHelp.json";
+import enPageHelpDetails from "./locales/en/pageHelpDetails.json";
+import plPageHelp from "./locales/pl/pageHelp.json";
+import plPageHelpDetails from "./locales/pl/pageHelpDetails.json";
 
 // Every test below imports a FRESH copy of ./i18n (EN only, nothing registered, its own load/token state)
 // so the lazy paths are exercised for real instead of being masked by an earlier load.
@@ -15,6 +19,18 @@ afterEach(() => {
 });
 
 describe("lazy language bundles", () => {
+  it("keeps lazy help IDs aligned with both locales' title-only eager entries", () => {
+    const titleOnlyIds = (pageHelp: Record<string, object>) => Object.entries(pageHelp)
+      .filter(([, value]) => !("intro" in value) && !("detail" in value))
+      .map(([id]) => id)
+      .sort();
+    const enDetailIds = Object.keys(enPageHelpDetails).sort();
+
+    expect(Object.keys(plPageHelpDetails).sort()).toEqual(enDetailIds);
+    expect(titleOnlyIds(enPageHelp)).toEqual(enDetailIds);
+    expect(titleOnlyIds(plPageHelp)).toEqual(enDetailIds);
+  });
+
   it("a fresh instance ships only EN; loadLanguage registers PL once and shares the load", async () => {
     const fresh = await freshI18n();
     expect(fresh.default.hasResourceBundle("pl", "translation")).toBe(false);
@@ -39,6 +55,17 @@ describe("lazy language bundles", () => {
     const fresh = await freshI18n();
     await expect(fresh.loadLanguage("en")).resolves.toBeUndefined();
     expect(fresh.default.hasResourceBundle("pl", "translation")).toBe(false);
+  });
+
+  it("loads contextual-help details separately in English and Polish", async () => {
+    const fresh = await freshI18n();
+    await fresh.loadLanguage("pl");
+    expect(fresh.default.getResource("en", "translation", "pageHelpDetails")).toBeUndefined();
+    expect(fresh.default.getResource("pl", "translation", "pageHelpDetails")).toBeUndefined();
+
+    await fresh.loadPageHelpDetails("pl");
+    expect(fresh.default.t("pageHelpDetails.goalForm.intro", { lng: "en" })).toContain("eligible team member");
+    expect(fresh.default.t("pageHelpDetails.goalForm.intro", { lng: "pl" })).toContain("członka zespołu");
   });
 
   it("a failed load is not cached: the next call retries and succeeds", async () => {

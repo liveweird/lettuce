@@ -9,7 +9,6 @@ import { goalCreateLink } from "../utils/goalLinks";
 import GoalTable from "./GoalTable";
 import EmptyCtaLink from "../components/EmptyCtaLink";
 import PageHeader from "../components/PageHeader";
-import TutorialButton from "../components/TutorialButton";
 
 const TABS = ["own", "managed"] as const;
 type GoalsTab = (typeof TABS)[number];
@@ -60,7 +59,6 @@ export default function MyGoals() {
                 {t("goal.newGoal")}
               </Button>
             )}
-            <TutorialButton id="goals" tourId="goals-tutorial" />
           </>
         }
       />

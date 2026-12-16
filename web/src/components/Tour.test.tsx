@@ -6,6 +6,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MantineProvider } from "@mantine/core";
 import type { ReactNode } from "react";
 import { theme } from "../theme";
+import { useDiscardGuard } from "../hooks/useDiscardGuard";
+import DiscardGuard from "./DiscardGuard";
 
 // Stub react-joyride (it measures DOM rects under a real browser) and capture the props it receives.
 // While the tour is running we render the supplied custom `tooltipComponent` with minimal fake
@@ -44,6 +46,7 @@ vi.mock("react-joyride", async () => {
 });
 
 import { TourProvider, TourTooltip } from "./Tour";
+import TutorialButton from "./TutorialButton";
 import {
   TourActionsContext,
   useTour,
@@ -105,7 +108,7 @@ const controlsWithStatus = (status: string) => ({ info: () => ({ status }) });
 
 function Replayer() {
   const { startTour } = useTour();
-  return <button onClick={startTour}>replay</button>;
+  return <button onClick={() => startTour()}>replay</button>;
 }
 
 // Starts the feedback tutorial — the only tutorial registered today, so it stands in for
@@ -119,6 +122,11 @@ function TutorialStarter() {
 function TutorialLauncher() {
   const { launchTutorial } = useTour();
   return <button onClick={() => launchTutorial("feedbacks")}>launch-tutorial</button>;
+}
+
+function LibraryLauncher() {
+  const { openLibrary } = useTour();
+  return <button onClick={({ currentTarget }) => openLibrary(currentTarget)}>Browse tutorials</button>;
 }
 
 // A launch whose navigation is overtaken by another one before the home ever shows — the shape a
@@ -145,11 +153,11 @@ function LocationProbe() {
 
 // TourProvider uses react-router's useNavigate (to switch tabs/routes) and a react-query query
 // (to detect managers), so it must render inside both a Router and a QueryClientProvider.
-const renderTour = (ui: ReactNode) =>
+const renderTour = (ui: ReactNode, path = "/") =>
   render(
     <MantineProvider env="test" theme={theme}>
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter>{ui}</MemoryRouter>
+        <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
       </QueryClientProvider>
     </MantineProvider>,
   );
@@ -178,13 +186,13 @@ describe("Tour", () => {
     vi.unstubAllGlobals();
   });
 
-  test("buildSteps resolves content through the translator and includes the full menu (20 manager / 19 non-manager)", () => {
+  test("buildSteps resolves content through the translator and includes the full menu (21 manager / 20 non-manager)", () => {
     const t = (k: string) => k;
     const manager = buildSteps(TOUR_STEPS, t, true);
     const nonManager = buildSteps(TOUR_STEPS, t, false);
 
-    expect(manager).toHaveLength(20);
-    expect(nonManager).toHaveLength(19);
+    expect(manager).toHaveLength(21);
+    expect(nonManager).toHaveLength(20);
     // Config is present for everyone — it is no longer admin-gated.
     expect(nonManager.some((s) => s.target === '[data-tour="nav-config"]')).toBe(true);
     // Content is resolved through the translator.
@@ -207,11 +215,14 @@ describe("Tour", () => {
     expect(targets.indexOf('[data-tour="nav-team-kpis"]')).toBe(targets.indexOf('[data-tour="nav-activity"]') + 1);
   });
 
-  test("the header stops run left to right - search, bell, account menu - and the account menu closes the tour (v4.22.0)", () => {
+  test("the header stops run left to right and the account menu closes the tour", () => {
     const targets = TOUR_STEPS.map((s) => s.target);
-    expect(targets.slice(-3)).toEqual(['[data-tour="search"]', '[data-tour="notifications"]', '[data-tour="user-menu"]']);
-    // The language, theme and replay icons left the header: no stop may point at their old anchors.
-    for (const gone of ["language", "theme", "replay"]) expect(targets).not.toContain(`[data-tour="${gone}"]`);
+    expect(targets.slice(-4)).toEqual([
+      '[data-tour="tutorials"]',
+      '[data-tour="search"]',
+      '[data-tour="notifications"]',
+      '[data-tour="user-menu"]',
+    ]);
   });
 
   test("buildSteps gates only the Succession step on being a manager", () => {
@@ -260,7 +271,7 @@ describe("Tour", () => {
     expect(manager.some((s) => s.target === '[data-tour="synthetic-manager-only"]')).toBe(true);
   });
 
-  test("buildSteps drops a disabled feature's step (19 manager / 18 non-manager) and renumbers against the shrunk total", () => {
+  test("buildSteps drops a disabled feature's step (20 manager / 19 non-manager) and renumbers against the shrunk total", () => {
     // A translator that honours interpolation, so we can read the computed current/total.
     const t = (k: string, o?: Record<string, unknown>) => (o ? `${o.current}/${o.total}` : k);
 
@@ -270,8 +281,8 @@ describe("Tour", () => {
       const nonManager = buildSteps(TOUR_STEPS, t, false);
 
       expect(manager.some((s) => s.target === '[data-tour="nav-my-goals"]')).toBe(false);
-      expect(manager).toHaveLength(19);
-      expect(nonManager).toHaveLength(18);
+      expect(manager).toHaveLength(20);
+      expect(nonManager).toHaveLength(19);
       // The "Step X of Y" numbering shrinks with the filtered total.
       const total = manager.length;
       expect(manager[0].title).toBe(`1/${total}`);
@@ -281,7 +292,7 @@ describe("Tour", () => {
     }
   });
 
-  test("buildSteps with every feature disabled keeps only the 10 non-feature steps", () => {
+  test("buildSteps with every feature disabled keeps only the 11 non-feature steps", () => {
     localStorage.setItem(
       "lettuce.auth.disabledFeatures",
       JSON.stringify([
@@ -308,11 +319,12 @@ describe("Tour", () => {
         '[data-tour="nav-activity"]',
         '[data-tour="nav-config"]',
         '[data-tour="nav-dictionaries"]',
+        '[data-tour="tutorials"]',
         '[data-tour="search"]',
         '[data-tour="notifications"]',
         '[data-tour="user-menu"]',
       ]);
-      expect(steps).toHaveLength(10);
+      expect(steps).toHaveLength(11);
     } finally {
       localStorage.removeItem("lettuce.auth.disabledFeatures");
     }
@@ -468,8 +480,7 @@ describe("Tour", () => {
 
     await userEvent.click(screen.getByText("Abandon"));
     expect(hasSeenTour(7)).toBe(true);
-    // Abandon bumps tourKey, so the (already-loaded) Joyride stays mounted with run=false.
-    expect(lastProps().run).toBe(false);
+    expect(screen.queryByText("Abandon")).not.toBeInTheDocument();
 
     // Replay re-runs it even though Abandon marked it seen.
     await userEvent.click(screen.getByText("replay"));
@@ -601,6 +612,104 @@ describe("Tour", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("/feedback?tab=provided");
   });
 
+  test("header help starts the current hub's tutorial directly, including on another tab", async () => {
+    localStorage.setItem("lettuce.tour.seen.7", "1");
+    renderTour(
+      <TourProvider>
+        <TutorialButton />
+        <LocationProbe />
+      </TourProvider>,
+      "/feedback/?tab=provided",
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "How feedback works" }));
+
+    await waitFor(() => expect(lastProps().steps).toHaveLength(9));
+    expect(screen.getByText("tour body")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Quick app tour" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent("/feedback/?tab=provided");
+  });
+
+  test("the account library mirrors the sidebar when a feature is disabled", async () => {
+    localStorage.setItem("lettuce.tour.seen.7", "1");
+    localStorage.setItem("lettuce.auth.disabledFeatures", JSON.stringify(["FEEDBACKS"]));
+    renderTour(
+      <TourProvider>
+        <LibraryLauncher />
+      </TourProvider>,
+      "/feedback",
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Browse tutorials" }));
+
+    expect(screen.getByRole("dialog", { name: "Tutorials" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Quick app tour" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "How goals work" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "How feedback works" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "How succession plans work" })).not.toBeInTheDocument();
+  });
+
+  test("opening the library from the quick tour replaces its active dialog", async () => {
+    renderTour(
+      <TourProvider>
+        <LibraryLauncher />
+      </TourProvider>,
+    );
+    expect(await screen.findByText("tour body")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Browse tutorials" }));
+
+    expect(screen.queryByText("tour body")).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Tutorials" })).toBeVisible();
+    expect(hasSeenTour(7)).toBe(true);
+  });
+
+  test("cancelling a library launch from a dirty form returns focus to its launcher", async () => {
+    localStorage.setItem("lettuce.tour.seen.7", "1");
+    function DirtyForm() {
+      const { guardProps } = useDiscardGuard({ isDirty: true, to: "/goals" });
+      return <DiscardGuard {...guardProps} />;
+    }
+    const router = createMemoryRouter(
+      [{ path: "*", element: <TourProvider><LibraryLauncher /><DirtyForm /></TourProvider> }],
+      { initialEntries: ["/goals/new"] },
+    );
+    render(
+      <MantineProvider env="test" theme={theme}>
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </MantineProvider>,
+    );
+    const user = userEvent.setup();
+    const trigger = screen.getByRole("button", { name: "Browse tutorials" });
+    await user.click(trigger);
+    await user.click(screen.getByRole("button", { name: "How feedback works" }));
+    await user.click(await screen.findByRole("button", { name: "Keep editing" }));
+
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(router.state.location.pathname).toBe("/goals/new");
+    expect(joyrideSpy).not.toHaveBeenCalled();
+  });
+
+  test("header help on a form shows that view's instructions in place", async () => {
+    localStorage.setItem("lettuce.tour.seen.7", "1");
+    renderTour(
+      <TourProvider>
+        <TutorialButton pageHelp="goalForm" />
+        <LocationProbe />
+      </TourProvider>,
+      "/goals/new",
+    );
+    const trigger = screen.getByRole("button", { name: "Define a goal" });
+    await userEvent.click(trigger);
+    expect(screen.getByRole("dialog", { name: "Define a goal" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Quick app tour" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent("/goals/new");
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
   test("a launch overtaken by a navigation elsewhere is dropped, never started later", async () => {
     const user = userEvent.setup();
     // Seen already, so the whirlwind's own auto-start stays out of the "nothing ran" check.
@@ -675,7 +784,7 @@ describe("Tour", () => {
     await waitFor(() =>
       expect(screen.getByTestId("location")).toHaveTextContent("/feedback?tab=received"),
     );
-    expect(lastProps().run).toBe(false);
+    expect(screen.queryByText("Abandon")).not.toBeInTheDocument();
   });
 
   test("startTour after a tutorial rebuilds the whirlwind's step list", async () => {
@@ -787,21 +896,18 @@ describe("TourTooltip", () => {
     // tooltipProps (spread onto the Paper) carries role="dialog", so the Paper itself is the
     // dialog-role element — a robust handle regardless of Mantine's injected <style> tags.
     renderWithProviders(<TourTooltip {...makeTooltipProps()} />);
-    const plainPaper = screen.getByRole("dialog");
+    const plainPaper = screen.getByRole("dialog", { name: "Tutorials" });
     cleanup();
 
     const richProps = makeTooltipProps({
       step: { title: "Step 2 of 3", content: <svg data-testid="diagram" role="img" /> } as never,
     });
     renderWithProviders(<TourTooltip {...richProps} />);
-    const richPaper = screen.getByRole("dialog");
+    const richPaper = screen.getByRole("dialog", { name: "Tutorials" });
 
     // An SVG inside Mantine Text's <p> is invalid HTML, so rich content skips it entirely.
     expect(screen.getByTestId("diagram")).toBeInTheDocument();
-    // The wide box (maw=560) beats the ordinary text box (maw=360) — implementation-agnostic:
-    // just assert the rich Paper is strictly wider, not a pinned unit/value. Mantine renders
-    // `maw` as `max-width: calc(<rem> * var(--mantine-scale))`, not a bare px/rem value.
-    const remValue = (style: string) => Number(/calc\(([\d.]+)rem/.exec(style)?.[1] ?? NaN);
-    expect(remValue(richPaper.style.maxWidth)).toBeGreaterThan(remValue(plainPaper.style.maxWidth));
+    expect(plainPaper.style.maxWidth).toBe("min(360px, calc(100vw - 24px))");
+    expect(richPaper.style.maxWidth).toBe("min(560px, calc(100vw - 24px))");
   });
 });

@@ -8,7 +8,6 @@ import { useCurrentPath } from "../hooks/useCurrentPath";
 import { successionPlanCreateLink } from "../utils/successionLinks";
 import SuccessionPlanTable from "./SuccessionPlanTable";
 import PageHeader from "../components/PageHeader";
-import TutorialButton from "../components/TutorialButton";
 
 const TABS = ["own", "team"] as const;
 type SuccessionTab = (typeof TABS)[number];
@@ -62,7 +61,6 @@ export default function SuccessionPlans() {
                 {t("succession.newPlan")}
               </Button>
             )}
-            <TutorialButton id="succession" tourId="succession-tutorial" />
           </>
         }
       />

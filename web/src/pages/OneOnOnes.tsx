@@ -9,7 +9,6 @@ import { useIsManager } from "../hooks/useIsManager";
 import OneOnOneTable from "./OneOnOneTable";
 import OpenActionItemsTable from "./OpenActionItemsTable";
 import PageHeader from "../components/PageHeader";
-import TutorialButton from "../components/TutorialButton";
 
 const TABS = ["own", "managed", "team", "action-items"] as const;
 type OneOnOneTab = (typeof TABS)[number];
@@ -61,7 +60,6 @@ export default function OneOnOnes() {
                 {t("oneOnOne.newMeeting")}
               </Button>
             )}
-            <TutorialButton id="oneOnOnes" tourId="one-on-one-tutorial" />
           </>
         }
       />

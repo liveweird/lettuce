@@ -1,7 +1,4 @@
-// The per-feature tutorial registry — one TutorialDef per shipped tutorial, keyed by TutorialId.
-// Tour.tsx reads TUTORIALS[tutorial].steps when a tutorial is running; TutorialButton starts one
-// by id. Adding a tutorial: a new tutorials/<area>.tsx, a TutorialId union entry (types.ts), and
-// an entry here — see web/docs/tutorials.md.
+// Registry for contextual header help and the account menu library.
 import { DAYS_OFF_TUTORIAL } from "./daysOff";
 import { FEEDBACKS_TUTORIAL } from "./feedbacks";
 import { GOALS_TUTORIAL } from "./goals";
@@ -11,9 +8,12 @@ import { PERFORMANCE_REVIEWS_TUTORIAL } from "./performanceReviews";
 import { PULSE_TUTORIAL } from "./pulse";
 import { SUCCESSION_TUTORIAL } from "./succession";
 import { TEAM_KPIS_TUTORIAL } from "./teamKpis";
-import type { TutorialDef, TutorialId } from "./types";
+import type { ParseKeys } from "i18next";
+import { isSectionTutorial, sectionTutorial, SECTION_TUTORIAL_IDS } from "./sectionTours";
+import type { FeatureTutorialId, TutorialDef, TutorialId } from "./types";
+import { isGroup, type NavSection } from "../appShell/navModel";
 
-export const TUTORIALS: Record<TutorialId, TutorialDef> = {
+const FEATURE_TUTORIALS: Record<FeatureTutorialId, TutorialDef> = {
   feedbacks: FEEDBACKS_TUTORIAL,
   goals: GOALS_TUTORIAL,
   daysOff: DAYS_OFF_TUTORIAL,
@@ -25,16 +25,32 @@ export const TUTORIALS: Record<TutorialId, TutorialDef> = {
   succession: SUCCESSION_TUTORIAL,
 };
 
-/** The account menu's Tutorials submenu order (v4.4.0) — the left navbar's order, so the list
- *  reads like the menu it explains. A new tutorial joins here as well as in `TUTORIALS`. */
-export const TUTORIAL_MENU_ORDER: readonly TutorialId[] = [
-  "feedbacks",
-  "oneOnOnes",
-  "goals",
-  "impactLog",
-  "daysOff",
-  "teamKpis",
-  "performanceReviews",
-  "pulse",
-  "succession",
+export function getTutorial(id: TutorialId): TutorialDef {
+  return isSectionTutorial(id) ? sectionTutorial(id) : FEATURE_TUTORIALS[id];
+}
+
+function homePathname(home: string) {
+  return home.split("?")[0];
+}
+
+const ids: TutorialId[] = [
+  ...Object.keys(FEATURE_TUTORIALS) as FeatureTutorialId[],
+  ...SECTION_TUTORIAL_IDS,
 ];
+const idsByPath = new Map(ids.map((id) => [homePathname(getTutorial(id).home), id]));
+
+export function tutorialForPath(path: string) {
+  return idsByPath.get(path.toLowerCase());
+}
+
+/** Library order and audience follow the already-resolved sidebar. */
+export function tutorialsForNav(sections: readonly NavSection[]) {
+  return sections.flatMap((section) => section.entries.flatMap((entry) => {
+    const leaves = isGroup(entry) ? entry.children : [entry];
+    return leaves.map((leaf) => tutorialForPath(leaf.to)).filter((id) => id !== undefined);
+  }));
+}
+
+export function tutorialLabelKey(id: TutorialId): ParseKeys {
+  return isSectionTutorial(id) ? `pageHelp.${id}.title` : `tutorials.${id}.launch`;
+}

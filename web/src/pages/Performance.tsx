@@ -3,7 +3,6 @@ import { Navigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { canAudit, hasFeature } from "../api/session";
 import PageHeader from "../components/PageHeader";
-import TutorialButton from "../components/TutorialButton";
 import { useIsManager } from "../hooks/useIsManager";
 import PerformanceReviewTable from "./PerformanceReviewTable";
 import ReviewsDashboard from "./ReviewsDashboard";
@@ -49,10 +48,7 @@ export default function Performance() {
 
   return (
     <Stack gap="md">
-      <PageHeader
-        title={t("performanceReview.sectionTitle")}
-        actions={<TutorialButton id="performanceReviews" tourId="performance-tutorial" />}
-      />
+      <PageHeader title={t("performanceReview.sectionTitle")} />
       <Tabs value={activeTab} onChange={selectTab} keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="own" data-tour="performance-own">

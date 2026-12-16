@@ -19,8 +19,8 @@
    expanded banner would overlay the header). They open the Succession plans page; from here on
    every non-GET API request the page issues is recorded, to prove afterward that nothing was
    written.
-2. They click "How succession plans work" in the page header and click "Next" through every step
-   until "Done".
+2. They click the single contextual "How succession plans work" button in the app header; it
+   starts directly, with no page-local button or library dialog. They click "Next" until "Done".
    - *Expected*: exactly 13 steps for a manager (intro, My plans, its Filters, My subordinates'
      plans, the New-plan action, the new-plan form's Seat & criticality section, its Loss impact
      section, the form's actions, how nominations work, the Review screen, who can read a plan,

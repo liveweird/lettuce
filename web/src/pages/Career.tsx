@@ -63,7 +63,7 @@ export default function Career() {
     <Stack gap="md">
       <Title order={1} size="h2">{t("career.title")}</Title>
       <Tabs value={activeTab} onChange={selectTab} keepMounted={false}>
-        <Tabs.List>
+        <Tabs.List data-tour="career-tabs">
           <Tabs.Tab value="my">
             {t("career.tab.my")}
           </Tabs.Tab>

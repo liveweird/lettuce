@@ -1,31 +1,30 @@
 import { ActionIcon, Tooltip } from "@mantine/core";
 import { IconHelpCircle } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
-import type { TutorialId } from "../tutorials/types";
+import type { PageHelpId } from "../appShell/pageHelp";
+import { tutorialLabelKey } from "../tutorials";
 import { useTour } from "./tourSupport";
 
-/**
- * The header launcher for a per-feature tutorial (v3.14.0) — a plain icon button next to a
- * hub page's primary "New …" action. Generic over `id` so the next tutorial reuses it as-is;
- * see web/docs/tutorials.md for the recipe. The account menu lists the same
- * tutorials (`TutorialsSubmenu`, v4.4.0), launched from any page via `useTour().launchTutorial`.
- */
-export default function TutorialButton({ id, tourId }: { id: TutorialId; tourId: string }) {
+export default function TutorialButton({ pageHelp = "notFound" }: { pageHelp?: PageHelpId }) {
   const { t } = useTranslation();
-  const { startTutorial } = useTour();
-  // A statically known union (TutorialId) specializes the template literal to a valid ParseKeys —
-  // the FeedbackLifecycle `common.status.${status}` precedent.
-  const label = t(`tutorials.${id}.launch`);
+  const { currentTutorial, startTutorial, openPageHelp } = useTour();
+  const label = currentTutorial ? t(tutorialLabelKey(currentTutorial)) : t(`pageHelp.${pageHelp}.title`);
+
   return (
-    <Tooltip label={label}>
+    <Tooltip label={label} events={{ hover: true, focus: true, touch: false }}>
       <ActionIcon
-        variant="default"
-        size="lg"
+        variant="subtle"
+        color="gray"
+        size={44}
         aria-label={label}
-        data-tour={tourId}
-        onClick={() => startTutorial(id)}
+        aria-haspopup="dialog"
+        data-tour="tutorials"
+        onClick={({ currentTarget }) => {
+          if (currentTutorial) startTutorial(currentTutorial, currentTarget);
+          else openPageHelp(pageHelp, currentTarget);
+        }}
       >
-        <IconHelpCircle size={18} />
+        <IconHelpCircle size={18} aria-hidden="true" />
       </ActionIcon>
     </Tooltip>
   );

@@ -3,12 +3,15 @@
 // Dynamic keys built from unions type-check when the union is statically known; the few
 // genuinely dynamic sites go through utils/i18nKey.ts `dynamicKey` with a justifying comment.
 import type { en } from "./i18n";
+import type enPageHelpDetails from "./locales/en/pageHelpDetails.json";
+
+type TranslationResources = typeof en & { pageHelpDetails: typeof enPageHelpDetails };
 
 declare module "i18next" {
   interface CustomTypeOptions {
     defaultNS: "translation";
     resources: {
-      translation: typeof en;
+      translation: TranslationResources;
     };
   }
 }

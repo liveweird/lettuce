@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { theme } from "../theme";
 import { cssVariablesResolver } from "../themeVariables";
 import AppDatesProvider from "../components/AppDatesProvider";
-import { buildSteps, TourContext } from "../components/tourSupport";
+import { buildSteps } from "../components/tourSupport";
 import { daysOffCreateLink, daysOffListLink } from "../utils/daysOffLinks";
 import { DAYS_OFF_TUTORIAL } from "./daysOff";
 import DaysOff from "../pages/DaysOff";
@@ -150,19 +150,14 @@ function createFormHandler(url: string): Response {
   return jsonResponse(200, { items: [] });
 }
 
-// A no-op TourContext — DaysOff's header TutorialButton needs one; this suite pins the two
-// pages' anchors rather than the launcher's own wiring (covered in pages/DaysOff.test.tsx and
-// components/Tour.test.tsx). Both helpers assume `fetch` is already stubbed by the caller.
 function renderDaysOffHub(route: string) {
   return render(
     <MantineProvider env="test" theme={theme} cssVariablesResolver={cssVariablesResolver}>
       <AppDatesProvider>
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-          <TourContext.Provider value={{ startTour: () => {}, startTutorial: () => {}, launchTutorial: () => {} }}>
-            <MemoryRouter initialEntries={[route]}>
-              <DaysOff />
-            </MemoryRouter>
-          </TourContext.Provider>
+          <MemoryRouter initialEntries={[route]}>
+            <DaysOff />
+          </MemoryRouter>
         </QueryClientProvider>
       </AppDatesProvider>
     </MantineProvider>,
@@ -215,7 +210,6 @@ describe("days-off tutorial anchors exist on the real pages", () => {
       '[data-tour="days-off-team-view"]',
       '[data-tour="days-off-record"]',
       '[data-tour="days-off-new"]',
-      '[data-tour="days-off-tutorial"]',
     ]) {
       expect(document.querySelector(target), target).not.toBeNull();
     }

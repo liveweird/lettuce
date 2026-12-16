@@ -43,7 +43,7 @@ export default function Dashboard() {
       <PageHeader title={t("dashboard.title")} />
       <DashboardHero />
       <Tabs value={activeTab} onChange={selectTab} keepMounted={false}>
-        <Tabs.List>
+        <Tabs.List data-tour="dashboard-people">
           <Tabs.Tab
             value="managers"
             data-tour="dashboard-managers"
