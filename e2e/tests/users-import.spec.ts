@@ -21,14 +21,15 @@ test("a mixed CSV imports row-by-row and an imported password signs in", async (
   await page.getByRole("link", { name: "Mass import" }).click();
   await expect(page).toHaveURL(/\/users\/import$/);
   // Lazy route: wait for an element unique to the import page before interacting.
-  await expect(page.getByRole("button", { name: "Import" })).toBeVisible();
+  const importButton = page.getByRole("main").getByRole("button", { name: "Import", exact: true });
+  await expect(importButton).toBeVisible();
 
   await page.setInputFiles('input[type="file"]', {
     name: "team.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(csv),
   });
-  await page.getByRole("button", { name: "Import" }).click();
+  await importButton.click();
 
   // Per-row summary: 2 created, 1 duplicate, 1 parse error.
   await expect(page.getByText("Created: 2 · Duplicates: 1 · Errors: 1")).toBeVisible();
@@ -85,15 +86,16 @@ test("re-importing the same rows yields duplicates, not new accounts", async ({ 
   const csv = `Re Import,${slug}@lettuce.local`;
 
   await login(page, ADMIN);
+  const importButton = page.getByRole("main").getByRole("button", { name: "Import", exact: true });
   for (const expected of ["Created: 1 · Duplicates: 0 · Errors: 0", "Created: 0 · Duplicates: 1 · Errors: 0"]) {
     await page.goto("/users/import");
-    await expect(page.getByRole("button", { name: "Import" })).toBeVisible();
+    await expect(importButton).toBeVisible();
     await page.setInputFiles('input[type="file"]', {
       name: "again.csv",
       mimeType: "text/csv",
       buffer: Buffer.from(csv),
     });
-    await page.getByRole("button", { name: "Import" }).click();
+    await importButton.click();
     await expect(page.getByText(expected)).toBeVisible();
   }
 });

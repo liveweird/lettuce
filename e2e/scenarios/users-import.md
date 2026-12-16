@@ -14,7 +14,7 @@
    - *Expected*: the import page opens.
 2. The admin uploads a CSV containing: a header line, a plain row, a row whose **name contains a
    comma** ("Kowalski, Jan"), a row reusing a **seeded user's email**, a **comma-less** line, and
-   a blank line — then clicks **Import**.
+   a blank line — then clicks the **Import** button in the main content.
    - *Expected*: the per-row summary reads "Created: 2 · Duplicates: 1 · Errors: 1"; the
      seed-email row is marked "Duplicate — skipped"; the comma-less line is marked "Parse
      error"; the comma-in-name row kept "Kowalski, Jan" intact (the name splits on the LAST
@@ -34,7 +34,7 @@
 
 ## Scenario: re-importing the same rows yields duplicates, not new accounts
 
-1. The admin signs in and imports a single-row CSV with a fresh run-unique email.
+1. The admin signs in and submits a single-row CSV with a fresh run-unique email using the main content's **Import** button.
    - *Expected*: "Created: 1 · Duplicates: 0 · Errors: 0".
 2. The admin imports the exact same file again.
    - *Expected*: "Created: 0 · Duplicates: 1 · Errors: 0" — no second account is created.

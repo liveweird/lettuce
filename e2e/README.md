@@ -188,7 +188,7 @@ scenario file is the design.
 - [`user-details.spec.ts`](scenarios/user-details.md) — the read-only user-details card in every relationship flavor + the Teams membership view.
 - [`user-edit.spec.ts`](scenarios/user-edit.md) — admin creates (password reveal) and renames a user.
 - [`users-admin.spec.ts`](scenarios/users-admin.md) — roles, password reset vs self-change, deactivate/reactivate, delete.
-- [`users-import.spec.ts`](scenarios/users-import.md) — mass CSV import; re-import yields duplicates.
+- [`users-import.spec.ts`](scenarios/users-import.md) — submits a mass CSV import from the main content; re-import yields duplicates.
 - [`welcome-email.spec.ts`](scenarios/welcome-email.md) — create-with-email: the welcome mail's password signs in (Mailpit-gated).
 
 Specs log in with the seeded accounts (`admin@lettuce.local`, `manager-aaa@…`, `aaa-one/two/three@…`,
