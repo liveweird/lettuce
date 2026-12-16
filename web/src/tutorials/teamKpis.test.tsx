@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { theme } from "../theme";
 import { cssVariablesResolver } from "../themeVariables";
 import AppDatesProvider from "../components/AppDatesProvider";
-import { buildSteps, TourContext } from "../components/tourSupport";
+import { buildSteps } from "../components/tourSupport";
 import { teamKpiCreateLink } from "../utils/teamKpiLinks";
 import { TEAM_KPIS_TUTORIAL } from "./teamKpis";
 import MyTeamKpis from "../pages/MyTeamKpis";
@@ -146,18 +146,14 @@ function teamKpisPageHandler(managerOfTeams: number) {
   };
 }
 
-// A no-op TourContext — MyTeamKpis' header TutorialButton needs one, and this suite pins the two
-// pages' anchors rather than the launcher's own wiring (covered in pages/MyTeamKpis.test.tsx).
 function renderTeamKpisHub(route: string) {
   return render(
     <MantineProvider env="test" theme={theme} cssVariablesResolver={cssVariablesResolver}>
       <AppDatesProvider>
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-          <TourContext.Provider value={{ startTour: () => {}, startTutorial: () => {}, launchTutorial: () => {} }}>
-            <MemoryRouter initialEntries={[route]}>
-              <MyTeamKpis />
-            </MemoryRouter>
-          </TourContext.Provider>
+          <MemoryRouter initialEntries={[route]}>
+            <MyTeamKpis />
+          </MemoryRouter>
         </QueryClientProvider>
       </AppDatesProvider>
     </MantineProvider>,
@@ -205,7 +201,6 @@ describe("team KPI tutorial anchors exist on the real pages", () => {
       '[data-tour="team-kpis-own"]',
       '[data-tour="team-kpis-filters"]',
       '[data-tour="team-kpis-new"]',
-      '[data-tour="team-kpis-tutorial"]',
     ]) {
       expect(document.querySelector(target), target).not.toBeNull();
     }

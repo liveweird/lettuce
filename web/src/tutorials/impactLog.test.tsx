@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
-import { buildSteps, TourContext } from "../components/tourSupport";
+import { buildSteps } from "../components/tourSupport";
 import { IMPACT_LOG_TUTORIAL } from "./impactLog";
 import ImpactLog from "../pages/ImpactLog";
 import CreateImpactEntry from "../pages/CreateImpactEntry";
@@ -120,17 +120,13 @@ function impactLogPageHandler(managerOfTeams: number) {
   };
 }
 
-// A no-op TourContext — the hub header's TutorialButton needs one; this suite pins the two
-// pages' anchors rather than the launcher's own wiring (covered in pages/ImpactLog.test.tsx).
 function renderImpactLogHub(route: string) {
   return render(
     <MantineProvider env="test">
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <TourContext.Provider value={{ startTour: () => {}, startTutorial: () => {}, launchTutorial: () => {} }}>
-          <MemoryRouter initialEntries={[route]}>
-            <ImpactLog />
-          </MemoryRouter>
-        </TourContext.Provider>
+        <MemoryRouter initialEntries={[route]}>
+          <ImpactLog />
+        </MemoryRouter>
       </QueryClientProvider>
     </MantineProvider>,
   );
@@ -177,7 +173,6 @@ describe("impact log tutorial anchors exist on the real pages", () => {
       '[data-tour="impact-log-own"]',
       '[data-tour="impact-log-filters"]',
       '[data-tour="impact-log-new"]',
-      '[data-tour="impact-log-tutorial"]',
     ]) {
       expect(document.querySelector(target), target).not.toBeNull();
     }

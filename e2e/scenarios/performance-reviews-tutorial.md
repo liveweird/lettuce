@@ -22,8 +22,8 @@
 2. Manager AAA signs in; the alert banner is collapsed first (a pre-existing active alert's
    expanded banner would overlay the header). They open the Performance page; from here on every
    non-GET API request the page issues is recorded, to prove afterward that nothing was written.
-3. They click "How performance reviews work" in the page header and click "Next" through every
-   step until "Done".
+3. They click the single contextual "How performance reviews work" button in the app header; it
+   starts directly, with no page-local button or library dialog. They click "Next" until "Done".
    - *Expected*: exactly 14 steps for a manager (intro, lifecycle, My performance, Filters,
      categories, Team's performance, the Period picker, the Table/Distribution/Quadrants views,
      the dashboard Filters, the New-review row action, the New-review form's fields, the form's

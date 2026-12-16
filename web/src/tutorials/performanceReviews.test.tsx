@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { theme } from "../theme";
 import { cssVariablesResolver } from "../themeVariables";
 import AppDatesProvider from "../components/AppDatesProvider";
-import { buildSteps, TourContext } from "../components/tourSupport";
+import { buildSteps } from "../components/tourSupport";
 import { reviewCreateLink } from "../utils/performanceReviewLinks";
 import { PERFORMANCE_REVIEWS_TUTORIAL } from "./performanceReviews";
 import { renderWithProviders } from "../test/render";
@@ -163,19 +163,14 @@ function pickerHandler(url: string): Response {
   return jsonResponse(200, { items: [], page: 1, pageSize: 100, total: 0 });
 }
 
-// A no-op TourContext — Performance's header TutorialButton needs one, and this suite pins the
-// two pages' anchors rather than the launcher's own wiring (covered in pages/Performance.test.tsx).
-// Both helpers assume `fetch` is already stubbed by the caller.
 function renderPerformanceHub(route: string) {
   return render(
     <MantineProvider env="test" theme={theme} cssVariablesResolver={cssVariablesResolver}>
       <AppDatesProvider>
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-          <TourContext.Provider value={{ startTour: () => {}, startTutorial: () => {}, launchTutorial: () => {} }}>
-            <MemoryRouter initialEntries={[route]}>
-              <Performance />
-            </MemoryRouter>
-          </TourContext.Provider>
+          <MemoryRouter initialEntries={[route]}>
+            <Performance />
+          </MemoryRouter>
         </QueryClientProvider>
       </AppDatesProvider>
     </MantineProvider>,
@@ -222,7 +217,6 @@ describe("performance review tutorial anchors exist on the real pages", () => {
     for (const target of [
       '[data-tour="performance-own"]',
       '[data-tour="performance-filters"]',
-      '[data-tour="performance-tutorial"]',
     ]) {
       expect(document.querySelector(target), target).not.toBeNull();
     }

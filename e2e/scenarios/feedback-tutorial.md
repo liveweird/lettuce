@@ -14,8 +14,8 @@
    expanded banner would overlay the header). They open the Feedback page; from here on every
    non-GET API request the page issues is recorded, to prove afterward that nothing was written
    (list totals are not a safe oracle: parallel specs write feedback as Manager AAA).
-2. They click "How feedback works" in the page header, next to New feedback, and click "Next"
-   through every step until "Done".
+2. They click the single contextual "How feedback works" button in the app header; it starts the
+   walk directly, with no page-local button or library dialog. They click "Next" until "Done".
    - *Expected*: exactly 12 steps for a manager (intro, lifecycle, Received, Provided, My team,
      the Reports scope, the New-feedback form's setup and actions, Ask for feedback, Request
      feedback, and the Kudos wall).

@@ -1,5 +1,4 @@
 {
-  "replay": "Replay the tour",
   "stepCounter": "Step {{current}} of {{total}}",
   "nav": {
     "back": "Back",
@@ -28,8 +27,9 @@
     "succession": "Succession plans — your private planning space for critical seats and their successors.",
     "config": "Config — users, teams, the org chart, feedback templates and the registries; administrators also manage pulse cycles, feature flags, integration clients and alerts here.",
     "dictionaries": "Dictionaries — the shared lists the app picks from: career paths, specializations, seniority levels and pulse questions.",
+    "tutorials": "Tutorials — get help with the current page. Open Tutorials in your account menu to browse all guides or replay this quick tour.",
     "search": "Search or jump to any page — or press ⌘K / Ctrl K when you're not typing in a field.",
     "notifications": "Notifications — the bell lights up when something concerns you.",
-    "userMenu": "Your account menu — language, theme, your password, notification settings, tutorials, the changelog, replaying this tour and signing out. That's it! Replay this tour anytime from here — and look for the \"How … works\" button on each feature page for a guided walkthrough."
+    "userMenu": "Your account menu — change your language, theme, password or notification settings, see the changelog, or sign out."
   }
 }

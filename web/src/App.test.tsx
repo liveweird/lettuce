@@ -519,7 +519,7 @@ describe("App shell", () => {
       }
     });
 
-    test("the header's right side is the search trigger, the bell and the account menu - no language, theme or tour-replay controls (v4.22.0)", async () => {
+    test("the header puts Tutorials first, followed by Search, Notifications and the account menu", async () => {
       renderApp("/");
       const header = await screen.findByRole("banner");
       const group = within(header).getByRole("button", { name: /User menu/ }).closest(".mantine-Group-root");
@@ -528,6 +528,7 @@ describe("App shell", () => {
         .getAllByRole("button", { hidden: true })
         .map((b) => b.getAttribute("aria-label") ?? b.textContent ?? "");
       expect(names).toEqual([
+        "Help with Dashboard",
         expect.stringMatching(/^Search or jump to a page/),
         "Search",
         expect.stringMatching(/^Notifications/),
@@ -538,15 +539,16 @@ describe("App shell", () => {
       }
     });
 
-    test("the user menu holds the language, theme, Change password, Replay the tour, Changelog and Logout", async () => {
+    test("the user menu holds the language, theme, Changelog, Tutorials and Logout", async () => {
       const user = userEvent.setup();
       renderApp("/");
       await user.click(await screen.findByRole("button", { name: /User menu/ }));
       expect(await screen.findByRole("menuitem", { name: "English" })).toBeInTheDocument();
       expect(screen.getByRole("menuitem", { name: "Dark" })).toBeInTheDocument();
-      expect(screen.getByRole("menuitem", { name: "Replay the tour" })).toBeInTheDocument();
       expect(screen.getByRole("menuitem", { name: /^Changelog/ })).toHaveAttribute("href", "/changelog");
       expect(screen.getByRole("menuitem", { name: "Logout" })).toBeInTheDocument();
+      await user.click(screen.getByRole("menuitem", { name: "Tutorials" }));
+      expect(await screen.findByRole("dialog", { name: "Tutorials" })).toBeInTheDocument();
     });
 
     test("the user menu holds Change password and Logout", async () => {
@@ -562,8 +564,6 @@ describe("App shell", () => {
         name: /notification preferences/i,
       });
       expect(notificationPreferences).toHaveAttribute("href", "/users/7/notification-preferences");
-      // The Tutorials submenu (v4.4.0) — its contents are TutorialsSubmenu.test.tsx's.
-      expect(screen.getByRole("menuitem", { name: "Tutorials" })).toBeInTheDocument();
       expect(screen.getByRole("menuitem", { name: /logout/i })).toBeInTheDocument();
     });
 

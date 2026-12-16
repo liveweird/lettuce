@@ -10,6 +10,7 @@ import { hasFeature, isAdmin, isHr, type Feature } from "../api/session";
 // Type-only — erased at build time (verbatimModuleSyntax), so this doesn't create a runtime
 // cycle even though tutorials/types.ts itself imports TourStepDef from this module.
 import type { TutorialId } from "../tutorials/types";
+import type { PageHelpId } from "../appShell/pageHelp";
 
 const SEEN_PREFIX = "lettuce.tour.seen.";
 const seenKey = (userId: number) => `${SEEN_PREFIX}${userId}`;
@@ -52,8 +53,8 @@ export type TourStepDef = {
 // Anchored to the always-present AppShell header + navbar, so every target is in the DOM and no
 // cross-route navigation is needed — since v3.23.0 no whirlwind step carries a `navTo` at all: the
 // tour only briefly presents the menu (one stop per left-nav leaf/group, in navbar order) and the
-// header icons, never opens a page. Feature depth lives in the per-feature tutorials
-// (`tutorials/*.tsx`), launched from each hub's "How … works" button. A missing/hidden target
+// header icons, never opens a page. The header's help icon launches each section's tutorial.
+// A missing/hidden target
 // (e.g. a collapsed mobile navbar) is skipped by Joyride rather than breaking the tour.
 // Scrolling contract: every target must sit in fixed chrome (header/navbar) or at the very top of
 // a page's content (tab bar, page title). buildSteps pins the window scroll to the top on every
@@ -86,8 +87,8 @@ export const TOUR_STEPS: TourStepDef[] = [
   { target: '[data-tour="nav-succession"]', contentKey: "tour.steps.succession", placement: "right", managerOnly: true, feature: "SUCCESSION_PLANS" },
   { target: '[data-tour="nav-config"]', contentKey: "tour.steps.config", placement: "right" },
   { target: '[data-tour="nav-dictionaries"]', contentKey: "tour.steps.dictionaries", placement: "right" },
-  // The header chrome, left to right (v4.22.0): the palette trigger, the bell, then the account menu - which carries the language, theme,
-  // replay and sign-out controls the header used to show as icons - as the closing stop.
+  // The header chrome, left to right. The account menu is the closing stop.
+  { target: '[data-tour="tutorials"]', contentKey: "tour.steps.tutorials", placement: "bottom" },
   { target: '[data-tour="search"]', contentKey: "tour.steps.search", placement: "bottom" },
   { target: '[data-tour="notifications"]', contentKey: "tour.steps.notifications", placement: "bottom" },
   { target: '[data-tour="user-menu"]', contentKey: "tour.steps.userMenu", placement: "bottom" },
@@ -164,6 +165,8 @@ export function buildSteps(
       title: translate("tour.stepCounter", { current: i + 1, total }),
       content: s.render ? s.render(text) : text,
       placement: s.placement,
+      // An illustration can make the tooltip taller than the space on either side of its target.
+      ...(s.render && { floatingOptions: { shiftOptions: { crossAxis: true } } }),
       disableBeacon: true,
       // Joyride's own scrolling is disabled: it aligns targets ~20px from the viewport top, which
       // drags page titles halfway under the fixed AppShell header. No target needs scrolling (see
@@ -183,16 +186,19 @@ export function buildSteps(
 }
 
 type TourContextValue = {
+  currentTutorial: TutorialId | undefined;
+  openLibrary: (trigger: HTMLButtonElement) => void;
+  openPageHelp: (id: PageHelpId, trigger: HTMLButtonElement) => void;
   /** (Re)starts the whirlwind — resets `tutorial` to null so a replay after a tutorial rebuilds
    *  the whirlwind's step list. */
-  startTour: () => void;
+  startTour: (trigger?: HTMLButtonElement | null) => void;
   /** Starts a per-feature tutorial (feature-gated by the caller — `Tour.tsx`). */
-  startTutorial: (id: TutorialId) => void;
-  /** Starts a tutorial from ANY page (v4.4.0, the account menu's Tutorials list): opens the
+  startTutorial: (id: TutorialId, trigger?: HTMLButtonElement | null) => void;
+  /** Starts a tutorial from any page (via the tutorial library), opening the
    *  tutorial's `home` first and starts it once that page is showing. A navigation the discard
    *  guard holds starts nothing — the pending launch is dropped on the next route change that
    *  isn't the home. */
-  launchTutorial: (id: TutorialId) => void;
+  launchTutorial: (id: TutorialId, trigger?: HTMLButtonElement | null) => void;
 };
 export const TourContext = createContext<TourContextValue | null>(null);
 

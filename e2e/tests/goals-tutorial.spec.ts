@@ -26,7 +26,9 @@ const MANAGER_LANDMARKS = [
 ];
 
 async function walkTutorial(page: Page): Promise<string[]> {
-  await page.getByRole("button", { name: "How goals work" }).click();
+  const trigger = page.getByRole("banner").getByRole("button", { name: "How goals work", exact: true });
+  await expect(trigger).toHaveAttribute("data-tour", "tutorials");
+  await trigger.click();
   const seen: string[] = [];
   for (let step = 1; step <= 20; step++) {
     const counter = page.getByText(new RegExp(`^Step ${step} of \\d+$`));

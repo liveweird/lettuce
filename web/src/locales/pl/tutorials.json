@@ -1,4 +1,38 @@
 {
+  "illustrations": {
+    "carryOver": {
+      "previous": "Poprzednie 1:1",
+      "open": "Otwarte zadanie",
+      "next": "Kolejne 1:1",
+      "carried": "Przeniesione",
+      "done": "Najnowsze 1:1",
+      "resolved": "Zrealizowane",
+      "description": "Otwarte zadanie przechodzi z poprzedniego 1:1 do kolejnego spotkania i pozostaje tam, dopóki nie zostanie zrealizowane."
+    },
+    "leaveBudget": {
+      "allowance": "Pula roczna",
+      "carryOver": "Przeniesienie",
+      "corrections": "Korekty",
+      "used": "Wykorzystane",
+      "remaining": "Pozostało",
+      "description": "Pozostały budżet płatnego urlopu to pula roczna wraz z przeniesieniem, skorygowana o korekty i pomniejszona o wykorzystane dni."
+    },
+    "pulsePrivacy": {
+      "encrypted": "Zaszyfrowane odpowiedzi",
+      "threshold": "3+",
+      "minimum": "odpowiedzi w zespole",
+      "aggregate": "Wynik zespołu",
+      "noNames": "Dane zbiorcze, bez nazwisk",
+      "description": "Zaszyfrowane odpowiedzi poszczególnych osób stają się anonimowym wynikiem zespołu dopiero po zebraniu co najmniej trzech odpowiedzi."
+    },
+    "impactStory": {
+      "happened": "Co się wydarzyło",
+      "contribution": "Mój wkład",
+      "impact": "Dlaczego to ważne",
+      "evidence": "Dowody",
+      "description": "Wpis w dzienniku wpływu opowiada jedną historię w czterech częściach: co się wydarzyło, Twój wkład, dlaczego to ważne oraz dowody."
+    }
+  },
   "feedbacks": {
     "launch": "Jak działa feedback",
     "steps": {

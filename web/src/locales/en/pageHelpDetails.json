@@ -1,0 +1,238 @@
+{
+  "userForm": {
+    "intro": "Enter the person's name, email, optional external identifier, preferred language, and roles. The language controls the interface and messages the person receives.",
+    "detail": "A new local account gets a generated password that is shown only once; save it or send the onboarding message before closing the confirmation. Administrators may also approve an email address for SSO when that option is available."
+  },
+  "userImport": {
+    "intro": "Administrators can upload a CSV in the format described above the file picker and optionally send onboarding emails.",
+    "detail": "Review every result row: created accounts, duplicates, parsing errors, and email failures are reported separately. Generated passwords are shown only in this result, so store them before leaving the page."
+  },
+  "userDetails": {
+    "intro": "This profile combines contact details, team membership, account status, and the work shortcuts available for your relationship with this person.",
+    "detail": "A direct manager can open report-specific areas such as career or activity. HR auditors get a separate read-only audit section, and disabled features are omitted for every viewer."
+  },
+  "userFeatures": {
+    "intro": "Administrators use these switches to enable or disable product areas for this account. The server and navigation both enforce the saved selection.",
+    "detail": "Turning an area off hides its screens and related activity or sharing entries from that person; it does not delete existing records. MFA can be enabled only for an account that has a password."
+  },
+  "userTeams": {
+    "intro": "The first section shows the person's current team memberships. Administrators can add the person to a team or remove a current membership here.",
+    "detail": "The history below includes past and future membership and manager periods. Open a team's history to inspect the dated structure or, as an administrator, correct it."
+  },
+  "teamForm": {
+    "intro": "Choose a clear team name and an active person as its manager. Creating a team starts its manager period today.",
+    "detail": "Changing the manager starts a new dated period today; renaming the team keeps its existing structure and history. Add members from the team details page after creation."
+  },
+  "teamDetails": {
+    "intro": "This page shows the current manager and roster. A team manager sees report cards; administrators can also add or remove current members.",
+    "detail": "Open History for dated manager and membership periods. The KPI shortcut appears only when Team KPIs is enabled and you can manage or audit this team's data."
+  },
+  "teamHistory": {
+    "intro": "Manager and membership periods use inclusive end dates; an empty start means the period began before records, and an empty end means it is still open.",
+    "detail": "Everyone can read the timeline. Administrators can add, correct, or delete periods, but permissions and management chains always use today's structure—not a historical date."
+  },
+  "userCareer": {
+    "intro": "Career entries form a dated timeline. Adding a new current position closes the previous one; a past start date can be used to complete earlier history.",
+    "detail": "Managers in the person's chain can maintain the timeline, while the person and HR auditors can read the views allowed to them. Editing an entry corrects history rather than changing team membership."
+  },
+  "userActivity": {
+    "intro": "A manager sees a report's actions only where the manager can read the related records. A peer who opens this address directly is denied.",
+    "detail": "HR auditors get the broader read-only audit view; opening it is recorded in the security audit trail. The same area, date, and order filters as My activity are available."
+  },
+  "password": {
+    "intro": "To change your own password, enter the current password and confirm a new one of at least 10 characters. SSO-only accounts without a local password cannot change one here.",
+    "detail": "Administrators can set a new password for another account without knowing its current password. This does not change the person's email, roles, or SSO approval."
+  },
+  "notificationPreferences": {
+    "intro": "Choose which notification types arrive in the app, by email, and—when configured—Microsoft Teams. Product areas disabled for the account are not shown.",
+    "detail": "The master email switch pauses email delivery without erasing the individual choices below it. Required notifications are locked on; administrators may edit another person's preferences."
+  },
+  "changelog": {
+    "intro": "Releases are listed newest first with their version, date, and a summary of user-visible changes.",
+    "detail": "Opening this page marks the current release notes as seen. English and Polish release summaries follow your interface language."
+  },
+  "notFound": {
+    "intro": "This address does not match an available Lettuce page. The link may be outdated, mistyped, or point to a screen that has moved.",
+    "detail": "Return to the dashboard and use the navigation to find the current destination."
+  },
+  "feedback": {
+    "intro": "Use Received for feedback about you and Provided for feedback you have written or been asked to write. Managers also get a Team view for feedback they are allowed to read.",
+    "detail": "New feedback can address up to four people. What each person can read still depends on the selected visibility and their relationship to the feedback."
+  },
+  "feedbackForm": {
+    "intro": "Choose up to four recipients when the recipient is not already fixed, then write the feedback and select who may read it. Kudos use the same editor but are always public.",
+    "detail": "Save a draft to return later or send it when it is ready. Only the provider can edit, delete, send, or withdraw their feedback, and recipients cannot be changed after creation."
+  },
+  "feedbackRequest": {
+    "intro": "Select one or more eligible providers to ask for feedback about this person. Each provider receives a separate request; add an optional note, visibility, and expiry that apply to every request.",
+    "detail": "A request does not reveal the eventual content to everyone. Access still follows its visibility, and each provider can accept or decline their own request."
+  },
+  "feedbackAsk": {
+    "intro": "Send this person a request to provide feedback about you. You can add context, choose a requester-inclusive visibility, and optionally set an expiry date.",
+    "detail": "The provider can accept or decline the request. Until the feedback is sent, this screen creates a request rather than a readable feedback document."
+  },
+  "feedbackView": {
+    "intro": "Content, History, and Lifecycle separate the message from its audit trail and current state. The people strip shows the provider, all recipients, and the requester when there is one.",
+    "detail": "This document is read-only unless you are its provider. A provider may see the next valid lifecycle action; a requester may see only the request status when the chosen visibility does not include them."
+  },
+  "personFeedback": {
+    "intro": "The two tabs separate feedback this person provided from feedback provided about them. The list shows only records your role and management relationship allow you to read.",
+    "detail": "Managers can start new feedback for this person from the header. In audit mode the list is read-only, and visibility rules still protect the feedback content."
+  },
+  "kudoForm": {
+    "intro": "Choose up to four recipients and describe what you want to recognize. A single kudo appears for every selected recipient.",
+    "detail": "Kudos are always public and cannot be changed into private feedback. Save and send only when the message and recipient list are ready."
+  },
+  "oneOnOnes": {
+    "intro": "Use My 1:1s for meetings where you are the team member, and the manager views for meetings you run or may read in your reporting chain. Action items collects open follow-ups across meetings.",
+    "detail": "Only a meeting's manager can create and edit it. Other authorized readers open the same notes, decisions, action items, and history in read-only mode."
+  },
+  "oneOnOneForm": {
+    "intro": "Pick a person in your reporting line and the meeting date. Creating the meeting immediately opens its document editor.",
+    "detail": "Unresolved action items from your previous 1:1 with this person are carried over automatically, so you can continue the existing follow-up list."
+  },
+  "oneOnOneEdit": {
+    "intro": "Record discussion points, decisions, and action items. Assign each action item to the manager or team member and update its completion state as the work progresses.",
+    "detail": "Only the manager can edit, and only the latest meeting for the pair remains editable. Older meetings and other authorized views open read-only; History records document changes."
+  },
+  "oneOnOneView": {
+    "intro": "Content shows the meeting notes, decisions, and action items; History shows how the document changed. Where available, an action item's history follows it across carried-over meetings.",
+    "detail": "This screen is read-only for the team member and other authorized readers. Editing is reserved for the meeting's manager and only for the latest meeting in the pair."
+  },
+  "personOneOnOnes": {
+    "intro": "This list gathers your meetings with this person across time, even if your manager and team-member roles changed. Open a row to see its notes and follow-ups.",
+    "detail": "A manager may start a new 1:1 from the header when the person is an eligible report. HR audit mode is read-only and shows meetings in which the selected person is a party."
+  },
+  "goals": {
+    "intro": "My goals contains goals your managers set for you. Managers also get Goals I've set, with report scope and filters for goals across their reporting line.",
+    "detail": "Managers define and control the lifecycle; while a goal is active, both the manager and team member can update its progress."
+  },
+  "goalForm": {
+    "intro": "Choose an eligible team member, then set the title, due date, description, and goal type. Plan goals use milestones; number and percentage goals use a target and direction.",
+    "detail": "A new goal starts as a draft. The manager can keep it as a draft or activate it when the definition is ready; only the manager can edit or delete the draft."
+  },
+  "goalView": {
+    "intro": "Content shows the definition, current progress, milestones or target, and final summary. History records updates, while Lifecycle explains the goal's current state and possible transitions.",
+    "detail": "Only the manager controls draft editing and lifecycle actions. While the goal is active, both parties can use Update to record progress; other authorized readers see a read-only document."
+  },
+  "personGoals": {
+    "intro": "The list direction depends on where you opened it: goals you set for this person, or goals this manager set for you. Filters and row actions follow that relationship.",
+    "detail": "Managers may create goals for eligible reports and manage their lifecycle. HR audit mode and the team-member side are read-only, except that either party may update progress on an active goal."
+  },
+  "impactLog": {
+    "intro": "My journal is your private record of accomplishments and lessons. Managers also get a read-only view of journals belonging to people in their reporting chain.",
+    "detail": "Only you can create, edit, or delete your entries. Authorized managers can read them, and direct managers are notified when you add or change an entry."
+  },
+  "impactForm": {
+    "intro": "Set a title and period, then work through the four guided sections. Next validates the current section, and Review lets you check the full entry before creating or saving it.",
+    "detail": "Journal entries always belong to you. Only the owner can save changes; leaving with unsaved work asks for confirmation."
+  },
+  "impactView": {
+    "intro": "Content presents the four sections as expandable blocks, and History records changes to the entry and its period. The people strip identifies the owner.",
+    "detail": "Only the owner gets Edit. Managers in the owner's reporting chain and other explicitly authorized readers see the entry read-only."
+  },
+  "personImpact": {
+    "intro": "Managers can review journal entries for an eligible direct or indirect report from this person-specific list. The author column is hidden because every row belongs to the selected person.",
+    "detail": "This view is read-only: only the journal owner can create, edit, or delete entries. HR audit mode also grants viewing, not editing."
+  },
+  "succession": {
+    "intro": "My plans contains the private plans you own for critical seats. Managers of managers also get a read-only view of plans owned in their reporting chain.",
+    "detail": "Only a plan's owner can change it, nominate candidates, complete a review, close it, or delete it. Being the seat holder or a nominated candidate does not itself grant access."
+  },
+  "successionForm": {
+    "intro": "Choose a person in your reporting line, describe the critical seat and its loss impact, and set the target bench depth. You can have only one open plan for the same person.",
+    "detail": "Creating the plan does not nominate anyone. Add successors from the review screen afterwards; only you, as the owner, can edit the plan."
+  },
+  "successionView": {
+    "intro": "Basic info contains the seat definition, Nominations contains the successor bench and linked development work, and History records changes. Completing the review is the only action that refreshes the last-reviewed date.",
+    "detail": "The owner of an open plan can edit details, manage nominations, complete the review, or close the plan. Closed plans and plans opened by authorized non-owners are read-only."
+  },
+  "successionNomination": {
+    "intro": "Choose any active person outside the critical seat, then set readiness, nomination type, awareness, competency gaps, and optional development goals. Candidates may come from another team and are not notified.",
+    "detail": "A plan can have only one primary successor; selecting a new primary demotes the previous one after confirmation. Only the owner can save nominations on an open plan."
+  },
+  "personSuccession": {
+    "intro": "This audit list shows plans where the selected person is either the critical-seat holder or the owning manager. List rows expose planning metadata, not the full bench details.",
+    "detail": "The view is for authorized HR audit only and is read-only. A seat holder or nominated candidate does not gain access merely by appearing in a plan."
+  },
+  "teamKpis": {
+    "intro": "Use My KPIs to follow measures for teams you belong to. Managers can also open Managed KPIs, narrow the reporting scope and create KPIs for teams in their reporting line.",
+    "detail": "Select compatible KPIs to compare their history or enter several values in one grid. A KPI moves from draft to active, then inactive or archived; only active KPIs accept new data."
+  },
+  "kpiForm": {
+    "intro": "Choose the team, name the measure and decide whether it is a number or percentage. Set the target and whether higher or lower values are better so Lettuce can show progress consistently.",
+    "detail": "A new KPI starts as a draft. Review its definition before activating it; the definition can only be edited while the KPI remains a draft."
+  },
+  "kpiView": {
+    "intro": "The overview shows the KPI definition, target and lifecycle actions available to you. The graph plots recorded values over time and marks the target, while History explains changes to the KPI.",
+    "detail": "The Data tab lists individual measurements. Team members and managers can record values for an active KPI; each add, correction or removal is saved immediately."
+  },
+  "kpiCompare": {
+    "intro": "This chart overlays the selected KPIs on one date axis. KPIs must use the same value type; unavailable KPIs or series without data are listed instead of silently disappearing.",
+    "detail": "Use the target switch to reduce visual noise, then open Figures for the exact targets and dated values. Return to the list to change the selection."
+  },
+  "kpiData": {
+    "intro": "Each column is a KPI and each row is a date. Type corrections directly, leave a saved value blank to remove it, add another date when needed, or paste a rectangular block from a spreadsheet.",
+    "detail": "Changed cells remain drafts until Save. Read-only columns explain whether the KPI is inactive or you lack recording rights; invalid cells must be fixed before the batch can be saved."
+  },
+  "teamKpiList": {
+    "intro": "This list is scoped to one team. Filter or sort its KPIs, then open a row to inspect the definition, graph, data and history.",
+    "detail": "Select KPIs of the same type to compare them or, when permitted, enter values in one grid. Management actions depend on your relationship to the team and the KPI's status."
+  },
+  "performance": {
+    "intro": "My performance contains reviews published to you. Managers and authorized auditors also get a team view for tracking review completion by period and exploring rating distributions or quadrants.",
+    "detail": "Reviews move from draft to calibration to published. Drafts stay with their author, calibration brings the management chain into the discussion, and only published reviews are visible to the person reviewed."
+  },
+  "reviewForm": {
+    "intro": "Select a report and a started review period, then assess all five categories on the 1–6 scale. A draft may be incomplete, so use the summaries to capture specific evidence before submitting it.",
+    "detail": "Submission requires every rating and summary. Calibration remains editable but complete; a published review is read-only until it is moved back to calibration."
+  },
+  "reviewView": {
+    "intro": "Read the five assessments together with the review period, author and current status. History records each lifecycle change, and the Lifecycle tab explains who can see the review at every stage.",
+    "detail": "If you are the author, the available actions follow the required sequence: submit for calibration, return to draft, publish, or unpublish back to calibration."
+  },
+  "reviewShare": {
+    "intro": "Choose shareable reviews for people in your reporting line, then grant selected recipients read-only access in one operation. Drafts by another manager and people without a review are shown but cannot be selected.",
+    "detail": "Review the subjects, recipients and optional end date carefully before confirming. Sharing does not transfer editing rights, and access can be withdrawn later from the sharing area."
+  },
+  "personReviews": {
+    "intro": "This page gathers the reviews you are allowed to see for one person across review periods. Filter and sort the list, then open a review for its assessments and history.",
+    "detail": "Managers may see reviews available through their reporting chain; authorized auditors use the audit view. Visibility still depends on the review's lifecycle stage."
+  },
+  "pulse": {
+    "intro": "Answer the open survey from the Survey tab; your response can be updated while the cycle is open. Results never identify an individual response and only appear when the privacy threshold is met.",
+    "detail": "Results and Trend show closed-cycle patterns for teams you may read. Managers can monitor participation without seeing anyone's answers, and shared results remain read-only."
+  },
+  "daysOff": {
+    "intro": "Your entries are active as soon as they are added—there is no approval queue. The list and calendar show time off, while paid-pool cards explain allowance, use, corrections and remaining days.",
+    "detail": "Managers can switch to their reporting scope and record days off for a report. Teammate calendar views deliberately hide another person's paid-leave category."
+  },
+  "daysOffForm": {
+    "intro": "Choose one consecutive period within a single calendar year. Weekends and public holidays do not consume the budget, and the first or last working day may be marked as a half day.",
+    "detail": "For paid leave, choose an available pool and check the cost preview. Entries cannot be edited later; remove and recreate one if its dates or type must change."
+  },
+  "daysOffShare": {
+    "intro": "Managers can select people in their reporting line and share those calendars with chosen recipients in one operation. Recipients see when the person is off and the paid/unpaid type, not private pool details.",
+    "detail": "Confirm the people and recipients before sharing. The grant is read-only and can be withdrawn later from the sharing area."
+  },
+  "personDaysOff": {
+    "intro": "This page combines one person's entries, paid-pool budgets and budget corrections. The information shown and the actions available depend on whether you are the owner, a manager in their reporting chain or an authorized auditor.",
+    "detail": "Managers can record an entry, manage eligible pool grants and add explained budget corrections. Past entries keep their original calculated cost even if public holidays or pool settings change later."
+  },
+  "templateForm": {
+    "intro": "Give the template a recognizable name and write its content in Markdown. Keep prompts focused enough to guide feedback without forcing a particular answer.",
+    "detail": "Preview the structure before saving. Leaving with unsaved changes triggers the standard discard warning."
+  },
+  "templateView": {
+    "intro": "This is the read-only rendered version of a feedback template. Use its headings and prompts as a guide when preparing feedback.",
+    "detail": "Close returns to the template registry. Changes are reserved for administrators and are made from the list's Edit action."
+  },
+  "dictionary": {
+    "intro": "Dictionaries keep organization-wide labels consistent in forms, filters and reports. Entries appear in a defined order and use the viewer's language with an English fallback.",
+    "detail": "Everyone can read dictionary values. Administrators edit all translations, add or remove rows, reorder them and save the complete dictionary as one change."
+  },
+  "alertForm": {
+    "intro": "Write a concise title and Markdown message. Optional start and end dates control when the alert is visible; an alert without a bound remains open on that side.",
+    "detail": "Check the active setting and date window before saving. The registry immediately reflects whether the alert is currently visible."
+  }
+}

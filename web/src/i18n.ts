@@ -36,6 +36,7 @@ import enAlerts from "./locales/en/alerts.json";
 import enChangelog from "./locales/en/changelog.json";
 import enTour from "./locales/en/tour.json";
 import enTutorials from "./locales/en/tutorials.json";
+import enPageHelp from "./locales/en/pageHelp.json";
 import enOrg from "./locales/en/org.json";
 
 
@@ -107,6 +108,7 @@ export const en = {
   changelog: enChangelog,
   tour: enTour,
   tutorials: enTutorials,
+  pageHelp: enPageHelp,
   org: enOrg,
 };
 
@@ -117,7 +119,15 @@ export const en = {
 // `loadLanguage`. `main.tsx` waits for the detected language before the first paint (no English
 // flash) and every language change goes through `switchLanguage`.
 const NON_EN_MODULES = import.meta.glob<Record<string, unknown>>(
-  ["./locales/*/*.json", "!./locales/en/**"],
+  ["./locales/*/*.json", "!./locales/en/**", "!./locales/*/pageHelpDetails.json"],
+  { import: "default" },
+);
+
+// Longer contextual help for forms and record views is not needed until its modal opens. Keeping
+// these files out of both the initial EN tree and the normal non-EN language bundle saves the
+// first-load payload while retaining one translated, English-fallback chunk per language.
+const PAGE_HELP_DETAIL_MODULES = import.meta.glob<Record<string, unknown>>(
+  "./locales/*/pageHelpDetails.json",
   { import: "default" },
 );
 
@@ -152,6 +162,31 @@ async function bundleFor(lang: SupportedLanguage): Promise<Record<string, unknow
 }
 
 const loading = new Map<SupportedLanguage, Promise<void>>();
+const pageHelpDetailsLoading = new Map<SupportedLanguage, Promise<void>>();
+
+function loadPageHelpDetailsFor(lang: SupportedLanguage): Promise<void> {
+  if (i18n.getResource(lang, "translation", "pageHelpDetails")) return Promise.resolve();
+  let pending = pageHelpDetailsLoading.get(lang);
+  if (!pending) {
+    const load = PAGE_HELP_DETAIL_MODULES[`./locales/${lang}/pageHelpDetails.json`];
+    if (!load) return Promise.reject(new Error(`Missing page-help details for ${lang}`));
+    pending = load().then((details) => {
+      i18n.addResourceBundle(lang, "translation", { pageHelpDetails: details }, true, true);
+    });
+    pending.catch(() => pageHelpDetailsLoading.delete(lang));
+    pageHelpDetailsLoading.set(lang, pending);
+  }
+  return pending;
+}
+
+/**
+ * Loads the contextual-help body for the active language. English is always loaded first so a
+ * missing/offline translated chunk still gets the application's standard English fallback.
+ */
+export async function loadPageHelpDetails(lang: SupportedLanguage): Promise<void> {
+  await loadPageHelpDetailsFor("en");
+  if (lang !== "en") await loadPageHelpDetailsFor(lang).catch(() => undefined);
+}
 
 /**
  * Registers a language's translation bundle and calendar locale. EN (the static bundle) and an

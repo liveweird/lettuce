@@ -1,0 +1,238 @@
+{
+  "userForm": {
+    "intro": "Wpisz nazwę osoby, adres e-mail, opcjonalny identyfikator zewnętrzny, preferowany język i role. Język określa interfejs oraz wiadomości otrzymywane przez tę osobę.",
+    "detail": "Nowe konto lokalne otrzymuje wygenerowane hasło widoczne tylko raz; zapisz je lub wyślij wiadomość powitalną przed zamknięciem potwierdzenia. Administratorzy mogą też zatwierdzić adres e-mail do logowania SSO, jeśli ta opcja jest dostępna."
+  },
+  "userImport": {
+    "intro": "Administratorzy mogą przesłać plik CSV w formacie opisanym nad polem wyboru pliku i opcjonalnie wysłać wiadomości powitalne.",
+    "detail": "Sprawdź każdy wiersz wyniku: utworzone konta, duplikaty, błędy odczytu i nieudane wysyłki e-mail są raportowane osobno. Wygenerowane hasła są widoczne tylko w tym wyniku, więc zapisz je przed opuszczeniem strony."
+  },
+  "userDetails": {
+    "intro": "Ten profil łączy dane kontaktowe, przynależność do zespołów, status konta i skróty robocze dostępne w ramach Twojej relacji z tą osobą.",
+    "detail": "Bezpośredni przełożony może otwierać obszary podwładnego, takie jak kariera lub aktywność. Audytorzy HR mają osobną sekcję audytu tylko do odczytu, a wyłączone funkcje są pomijane dla każdej osoby przeglądającej."
+  },
+  "userFeatures": {
+    "intro": "Administratorzy używają tych przełączników, aby włączać lub wyłączać obszary produktu dla tego konta. Zapisany wybór jest egzekwowany zarówno przez serwer, jak i nawigację.",
+    "detail": "Wyłączenie obszaru ukrywa przed tą osobą jego ekrany oraz powiązane wpisy aktywności i udostępnienia; nie usuwa istniejących danych. MFA można włączyć tylko dla konta, które ma hasło."
+  },
+  "userTeams": {
+    "intro": "Pierwsza sekcja pokazuje bieżącą przynależność osoby do zespołów. Administratorzy mogą tutaj dodać osobę do zespołu lub zakończyć bieżące członkostwo.",
+    "detail": "Historia poniżej obejmuje przeszłe i przyszłe okresy członkostwa oraz zarządzania. Otwórz historię zespołu, aby sprawdzić strukturę w czasie lub — jako administrator — ją skorygować."
+  },
+  "teamForm": {
+    "intro": "Wybierz czytelną nazwę zespołu i aktywną osobę zarządzającą. Utworzenie zespołu rozpoczyna dziś jej okres zarządzania.",
+    "detail": "Zmiana osoby zarządzającej rozpoczyna dziś nowy okres; zmiana nazwy zachowuje dotychczasową strukturę i historię. Po utworzeniu dodaj członków na stronie szczegółów zespołu."
+  },
+  "teamDetails": {
+    "intro": "Ta strona pokazuje bieżącą osobę zarządzającą i skład zespołu. Osoba zarządzająca widzi karty podwładnych, a administratorzy mogą też dodawać i usuwać bieżących członków.",
+    "detail": "Otwórz Historię, aby zobaczyć okresy zarządzania i członkostwa. Skrót do KPI pojawia się tylko wtedy, gdy KPI zespołu są włączone i możesz zarządzać danymi tego zespołu lub je audytować."
+  },
+  "teamHistory": {
+    "intro": "Okresy zarządzania i członkostwa mają włącznie liczony dzień końcowy; brak daty rozpoczęcia oznacza okres sprzed początku rejestru, a brak daty końcowej — okres nadal otwarty.",
+    "detail": "Każda osoba może czytać oś czasu. Administratorzy mogą dodawać, poprawiać i usuwać okresy, ale uprawnienia i hierarchia zarządzania zawsze korzystają z dzisiejszej struktury, a nie z daty historycznej."
+  },
+  "userCareer": {
+    "intro": "Wpisy kariery tworzą datowaną oś czasu. Dodanie nowego bieżącego stanowiska zamyka poprzednie; data rozpoczęcia w przeszłości pozwala uzupełnić wcześniejszą historię.",
+    "detail": "Przełożeni w hierarchii tej osoby mogą utrzymywać oś czasu, a sama osoba i audytorzy HR mogą odczytywać dostępne im widoki. Edycja wpisu koryguje historię i nie zmienia członkostwa w zespole."
+  },
+  "userActivity": {
+    "intro": "Osoba zarządzająca widzi działania podwładnego tylko w zakresie danych, które sama może odczytać. Osoba równorzędna, która otworzy ten adres bezpośrednio, nie otrzyma dostępu.",
+    "detail": "Audytorzy HR otrzymują szerszy widok audytowy tylko do odczytu; jego otwarcie jest zapisywane w dzienniku audytu bezpieczeństwa. Dostępne są te same filtry obszaru, daty i kolejności co w Twojej aktywności."
+  },
+  "password": {
+    "intro": "Aby zmienić własne hasło, wpisz obecne hasło i potwierdź nowe, zawierające co najmniej 10 znaków. Konta korzystające wyłącznie z SSO, bez hasła lokalnego, nie mogą go tutaj zmienić.",
+    "detail": "Administratorzy mogą ustawić nowe hasło dla innego konta bez znajomości obecnego. Nie zmienia to adresu e-mail, ról ani zatwierdzenia SSO tej osoby."
+  },
+  "notificationPreferences": {
+    "intro": "Wybierz, które typy powiadomień mają trafiać do aplikacji, wiadomości e-mail oraz — jeśli skonfigurowano — Microsoft Teams. Obszary produktu wyłączone dla konta nie są pokazywane.",
+    "detail": "Główny przełącznik e-mail wstrzymuje wysyłkę bez usuwania indywidualnych ustawień poniżej. Wymagane powiadomienia są stale włączone; administratorzy mogą edytować preferencje innej osoby."
+  },
+  "changelog": {
+    "intro": "Wydania są ułożone od najnowszego i zawierają wersję, datę oraz podsumowanie zmian widocznych dla użytkowników.",
+    "detail": "Otwarcie tej strony oznacza notatki bieżącego wydania jako przeczytane. Angielska lub polska treść wydania jest dobierana do języka interfejsu."
+  },
+  "notFound": {
+    "intro": "Ten adres nie odpowiada dostępnej stronie Lettuce. Łącze może być nieaktualne, zawierać błąd lub wskazywać ekran, który został przeniesiony.",
+    "detail": "Wróć do pulpitu i użyj nawigacji, aby znaleźć aktualne miejsce docelowe."
+  },
+  "feedback": {
+    "intro": "W zakładce Otrzymane znajdziesz feedback o sobie, a w zakładce Wystawione — feedback napisany przez Ciebie lub zlecony Ci do napisania. Menedżerowie/ki mają też widok zespołu z feedbackiem, do którego otrzymali dostęp.",
+    "detail": "Nowy feedback może dotyczyć maksymalnie czterech osób. To, kto odczyta treść, nadal zależy od wybranej widoczności i relacji danej osoby z feedbackiem."
+  },
+  "feedbackForm": {
+    "intro": "Jeżeli odbiorcy nie są ustaleni, wybierz maksymalnie cztery osoby, napisz feedback i określ, kto może go przeczytać. Kudo korzysta z tego samego edytora, ale zawsze jest publiczne.",
+    "detail": "Zapisz szkic, aby wrócić do niego później, albo wyślij gotową treść. Tylko autor/ka może edytować, usunąć, wysłać lub wycofać feedback, a po utworzeniu nie można zmienić odbiorców."
+  },
+  "feedbackRequest": {
+    "intro": "Wybierz co najmniej jedną uprawnioną osobę, którą chcesz poprosić o feedback o tej osobie. Każda otrzyma osobne zlecenie; opcjonalna wiadomość, widoczność i termin wygaśnięcia dotyczą wszystkich zleceń.",
+    "detail": "Zlecenie nie udostępnia automatycznie przyszłej treści wszystkim osobom. Dostęp nadal wynika z widoczności, a każda osoba wystawiająca może niezależnie przyjąć lub odrzucić swoje zlecenie."
+  },
+  "feedbackAsk": {
+    "intro": "Wyślij tej osobie prośbę o feedback o Tobie. Możesz dodać kontekst, wybrać widoczność obejmującą osobę proszącą i opcjonalnie ustawić datę wygaśnięcia.",
+    "detail": "Osoba wystawiająca może przyjąć albo odrzucić prośbę. Dopóki feedback nie zostanie wysłany, ten ekran tworzy zlecenie, a nie dokument z dostępną treścią."
+  },
+  "feedbackView": {
+    "intro": "Treść, Historia i Cykl życia oddzielają wiadomość od rejestru zmian i bieżącego stanu. Pasek osób pokazuje autora/kę, wszystkich odbiorców oraz osobę proszącą, jeśli występuje.",
+    "detail": "Dokument jest tylko do odczytu, chyba że jesteś jego autorem/ką. Autor/ka może zobaczyć kolejną dozwoloną akcję, a osoba prosząca może widzieć jedynie stan zlecenia, jeżeli wybrana widoczność nie obejmuje jej treści."
+  },
+  "personFeedback": {
+    "intro": "Dwie zakładki oddzielają feedback wystawiony przez tę osobę od feedbacku wystawionego o niej. Lista pokazuje wyłącznie rekordy dostępne dla Twojej roli i relacji w strukturze zarządzania.",
+    "detail": "Menedżer/ka może rozpocząć nowy feedback dla tej osoby z nagłówka. W trybie audytu lista jest tylko do odczytu, a reguły widoczności nadal chronią treść."
+  },
+  "kudoForm": {
+    "intro": "Wybierz maksymalnie cztery osoby i opisz, za co chcesz je wyróżnić. Jedno kudo pojawi się przy każdej wybranej osobie.",
+    "detail": "Kudos są zawsze publiczne i nie można ich zmienić w prywatny feedback. Zapisz i wyślij wiadomość dopiero wtedy, gdy treść i lista odbiorców są gotowe."
+  },
+  "oneOnOnes": {
+    "intro": "Moje 1:1 obejmują spotkania, na których jesteś członkiem zespołu. Widoki menedżerskie pokazują spotkania prowadzone przez Ciebie lub dostępne w Twojej linii raportowania, a Zadania zbierają otwarte ustalenia.",
+    "detail": "Tylko menedżer/ka danego spotkania może je tworzyć i edytować. Pozostałe uprawnione osoby widzą te same notatki, decyzje, zadania i historię tylko do odczytu."
+  },
+  "oneOnOneForm": {
+    "intro": "Wybierz osobę ze swojej linii raportowania i datę spotkania. Po utworzeniu od razu przejdziesz do edytora dokumentu spotkania.",
+    "detail": "Nierozwiązane zadania z poprzedniego 1:1 z tą osobą zostaną automatycznie przeniesione, więc możesz kontynuować istniejącą listę ustaleń."
+  },
+  "oneOnOneEdit": {
+    "intro": "Zapisz punkty rozmowy, decyzje i zadania. Każde zadanie przypisz menedżerowi/ce albo członkowi zespołu i aktualizuj jego stan w miarę realizacji.",
+    "detail": "Edytować może tylko menedżer/ka i wyłącznie najnowsze spotkanie tej pary. Starsze spotkania oraz widoki innych uprawnionych osób są tylko do odczytu; Historia rejestruje zmiany dokumentu."
+  },
+  "oneOnOneView": {
+    "intro": "Treść pokazuje notatki, decyzje i zadania ze spotkania, a Historia — zmiany dokumentu. Jeśli opcja jest dostępna, historia zadania śledzi je także między spotkaniami, do których zostało przeniesione.",
+    "detail": "Dla członka zespołu i innych uprawnionych osób ten ekran jest tylko do odczytu. Edycja jest zastrzeżona dla menedżera/ki i tylko dla najnowszego spotkania tej pary."
+  },
+  "personOneOnOnes": {
+    "intro": "Lista zbiera Twoje spotkania z tą osobą z całego okresu, nawet jeśli role menedżera/ki i członka zespołu zmieniały się. Otwórz wiersz, aby zobaczyć notatki i ustalenia.",
+    "detail": "Menedżer/ka może rozpocząć nowe 1:1 z nagłówka, jeśli ta osoba jest uprawnionym podwładnym. Tryb audytu HR jest tylko do odczytu i pokazuje spotkania, których wybrana osoba była stroną."
+  },
+  "goals": {
+    "intro": "Moje cele zawierają cele wyznaczone Ci przez menedżerów/ki. Menedżerowie/ki mają też zakładkę Cele wyznaczone przeze mnie z filtrami i zakresem podwładnych w swojej linii raportowania.",
+    "detail": "Menedżer/ka definiuje cel i steruje jego cyklem życia. Gdy cel jest aktywny, zarówno menedżer/ka, jak i członek zespołu mogą aktualizować postęp."
+  },
+  "goalForm": {
+    "intro": "Wybierz uprawnionego członka zespołu, a następnie ustaw tytuł, termin, opis i typ celu. Cel typu Plan używa kamieni milowych, a cele liczbowe i procentowe — wartości docelowej oraz kierunku.",
+    "detail": "Nowy cel zaczyna jako szkic. Menedżer/ka może pozostawić go w szkicu albo aktywować gotową definicję; tylko menedżer/ka może edytować lub usunąć szkic."
+  },
+  "goalView": {
+    "intro": "Treść pokazuje definicję, bieżący postęp, kamienie milowe lub wartość docelową oraz końcowe podsumowanie. Historia rejestruje aktualizacje, a Cykl życia wyjaśnia bieżący stan i możliwe przejścia.",
+    "detail": "Tylko menedżer/ka kontroluje edycję szkicu i akcje cyklu życia. Przy aktywnym celu obie strony mogą aktualizować postęp; inne uprawnione osoby widzą dokument tylko do odczytu."
+  },
+  "personGoals": {
+    "intro": "Kierunek listy zależy od miejsca otwarcia: są to cele wyznaczone tej osobie przez Ciebie albo cele wyznaczone Tobie przez tego/tę menedżera/kę. Filtry i akcje wierszy odpowiadają tej relacji.",
+    "detail": "Menedżer/ka może tworzyć cele dla uprawnionych podwładnych i zarządzać ich cyklem życia. Tryb audytu HR i widok członka zespołu są tylko do odczytu, z wyjątkiem aktualizacji postępu aktywnego celu przez dowolną stronę."
+  },
+  "impactLog": {
+    "intro": "Mój dziennik to Twoje prywatne miejsce na osiągnięcia i wnioski. Menedżerowie/ki mają też dostęp tylko do odczytu do dzienników osób w swojej linii raportowania.",
+    "detail": "Tylko Ty możesz tworzyć, edytować i usuwać swoje wpisy. Uprawnieni menedżerowie/ki mogą je czytać, a bezpośredni menedżerowie/ki otrzymują powiadomienia o dodaniu lub zmianie wpisu."
+  },
+  "impactForm": {
+    "intro": "Ustaw tytuł i okres, a potem przejdź przez cztery sekcje z podpowiedziami. Dalej sprawdza bieżącą sekcję, a Podgląd pozwala ocenić cały wpis przed utworzeniem lub zapisaniem.",
+    "detail": "Wpis zawsze należy do Ciebie. Tylko właściciel/ka może zapisać zmiany, a próba wyjścia z niezapisanym tekstem wymaga potwierdzenia."
+  },
+  "impactView": {
+    "intro": "Treść przedstawia cztery sekcje jako rozwijane bloki, a Historia rejestruje zmiany wpisu i jego okresu. Pasek osób wskazuje właściciela/kę.",
+    "detail": "Tylko właściciel/ka widzi opcję Edytuj. Menedżerowie/ki w jego/jej linii raportowania oraz inne wyraźnie uprawnione osoby mają dostęp tylko do odczytu."
+  },
+  "personImpact": {
+    "intro": "Menedżer/ka może z tej listy przeglądać wpisy uprawnionej osoby raportującej bezpośrednio lub pośrednio. Kolumna autora jest ukryta, ponieważ wszystkie wiersze należą do wybranej osoby.",
+    "detail": "Ten widok jest tylko do odczytu: wyłącznie właściciel/ka dziennika może tworzyć, edytować lub usuwać wpisy. Tryb audytu HR także daje prawo podglądu, nie edycji."
+  },
+  "succession": {
+    "intro": "Moje plany zawierają prywatne plany krytycznych stanowisk, których jesteś właścicielem/ką. Osoby zarządzające menedżerami/kami mają też dostęp tylko do odczytu do planów należących do ich linii raportowania.",
+    "detail": "Tylko właściciel/ka może zmieniać plan, nominować kandydatów/ki, ukończyć przegląd, zamknąć lub usunąć plan. Samo zajmowanie stanowiska albo nominacja nie daje dostępu."
+  },
+  "successionForm": {
+    "intro": "Wybierz osobę ze swojej linii raportowania, opisz krytyczne stanowisko i skutki jego utraty oraz ustaw docelową liczebność ławki. Dla tej samej osoby możesz mieć tylko jeden otwarty plan.",
+    "detail": "Utworzenie planu nie nominuje żadnej osoby. Nominacje następców i następczyń dodasz później na ekranie przeglądu; tylko Ty jako właściciel/ka możesz edytować plan."
+  },
+  "successionView": {
+    "intro": "Informacje podstawowe zawierają definicję stanowiska, Nominacje — ławkę osób następczych i powiązane działania rozwojowe, a Historia — rejestr zmian. Tylko ukończenie przeglądu odświeża datę ostatniego przeglądu.",
+    "detail": "Właściciel/ka otwartego planu może edytować szczegóły, zarządzać nominacjami, ukończyć przegląd lub zamknąć plan. Zamknięte plany i plany otwarte przez uprawnione osoby niebędące właścicielami są tylko do odczytu."
+  },
+  "successionNomination": {
+    "intro": "Wybierz dowolną aktywną osobę inną niż osoba na krytycznym stanowisku, a następnie ustaw gotowość, typ nominacji, świadomość, luki kompetencyjne i opcjonalne cele rozwojowe. Kandydat/ka może być z innego zespołu i nie otrzyma powiadomienia.",
+    "detail": "Plan może mieć tylko jedną nominację typu głównego; wybór nowej osoby głównej po potwierdzeniu zmienia poprzednią nominację na dodatkową. Tylko właściciel/ka może zapisać nominację w otwartym planie."
+  },
+  "personSuccession": {
+    "intro": "Ta lista audytowa pokazuje plany, w których wybrana osoba zajmuje krytyczne stanowisko albo jest właścicielem/ką planu. Wiersze ujawniają metadane planowania, ale nie pełne szczegóły ławki.",
+    "detail": "Widok jest dostępny wyłącznie w uprawnionym audycie HR i tylko do odczytu. Osoba na stanowisku ani nominowany/a kandydat/ka nie uzyskuje dostępu tylko dlatego, że występuje w planie."
+  },
+  "teamKpis": {
+    "intro": "W zakładce Moje KPI śledzisz mierniki zespołów, do których należysz. Jeśli zarządzasz zespołami, możesz też otworzyć Zarządzane KPI, zawęzić zakres raportów i tworzyć KPI dla zespołów w swojej linii raportowania.",
+    "detail": "Zaznacz zgodne KPI, aby porównać ich historię lub wprowadzić kilka wartości w jednej siatce. KPI przechodzi ze szkicu do aktywnego, a następnie nieaktywnego lub zarchiwizowanego; nowe dane przyjmuje tylko aktywny KPI."
+  },
+  "kpiForm": {
+    "intro": "Wybierz zespół, nazwij miernik i określ, czy jest liczbą, czy procentem. Ustaw cel oraz wskaż, czy lepsza jest wyższa, czy niższa wartość, aby Lettuce spójnie pokazywał postęp.",
+    "detail": "Nowy KPI powstaje jako szkic. Sprawdź definicję przed aktywacją — można ją edytować tylko wtedy, gdy KPI pozostaje szkicem."
+  },
+  "kpiView": {
+    "intro": "Przegląd pokazuje definicję KPI, cel i dostępne dla Ciebie działania cyklu życia. Wykres przedstawia wartości w czasie i oznacza cel, a Historia wyjaśnia zmiany KPI.",
+    "detail": "Zakładka Dane zawiera pojedyncze pomiary. Osoby z zespołu i osoby nim zarządzające mogą rejestrować wartości aktywnego KPI; każde dodanie, poprawa lub usunięcie zapisuje się od razu."
+  },
+  "kpiCompare": {
+    "intro": "Wykres nakłada wybrane KPI na jedną oś czasu. KPI muszą mieć ten sam typ wartości; niedostępne KPI i serie bez danych są wymienione zamiast znikać bez wyjaśnienia.",
+    "detail": "Wyłącz cele, aby uprościć wykres, a następnie otwórz Dane liczbowe, aby zobaczyć dokładne cele i wartości z datami. Wróć do listy, aby zmienić wybór."
+  },
+  "kpiData": {
+    "intro": "Każda kolumna to KPI, a każdy wiersz to data. Wpisuj poprawki bezpośrednio, wyczyść zapisaną wartość, aby ją usunąć, dodaj kolejną datę lub wklej prostokątny zakres z arkusza.",
+    "detail": "Zmienione komórki pozostają szkicem do użycia przycisku Zapisz. Kolumny tylko do odczytu wyjaśniają, czy KPI jest nieaktywny lub nie masz prawa rejestrowania; błędne komórki trzeba poprawić przed zapisem partii."
+  },
+  "teamKpiList": {
+    "intro": "Ta lista dotyczy jednego zespołu. Filtruj lub sortuj KPI, a potem otwórz wiersz, aby sprawdzić definicję, wykres, dane i historię.",
+    "detail": "Zaznacz KPI tego samego typu, aby je porównać lub — jeśli masz uprawnienia — wprowadzić wartości w jednej siatce. Działania zarządcze zależą od Twojej relacji z zespołem i statusu KPI."
+  },
+  "performance": {
+    "intro": "Moje wyniki zawierają opublikowane dla Ciebie oceny. Osoby zarządzające i uprawnione do audytu mają także widok zespołowy do śledzenia realizacji ocen w okresie oraz analizowania rozkładów i ćwiartek ocen.",
+    "detail": "Ocena przechodzi ze szkicu do kalibracji, a potem do publikacji. Szkic widzi jego autor/ka, kalibracja włącza łańcuch zarządzania, a osoba oceniana widzi dopiero opublikowaną ocenę."
+  },
+  "reviewForm": {
+    "intro": "Wybierz osobę raportującą i rozpoczęty okres ocen, a następnie oceń pięć kategorii w skali 1–6. Szkic może być niepełny, więc w podsumowaniach zapisz konkretne przykłady przed wysłaniem.",
+    "detail": "Wysłanie wymaga wszystkich ocen i podsumowań. Ocena w kalibracji pozostaje edytowalna, ale kompletna; opublikowana jest tylko do odczytu, dopóki nie wróci do kalibracji."
+  },
+  "reviewView": {
+    "intro": "Przeczytaj pięć ocen wraz z okresem, autorem/ką i bieżącym statusem. Historia zapisuje każdą zmianę etapu, a zakładka Cykl życia wyjaśnia, kto widzi ocenę na każdym etapie.",
+    "detail": "Jeśli jesteś autorem/ką, dostępne działania zachowują wymaganą kolejność: wyślij do kalibracji, cofnij do szkicu, opublikuj albo cofnij publikację do kalibracji."
+  },
+  "reviewShare": {
+    "intro": "Wybierz możliwe do udostępnienia oceny osób ze swojej linii raportowania, a następnie w jednej operacji nadaj odbiorcom/czyniom dostęp tylko do odczytu. Szkice innej osoby zarządzającej i osoby bez oceny są widoczne, ale nie można ich zaznaczyć.",
+    "detail": "Przed potwierdzeniem dokładnie sprawdź osoby oceniane, odbiorców/czynie i opcjonalną datę końcową. Udostępnienie nie przekazuje prawa do edycji, a dostęp można później wycofać w obszarze udostępnień."
+  },
+  "personReviews": {
+    "intro": "Ta strona zbiera oceny jednej osoby z różnych okresów, które możesz zobaczyć. Filtruj i sortuj listę, a potem otwórz ocenę, aby przeczytać treść i historię.",
+    "detail": "Osoby zarządzające widzą oceny dostępne w ich linii raportowania, a osoby uprawnione do audytu korzystają z widoku audytowego. Widoczność nadal zależy od etapu cyklu życia oceny."
+  },
+  "pulse": {
+    "intro": "Wypełnij otwarte badanie w zakładce Ankieta; odpowiedź możesz aktualizować, dopóki cykl jest otwarty. Wyniki nigdy nie wskazują pojedynczej odpowiedzi i pojawiają się dopiero po osiągnięciu progu prywatności.",
+    "detail": "Wyniki i Trend pokazują wzorce z zamkniętych cykli dla zespołów, które możesz odczytać. Osoby zarządzające monitorują udział bez dostępu do czyichkolwiek odpowiedzi, a udostępnione wyniki są tylko do odczytu."
+  },
+  "daysOff": {
+    "intro": "Wpis staje się aktywny od razu po dodaniu — nie ma kolejki akceptacji. Lista i kalendarz pokazują wolne, a karty płatnych pul wyjaśniają limit, wykorzystanie, korekty i pozostałe dni.",
+    "detail": "Osoby zarządzające mogą przełączyć się na zakres raportów i zarejestrować wolne za osobę raportującą. Kalendarz współpracowników/czek celowo ukrywa kategorię płatnego wolnego innej osoby."
+  },
+  "daysOffForm": {
+    "intro": "Wybierz jeden ciągły okres w obrębie roku kalendarzowego. Weekendy i święta nie zużywają budżetu, a pierwszy lub ostatni dzień roboczy może być połową dnia.",
+    "detail": "Dla płatnego wolnego wybierz dostępną pulę i sprawdź podgląd kosztu. Wpisu nie można później edytować; usuń go i utwórz ponownie, jeśli trzeba zmienić daty lub typ."
+  },
+  "daysOffShare": {
+    "intro": "Osoby zarządzające mogą wybrać osoby ze swojej linii raportowania i w jednej operacji udostępnić ich kalendarze wskazanym odbiorcom/czyniom. Odbiorcy/czynie widzą termin wolnego oraz typ płatny lub bezpłatny, ale nie prywatne szczegóły puli.",
+    "detail": "Przed udostępnieniem sprawdź osoby i odbiorców/czynie. Dostęp jest tylko do odczytu i można go później wycofać w obszarze udostępnień."
+  },
+  "personDaysOff": {
+    "intro": "Ta strona łączy wpisy jednej osoby, budżety płatnych pul i korekty budżetu. Zakres danych i działania zależą od tego, czy jesteś właścicielem/ką, osobą w jej łańcuchu zarządzania, czy uprawnioną osobą audytującą.",
+    "detail": "Osoby zarządzające mogą rejestrować wpisy, zarządzać dostępnymi pulami i dodawać opisane korekty budżetu. Wcześniejsze wpisy zachowują pierwotnie obliczony koszt nawet po zmianie świąt lub ustawień puli."
+  },
+  "templateForm": {
+    "intro": "Nadaj szablonowi rozpoznawalną nazwę i napisz treść w Markdown. Pytania powinny prowadzić osobę piszącą feedback, ale nie wymuszać konkretnej odpowiedzi.",
+    "detail": "Przed zapisem sprawdź strukturę. Próba wyjścia z niezapisanymi zmianami wyświetli standardowe ostrzeżenie o ich odrzuceniu."
+  },
+  "templateView": {
+    "intro": "To wyrenderowana wersja szablonu feedbacku tylko do odczytu. Użyj nagłówków i pytań jako wskazówek podczas przygotowywania feedbacku.",
+    "detail": "Zamknij, aby wrócić do rejestru szablonów. Zmiany są zastrzeżone dla osób administrujących i wykonuje się je przez działanie Edytuj na liście."
+  },
+  "dictionary": {
+    "intro": "Słowniki utrzymują spójne etykiety w formularzach, filtrach i raportach całej organizacji. Wpisy mają ustaloną kolejność i używają języka osoby oglądającej z angielskim jako językiem zapasowym.",
+    "detail": "Każda osoba może odczytać wartości. Osoby administrujące edytują wszystkie tłumaczenia, dodają, usuwają i porządkują wiersze, a następnie zapisują cały słownik jako jedną zmianę."
+  },
+  "alertForm": {
+    "intro": "Napisz zwięzły tytuł i wiadomość w Markdown. Opcjonalne daty początku i końca sterują widocznością; alert bez jednej z granic pozostaje po tej stronie bezterminowy.",
+    "detail": "Przed zapisem sprawdź ustawienie aktywności i zakres dat. Rejestr od razu pokaże, czy alert jest obecnie widoczny."
+  }
+}

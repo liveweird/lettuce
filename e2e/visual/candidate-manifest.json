@@ -1,9 +1,9 @@
 {
   "status": "accepted",
   "stage": 2,
-  "applicationVersion": "4.24.0 (displayed version pinned to 0.0.0)",
-  "sourceRevision": "63ff84daacfd024a4fd642fa7524e6da4c43d758",
-  "approvedReferenceRevision": "9889d427367f6a8c0dcd1537b6d68cf2295281c7",
+  "applicationVersion": "4.26.0 (displayed version pinned to 0.0.0)",
+  "sourceRevision": "ccc10ed731c089cd82728ce28f64c9bd0c2460bd",
+  "approvedReferenceRevision": "1e690685e12fb42878476b5a4486de5b4a8a2aa7",
   "runtime": {
     "image": "mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27",
     "platform": "linux/amd64",
@@ -17,49 +17,55 @@
       "file": "candidates/forms.spec.ts/feedback-create-initial-member-en-light-1280.png",
       "width": 1280,
       "height": 1000,
-      "sha256": "a6485c94a1001cc10229ebff595bd205705fe1fa5a0eec81f96f02563f291e83",
-      "status": "accepted"
+      "sha256": "b1475540cd4c540c3eaebe77bb1311032fe433a26efbe7605dc84789dd652b30",
+      "status": "accepted",
+      "previous": "snapshots/forms.spec.ts/feedback-create-initial-member-en-light-1280.png"
     },
     {
       "file": "candidates/forms.spec.ts/feedback-draft-edit-multi-recipient-en-light-1440.png",
       "width": 1440,
       "height": 1000,
-      "sha256": "1c35ceeeb19cafec834aad90ffe99a365c173c3fe1dda77b742c7a62f8c123f9",
-      "status": "accepted"
+      "sha256": "f1804c7189777c12486bbdbe5aa07ef20a215fa64e2ba06b33f066a3a05a2cfc",
+      "status": "accepted",
+      "previous": "snapshots/forms.spec.ts/feedback-draft-edit-multi-recipient-en-light-1440.png"
     },
     {
       "file": "candidates/forms.spec.ts/feedback-sent-detail-provider-en-light-1280.png",
       "width": 1280,
       "height": 1000,
-      "sha256": "0d5bb29ea08d5aae9a5f09d96b84e57bd289d72c49533c2b5a94a9884dc5b048",
-      "status": "accepted"
+      "sha256": "f20f984451190320067a1461929f8ae6e6fd656f505dae98fe113d2286706269",
+      "status": "accepted",
+      "previous": "snapshots/forms.spec.ts/feedback-sent-detail-provider-en-light-1280.png"
     },
     {
       "file": "candidates/forms.spec.ts/team-create-invalid-empty-admin-en-light-1280.png",
       "width": 1280,
       "height": 1000,
-      "sha256": "e53b0e7bedd5391150286132f6f54d4898b88acc4f49d970c703acbd86b5eda4",
-      "status": "accepted"
+      "sha256": "835a36302a233fe6d3d7e343f734291825d1cd0863b7401be0b193cfd2a109dd",
+      "status": "accepted",
+      "previous": "snapshots/forms.spec.ts/team-create-invalid-empty-admin-en-light-1280.png"
     },
     {
       "file": "candidates/forms.spec.ts/team-detail-member-roster-en-light-1280.png",
       "width": 1280,
       "height": 1000,
-      "sha256": "0d203b1ab8f39d1eb7095846d16951a03f27a6c31f1047944fb22e6400dc94a0",
-      "status": "accepted"
+      "sha256": "6311556b9dd45a3684f41dd640126db74915831f4d26ff1800362845c457f96d",
+      "status": "accepted",
+      "previous": "snapshots/forms.spec.ts/team-detail-member-roster-en-light-1280.png"
     },
     {
       "file": "candidates/forms.spec.ts/user-detail-subordinate-person-card-en-light-1440.png",
       "width": 1440,
       "height": 1000,
-      "sha256": "80c98020c726bfbf764d19152ee927f2f334228e72cfe41ed150e11caf88269c",
-      "status": "accepted"
+      "sha256": "ef6035fc1b8c7aa64f86cbd0f404e3aac3dba66e8382c7b05f41392c9e8112a0",
+      "status": "accepted",
+      "previous": "snapshots/forms.spec.ts/user-detail-subordinate-person-card-en-light-1440.png"
     },
     {
       "file": "candidates/lists.spec.ts/dictionary-career-paths-admin-en-light-1280.png",
       "width": 1280,
       "height": 1000,
-      "sha256": "44a701146f5764bbf74d821fd4a8708e8d90fc9cc459d36d833a282141fe8362",
+      "sha256": "7ca94a64b3b3fae4e34c1b643c5e3deb7cbb930d93d84daee7d50ca0f2528778",
       "status": "accepted",
       "previous": "snapshots/lists.spec.ts/dictionary-career-paths-admin-en-light-1280.png"
     },
@@ -67,7 +73,7 @@
       "file": "candidates/lists.spec.ts/dictionary-career-paths-admin-en-light-1440.png",
       "width": 1440,
       "height": 1000,
-      "sha256": "7e84439cd1cae6bca8c9ef3d42a5dbeec2ff65c7bbc7eab1a447d22eba96dea1",
+      "sha256": "b2ee94ff09545f089105133289fa5e9d70da29c0a6f70ef273a49c113f029d71",
       "status": "accepted",
       "previous": "snapshots/lists.spec.ts/dictionary-career-paths-admin-en-light-1440.png"
     },
@@ -75,7 +81,7 @@
       "file": "candidates/lists.spec.ts/dictionary-career-paths-member-en-dark-1280.png",
       "width": 1280,
       "height": 1000,
-      "sha256": "738f82653c072ed35477b0a28577da665aa43879755ec1471165c0d8c55704e0",
+      "sha256": "5f5890119717217cfed464773f865c11a3b1a1e3a6e61fcc46f9a0222ec312ae",
       "status": "accepted",
       "previous": "snapshots/lists.spec.ts/dictionary-career-paths-member-en-dark-1280.png"
     },
@@ -83,7 +89,7 @@
       "file": "candidates/lists.spec.ts/dictionary-career-paths-member-en-light-1280.png",
       "width": 1280,
       "height": 1000,
-      "sha256": "b92bd35cdcba8bb3fd3c24cb7c80892563a4910c30b5de4a05a607fcd22665a6",
+      "sha256": "a8286ce7ba1fc0455eda1eb8928003f12a6629e9774f6445adbf02fc7f8f2339",
       "status": "accepted",
       "previous": "snapshots/lists.spec.ts/dictionary-career-paths-member-en-light-1280.png"
     },
@@ -91,7 +97,7 @@
       "file": "candidates/lists.spec.ts/dictionary-career-specializations-member-en-light-1280.png",
       "width": 1280,
       "height": 1000,
-      "sha256": "f97bde9261c173939b93540fb0f3ed1b0b69c1a7920a10628e95e709517fbfa1",
+      "sha256": "9273d77aac9482de56ba68383889f2d1ad343b4f694832d5b5ffbaa911e0280a",
       "status": "accepted",
       "previous": "snapshots/lists.spec.ts/dictionary-career-specializations-member-en-light-1280.png"
     },
@@ -99,7 +105,7 @@
       "file": "candidates/lists.spec.ts/dictionary-pulse-rotating-questions-member-en-light-1280.png",
       "width": 1280,
       "height": 1000,
-      "sha256": "d9ef899cf9160a40c3e71ac7a3184bff62d21eee71c5c4afff617ba1f815479c",
+      "sha256": "da10d540edd515998f90220da17be2503bdc98d149506136538dd3c61df25c60",
       "status": "accepted",
       "previous": "snapshots/lists.spec.ts/dictionary-pulse-rotating-questions-member-en-light-1280.png"
     },
@@ -107,7 +113,7 @@
       "file": "candidates/lists.spec.ts/dictionary-seniority-levels-member-en-light-1280.png",
       "width": 1280,
       "height": 1000,
-      "sha256": "105b6ab18a145f876f12ae7c46ad1f3b3a3f9a3700e8d01b92adb244a3235354",
+      "sha256": "54fed4abde7d69229b7eb4315d7a8e83026bde5b16e665160e74385cad467b44",
       "status": "accepted",
       "previous": "snapshots/lists.spec.ts/dictionary-seniority-levels-member-en-light-1280.png"
     },
@@ -115,7 +121,7 @@
       "file": "candidates/lists.spec.ts/feedback-provided-en-light-1280.png",
       "width": 1280,
       "height": 1000,
-      "sha256": "00daaf44e3677249767b60a466ff028676cd62ee3d56e9b5be42720a978c5979",
+      "sha256": "a89730850a6a5ee5b406f51f94b355f1b814985e4171786714304a27924bcd59",
       "status": "accepted",
       "previous": "snapshots/lists.spec.ts/feedback-provided-en-light-1280.png"
     },
@@ -123,7 +129,7 @@
       "file": "candidates/lists.spec.ts/feedback-provided-en-light-1440.png",
       "width": 1440,
       "height": 1000,
-      "sha256": "5260780654d6f58a3414c3e3784cc4de12c31b9919405286b07f36bb34297342",
+      "sha256": "501f528a8a3383159e39b315c339f0d1fb0c4fe0bd04392d25a683de80424ca8",
       "status": "accepted",
       "previous": "snapshots/lists.spec.ts/feedback-provided-en-light-1440.png"
     },
@@ -131,7 +137,7 @@
       "file": "candidates/lists.spec.ts/feedback-provided-pl-light-1280.png",
       "width": 1280,
       "height": 1000,
-      "sha256": "b32c4ef75ebf2375d56169cd75c8474be8fdaa1b02828cfbb4817ac079a40efc",
+      "sha256": "a0929e3b2d662808fa44088706699d0bb8a2db45f05a6e5401ad9d685946452c",
       "status": "accepted",
       "previous": "snapshots/lists.spec.ts/feedback-provided-pl-light-1280.png"
     },
@@ -139,7 +145,7 @@
       "file": "candidates/lists.spec.ts/feedback-received-en-light-1280.png",
       "width": 1280,
       "height": 1000,
-      "sha256": "fbb4e905722ba637f4ce2f1282d17b9c0900d5db783489117905cf537d98f89c",
+      "sha256": "cf8d1661a9ee9440cb0fc7fa023eb775d4ddb537f5512b587ab7efe85bcc1a0a",
       "status": "accepted",
       "previous": "snapshots/lists.spec.ts/feedback-received-en-light-1280.png"
     },
@@ -147,7 +153,7 @@
       "file": "candidates/lists.spec.ts/feedback-received-en-light-1440.png",
       "width": 1440,
       "height": 1000,
-      "sha256": "8b1252dbc9d8009c07ef1298974e72b915aea64e8c87608cb190627d3faea27d",
+      "sha256": "ad145dcb637ad007148497df81c09f82e70519c88a7f410e5bca2c0b9ccdd788",
       "status": "accepted",
       "previous": "snapshots/lists.spec.ts/feedback-received-en-light-1440.png"
     },
@@ -155,7 +161,7 @@
       "file": "candidates/people.spec.ts/dashboard-manager-en-light-1280.png",
       "width": 1280,
       "height": 1338,
-      "sha256": "b230015ee17b04e056f64de445e5eff742c631ac06226b2faef496762d905208",
+      "sha256": "c2f17d235c79dd0f8ad62d079a98c1b9538c812832085a9b1f7f36fae1029cde",
       "status": "accepted",
       "previous": "snapshots/people.spec.ts/dashboard-manager-en-light-1280.png"
     },
@@ -163,7 +169,7 @@
       "file": "candidates/people.spec.ts/dashboard-member-en-light-1440.png",
       "width": 1440,
       "height": 1000,
-      "sha256": "2cd15f3dcece344c35b9e70651727dea99eee18b239c71f05f56c438f58e773a",
+      "sha256": "88707659b32087bf3d1565b616814080abaeabfa6dc83330953e5a37c6b8410d",
       "status": "accepted",
       "previous": "snapshots/people.spec.ts/dashboard-member-en-light-1440.png"
     },
@@ -171,7 +177,7 @@
       "file": "candidates/people.spec.ts/teams-admin-en-light-1440.png",
       "width": 1440,
       "height": 1000,
-      "sha256": "aa7473579d261800584516e6565f60fc68517c3841059ef0be5430deddabac98",
+      "sha256": "f92353cc81a58621c34c674f70b0eec7481cc4e15c4ee25d3753210994f6a3e8",
       "status": "accepted",
       "previous": "snapshots/people.spec.ts/teams-admin-en-light-1440.png"
     },
@@ -179,7 +185,7 @@
       "file": "candidates/people.spec.ts/teams-member-en-light-1280.png",
       "width": 1280,
       "height": 1000,
-      "sha256": "1449d3152688986565d5de19e7dc8bd5d3d01ab11fe648c188b344a411f712be",
+      "sha256": "6a90d50f8475708847f3a686b063af7b6c37e3f84ee54c0e63d79500b10a84f8",
       "status": "accepted",
       "previous": "snapshots/people.spec.ts/teams-member-en-light-1280.png"
     },
@@ -187,7 +193,7 @@
       "file": "candidates/people.spec.ts/users-admin-en-light-1440.png",
       "width": 1440,
       "height": 1000,
-      "sha256": "d15b82ce0607a1a648e4fa28b6d902941d2625143d96e84cac923d3d282d40e9",
+      "sha256": "394c5f1cb5e8b70b7c67bcf583a8b9e005d316dbf13609a0952d96c6094a8a4d",
       "status": "accepted",
       "previous": "snapshots/people.spec.ts/users-admin-en-light-1440.png"
     },
@@ -195,15 +201,15 @@
       "file": "candidates/people.spec.ts/users-member-en-light-1280.png",
       "width": 1280,
       "height": 1000,
-      "sha256": "4693b0cd444d7462549df23992d63c47f778fd0afc7b9f4b26a1c38b991c62e6",
+      "sha256": "356dd43c5f500b2f52d8e8628ba5865a63b04e314394ab6fe07d21561565c96e",
       "status": "accepted",
       "previous": "snapshots/people.spec.ts/users-member-en-light-1280.png"
     }
   ],
   "approval": {
-    "date": "2026-11-30",
-    "reference": "Repository owner approved the 24 screenshot candidates for the UI refresh in Codex: \"OK, I approve.\"",
-    "reviewedArtifactsCommit": "c27afe961d7fed657c76fc44129c3c15b0538761",
-    "scope": "All 24 desktop images for the navigation, shared page headers, dashboard summary and Feedback list refresh."
+    "date": "2026-12-16",
+    "reference": "Repository owner reviewed the 24-image contextual-help gallery and replied \"approved\" in Codex for PR #141.",
+    "reviewedArtifactsCommit": null,
+    "scope": "All 24 desktop captures. Contextual help is in the app header, and the five Feedback list captures also lose the duplicate in-page launcher."
   }
 }

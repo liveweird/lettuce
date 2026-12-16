@@ -43,7 +43,6 @@ import { daysOffCreateLink, daysOffListLink, daysOffMassShareLink } from "../uti
 import DaysOffTable from "./DaysOffTable";
 import { loadErrorMessage } from "../utils/saveError";
 import EmptyCtaLink from "../components/EmptyCtaLink";
-import TutorialButton from "../components/TutorialButton";
 
 const TEAM_VIEWS = ["requests", "budgets"] as const;
 type TeamView = (typeof TEAM_VIEWS)[number];
@@ -377,7 +376,6 @@ export default function DaysOff() {
             >
               {t("daysOff.newRequest")}
             </Button>
-            <TutorialButton id="daysOff" tourId="days-off-tutorial" />
           </>
         }
       />

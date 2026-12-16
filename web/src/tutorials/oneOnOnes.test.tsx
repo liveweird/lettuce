@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { theme } from "../theme";
 import { cssVariablesResolver } from "../themeVariables";
 import AppDatesProvider from "../components/AppDatesProvider";
-import { buildSteps, TourContext } from "../components/tourSupport";
+import { buildSteps } from "../components/tourSupport";
 import { ONE_ON_ONES_TUTORIAL } from "./oneOnOnes";
 import OneOnOnes from "../pages/OneOnOnes";
 import CreateOneOnOne from "../pages/CreateOneOnOne";
@@ -135,19 +135,14 @@ function pickerHandler(url: string): Response {
   return jsonResponse(200, EMPTY_PAGE);
 }
 
-// A no-op TourContext — the hub header's TutorialButton needs one; this suite pins the two
-// pages' anchors rather than the launcher's own wiring (covered in pages/OneOnOnes.test.tsx).
-// Both helpers assume `fetch` is already stubbed by the caller.
 function renderOneOnOnesHub(route: string) {
   return render(
     <MantineProvider env="test" theme={theme} cssVariablesResolver={cssVariablesResolver}>
       <AppDatesProvider>
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-          <TourContext.Provider value={{ startTour: () => {}, startTutorial: () => {}, launchTutorial: () => {} }}>
-            <MemoryRouter initialEntries={[route]}>
-              <OneOnOnes />
-            </MemoryRouter>
-          </TourContext.Provider>
+          <MemoryRouter initialEntries={[route]}>
+            <OneOnOnes />
+          </MemoryRouter>
         </QueryClientProvider>
       </AppDatesProvider>
     </MantineProvider>,
@@ -194,7 +189,6 @@ describe("1:1 meetings tutorial anchors exist on the real pages", () => {
     for (const target of [
       '[data-tour="one-on-one-own"]',
       '[data-tour="one-on-one-filters"]',
-      '[data-tour="one-on-one-tutorial"]',
     ]) {
       expect(document.querySelector(target), target).not.toBeNull();
     }

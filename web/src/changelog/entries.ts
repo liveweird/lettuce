@@ -17,6 +17,20 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "4.26.0",
+    date: "2026-12-16",
+    en: `Get help with the page you are using.
+
+- **Walkthroughs throughout the app.** Click the question mark just before Search to start the walkthrough for the current sidebar destination. All 29 destinations now have a guide, including "Shared", "My activity", and the pages under "Config" and "Dictionaries". Forms and individual records open help for that view.
+- **See how the workflows fit together.** New diagrams show how open 1:1 actions carry over, how paid leave balances are calculated, what makes Pulse results anonymous, and how to structure an impact log entry.
+- **Find any guide from your account menu.** Open "Tutorials" to browse the guides available to you or replay "Quick app tour".`,
+    pl: `Skorzystaj z pomocy dotyczącej strony, na której jesteś.
+
+- **Samouczki w całej aplikacji.** Kliknij znak zapytania tuż przed wyszukiwarką, aby uruchomić przewodnik po bieżącej stronie z menu bocznego. Przewodniki mają wszystkie 29 stron, w tym "Udostępnione", "Moja aktywność" oraz strony z grup "Konfiguracja" i "Słowniki". Formularze i widoki poszczególnych rekordów pokazują pomoc dotyczącą bieżącego widoku.
+- **Zobacz, jak działają najważniejsze procesy.** Nowe schematy pokazują przenoszenie otwartych zadań między spotkaniami 1:1, obliczanie salda płatnych dni wolnych, zasady anonimowości wyników Pulsu oraz strukturę wpisu w dzienniku wpływu.
+- **Znajdź dowolny przewodnik w menu konta.** Otwórz "Samouczki", aby przejrzeć dostępne przewodniki lub odtworzyć "Szybki przegląd aplikacji".`,
+  },
+  {
     version: "4.25.1",
     date: "2026-12-03",
     en: `Small fixes to Team KPIs, and one to single sign-on.

@@ -581,6 +581,8 @@ test("Team's performance table fits a 1280px laptop and still shows its rating n
 
       const region = page.getByRole("region");
       await expect(region).toBeVisible();
+      const ratedRow = region.getByRole("row").filter({ hasText: reviewee.name });
+      await expect(ratedRow.getByText(calibrationLabel, { exact: true })).toBeVisible();
       await expect
         .poll(() => region.evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
         .toBe(true);

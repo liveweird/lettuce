@@ -33,16 +33,19 @@ export default function DiscardGuard(props: DiscardGuardProps) {
   return inDataRouter ? <RoutedDiscardGuard {...props} /> : <CancelDialog {...props} />;
 }
 
-function CancelDialog({ opened, onClose, title, message, cancelLabel, confirmLabel, to, bypassRef }: DiscardGuardProps) {
+function CancelDialog({ opened, onClose, title, message, cancelLabel, confirmLabel, to, bypassRef, blocked }: DiscardGuardProps & {
+  blocked?: { reset: () => void; proceed: () => void };
+}) {
   return (
     <ConfirmActionModal
-      opened={opened}
-      onClose={onClose}
+      opened={opened || !!blocked}
+      onClose={blocked?.reset ?? onClose}
       title={title}
       message={message}
       cancelLabel={cancelLabel}
       confirmLabel={confirmLabel}
-      confirmTo={to}
+      onConfirm={blocked?.proceed}
+      confirmTo={blocked ? undefined : to}
       onConfirmNavigate={() => {
         bypassRef.current = true;
       }}
@@ -58,16 +61,6 @@ function RoutedDiscardGuard(props: DiscardGuardProps) {
     nextLocation.pathname !== currentLocation.pathname &&
     isDirty();
   const blocker = useBlocker(shouldBlock);
-  if (blocker.state !== "blocked") return <CancelDialog {...props} />;
-  return (
-    <ConfirmActionModal
-      opened
-      onClose={() => blocker.reset()}
-      title={props.title}
-      message={props.message}
-      cancelLabel={props.cancelLabel}
-      confirmLabel={props.confirmLabel}
-      onConfirm={() => blocker.proceed()}
-    />
-  );
+  // Keep the modal instance mounted so it can return focus to the control that tried to navigate.
+  return <CancelDialog {...props} blocked={blocker.state === "blocked" ? blocker : undefined} />;
 }

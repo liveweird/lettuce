@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
-import { buildSteps, TourContext } from "../components/tourSupport";
+import { buildSteps } from "../components/tourSupport";
 import { SUCCESSION_TUTORIAL } from "./succession";
 import SuccessionPlans from "../pages/SuccessionPlans";
 import CreateSuccessionPlan from "../pages/CreateSuccessionPlan";
@@ -119,17 +119,13 @@ function successionPageHandler(managerOfTeams: number) {
   };
 }
 
-// A no-op TourContext — the hub header's TutorialButton needs one; this suite pins the two
-// pages' anchors rather than the launcher's own wiring (covered in pages/SuccessionPlans.test.tsx).
 function renderSuccessionHub(route: string) {
   return render(
     <MantineProvider env="test">
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <TourContext.Provider value={{ startTour: () => {}, startTutorial: () => {}, launchTutorial: () => {} }}>
-          <MemoryRouter initialEntries={[route]}>
-            <SuccessionPlans />
-          </MemoryRouter>
-        </TourContext.Provider>
+        <MemoryRouter initialEntries={[route]}>
+          <SuccessionPlans />
+        </MemoryRouter>
       </QueryClientProvider>
     </MantineProvider>,
   );
@@ -176,7 +172,6 @@ describe("succession plans tutorial anchors exist on the real pages", () => {
       '[data-tour="succession-own"]',
       '[data-tour="succession-filters"]',
       '[data-tour="succession-new"]',
-      '[data-tour="succession-tutorial"]',
     ]) {
       expect(document.querySelector(target), target).not.toBeNull();
     }

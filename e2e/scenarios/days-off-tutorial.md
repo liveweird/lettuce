@@ -18,7 +18,8 @@
 1. Manager AAA signs in; the alert banner is collapsed first (a pre-existing active alert's
    expanded banner would overlay the header). They open the Days off page and note their current
    own days-off total via the API, to prove afterward that nothing changed.
-2. They click "How days off work" in the page header and click "Next" through every step until
+2. They click the single contextual "How days off work" button in the app header; it starts the
+   walk directly, with no page-local button or library dialog. They click "Next" until
    "Done".
    - *Expected*: exactly 12 steps for a manager (intro, the calendar, the calendar scope, the
      month pager, My days off, the budget card, My team, the team's Entries/Budgets toggle,

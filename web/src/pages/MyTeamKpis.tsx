@@ -10,7 +10,6 @@ import { SELECTION_PARAM } from "../utils/teamKpiSelection";
 import TeamKpiTable from "./TeamKpiTable";
 import EmptyCtaLink from "../components/EmptyCtaLink";
 import PageHeader from "../components/PageHeader";
-import TutorialButton from "../components/TutorialButton";
 
 const TABS = ["own", "managed", "all"] as const;
 type TeamKpisTab = (typeof TABS)[number];
@@ -73,7 +72,6 @@ export default function MyTeamKpis() {
                 {t("teamKpi.newKpi")}
               </Button>
             )}
-            <TutorialButton id="teamKpis" tourId="team-kpis-tutorial" />
           </>
         }
       />

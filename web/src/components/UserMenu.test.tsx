@@ -5,7 +5,6 @@ import { fireEvent, renderWithProviders, screen, waitFor } from "../test/render"
 import { APP_VERSION } from "../changelog/version";
 import { jsonResponse } from "../test/http";
 import i18n from "../i18n";
-import { TourContext } from "./tourSupport";
 import UserMenu from "./UserMenu";
 
 const TOKEN_KEY = "lettuce.auth.token";
@@ -17,13 +16,8 @@ const SCHEME_KEY = "mantine-color-scheme-value";
 const PROFILE = { id: 7, name: "Alice Smith", email: "alice@example.com", roles: [] };
 
 function renderMenu(onLogout = vi.fn()) {
-  const startTour = vi.fn();
-  const view = renderWithProviders(
-    <TourContext.Provider value={{ startTour, startTutorial: () => {}, launchTutorial: () => {} }}>
-      <UserMenu onLogout={onLogout} />
-    </TourContext.Provider>,
-  );
-  return { ...view, startTour, onLogout };
+  const view = renderWithProviders(<UserMenu onLogout={onLogout} />);
+  return { ...view, onLogout };
 }
 
 async function openMenu() {
@@ -152,7 +146,7 @@ describe("UserMenu", () => {
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
   });
 
-  test("lists the account destinations: Change password, Notification preferences, Tutorials, Replay the tour, Changelog", async () => {
+  test("lists the account destinations: Change password, Notification preferences and Changelog", async () => {
     renderMenu();
     await openMenu();
     expect(screen.getByRole("menuitem", { name: "Change password" })).toHaveAttribute("href", "/users/7/change-password");
@@ -160,8 +154,8 @@ describe("UserMenu", () => {
       "href",
       "/users/7/notification-preferences",
     );
-    expect(screen.getByRole("menuitem", { name: "Tutorials" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Replay the tour" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Tutorials" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Replay the tour" })).not.toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Changelog" })).toHaveAttribute("href", "/changelog");
   });
 
@@ -171,13 +165,6 @@ describe("UserMenu", () => {
     await openMenu();
     expect(screen.queryByRole("menuitem", { name: "Change password" })).not.toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Notification preferences" })).toBeInTheDocument();
-  });
-
-  test("'Replay the tour' starts the tour", async () => {
-    const { startTour } = renderMenu();
-    const user = await openMenu();
-    await user.click(screen.getByRole("menuitem", { name: "Replay the tour" }));
-    expect(startTour).toHaveBeenCalledTimes(1);
   });
 
   test("an unseen release shows the dot on the trigger and a New badge on the Changelog item; a seen one shows neither", async () => {

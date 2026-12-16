@@ -24,8 +24,8 @@
      uses: the total of teams whose `managerId` is the admin) — never hard-coded, since a manually
      created team in the shared dev database would legitimately add the manager-gated
      Participation step.
-2. They click "How pulse surveys work" in the page header and click "Next" through every step
-   until "Done".
+2. They click the single contextual "How pulse surveys work" button in the app header; it starts
+   directly, with no page-local button or library dialog. They click "Next" until "Done".
    - *Expected*: 11 steps when the admin manages no team, or 12 when they do (intro, Current
      survey, the seven-question walkthrough, anonymity, Results, Trend, the manager-gated
      Participation step — present only when the admin manages a team — Pulse cycles, Settings,

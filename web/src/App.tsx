@@ -15,6 +15,7 @@ import {
   useParams,
   createBrowserRouter,
   createRoutesFromElements,
+  useMatches,
   RouterProvider,
 } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -26,6 +27,8 @@ import { ALERTS_BAR_HEIGHT, useVisibleAlerts } from "./hooks/useVisibleAlerts";
 import BrandLogo from "./components/BrandLogo";
 import NotificationsButton from "./components/NotificationsButton";
 import CommandPalette from "./components/CommandPalette";
+import TutorialButton from "./components/TutorialButton";
+import { pageHelp, type PageHelpHandle } from "./appShell/pageHelp";
 import UserMenu from "./components/UserMenu";
 import { useChangelogUnseen } from "./hooks/useChangelogSeen";
 import { isBoolean, useStoredState } from "./hooks/useStoredState";
@@ -182,6 +185,7 @@ function Shell() {
   const navigate = useNavigate();
   const userId = getUserId();
   const { pathname } = useLocation();
+  const help = useMatches().at(-1)?.handle as PageHelpHandle | undefined;
   // Document title from the page's h1 + focus to it on a route change (v4.21.0, WCAG 2.4.2).
   usePageTitleAndFocus(pathname, t("appShell.brand"));
   // The grouped navigation (v3.3.0, appShell/navModel.ts): feature/manager/admin gates applied
@@ -220,7 +224,7 @@ function Shell() {
   return (
     // The tour targets navbar items — expanding on start keeps every step's anchor visible.
     <IntentPreloadContext.Provider value={warmRoute}>
-    <TourProvider onStart={() => setNavCollapsed(false)}>
+    <TourProvider sidebar={nav.sections} onStart={() => setNavCollapsed(false)}>
     <AppShell
       header={{ height: HEADER_HEIGHT + alertsBarHeight }}
       navbar={{
@@ -272,6 +276,7 @@ function Shell() {
             </Text>
           </Group>
           <Group gap="xs" wrap="nowrap">
+            <TutorialButton pageHelp={help?.pageHelp} />
             <CommandPalette nav={nav} />
             <span data-tour="notifications" style={{ display: "inline-flex" }}>
               <NotificationsButton />
@@ -362,103 +367,103 @@ export const appRoutes = createRoutesFromElements(
         />
         <Route element={<RequireAuth />}>
           <Route element={<Shell />}>
-            <Route index element={<Dashboard />} />
-            <Route path="users" element={<Users />} />
-            <Route path="users/new" element={<CreateUser />} />
-            <Route path="users/import" element={<ImportUsers />} />
-            <Route path="users/:id/edit" element={<EditUser />} />
-            <Route path="users/:id/change-password" element={<ChangeUserPassword />} />
+            <Route index handle={pageHelp("dashboard")} element={<Dashboard />} />
+            <Route path="users" handle={pageHelp("users")} element={<Users />} />
+            <Route path="users/new" handle={pageHelp("userForm")} element={<CreateUser />} />
+            <Route path="users/import" handle={pageHelp("userImport")} element={<ImportUsers />} />
+            <Route path="users/:id/edit" handle={pageHelp("userForm")} element={<EditUser />} />
+            <Route path="users/:id/change-password" handle={pageHelp("password")} element={<ChangeUserPassword />} />
             <Route
-              path="users/:id/email-notifications"
+              path="users/:id/email-notifications" handle={pageHelp("notificationPreferences")}
               element={<EmailNotificationsRedirect />}
             />
             <Route
-              path="users/:id/notification-preferences"
+              path="users/:id/notification-preferences" handle={pageHelp("notificationPreferences")}
               element={<NotificationPreferences />}
             />
-            <Route path="users/:id/features" element={<UserFeatures />} />
-            <Route path="feature-flags" element={<FeatureFlags />} />
-            <Route path="integration-clients" element={<IntegrationClients />} />
-            <Route path="users/:id/teams" element={<UserTeams />} />
-            <Route path="users/:userId/details" element={<UserDetails />} />
-            <Route path="teams" element={<Teams />} />
-            <Route path="teams/new" element={<CreateTeam />} />
-            <Route path="teams/:id/edit" element={<EditTeam />} />
-            <Route path="teams/:id/details" element={<TeamDetails />} />
-            <Route path="teams/:id/history" element={<TeamHistory />} />
-            <Route path="teams/:teamId/members" element={<TeamDetailsRedirect />} />
-            <Route path="teams/:teamId/subordinates" element={<TeamDetailsRedirect />} />
-            <Route path="org" element={<OrgChart />} />
-            <Route path="feedback" element={<Feedback />} />
-            <Route path="kudos" element={<Kudos />} />
-            <Route path="kudos/new" element={<CreateFeedback kudo />} />
-            <Route path="feedback/new" element={<CreateFeedback />} />
-            <Route path="feedback/request" element={<RequestFeedback />} />
-            <Route path="feedback/ask" element={<AskFeedback />} />
-            <Route path="feedback/:id/edit" element={<EditFeedback />} />
-            <Route path="feedback/:id/view" element={<ViewFeedback />} />
-            <Route path="users/:userId/feedbacks" element={<ManagerFeedbacks />} />
-            <Route path="users/:userId/one-on-ones" element={<UserOneOnOnes />} />
-            <Route path="one-on-ones" element={<OneOnOnes />} />
-            <Route path="one-on-ones/new" element={<CreateOneOnOne />} />
-            <Route path="one-on-ones/:id/edit" element={<EditOneOnOne />} />
-            <Route path="one-on-ones/:id/view" element={<ViewOneOnOne />} />
-            <Route path="users/:userId/goals" element={<UserGoals />} />
-            <Route path="goals" element={<MyGoals />} />
-            <Route path="goals/new" element={<CreateGoal />} />
-            <Route path="goals/:id/edit" element={<EditGoal />} />
-            <Route path="goals/:id/view" element={<ViewGoal />} />
-            <Route path="impact-log" element={<ImpactLog />} />
-            <Route path="users/:userId/impact-log" element={<UserImpactLog />} />
-            <Route path="impact-log/new" element={<CreateImpactEntry />} />
-            <Route path="impact-log/:id/edit" element={<EditImpactEntry />} />
-            <Route path="impact-log/:id/view" element={<ViewImpactEntry />} />
-            <Route path="succession" element={<SuccessionPlans />} />
-            <Route path="users/:userId/succession" element={<UserSuccessionPlans />} />
-            <Route path="succession/new" element={<CreateSuccessionPlan />} />
-            <Route path="succession/:id/view" element={<ReviewSuccessionPlan />} />
-            <Route path="succession/:id/nominations/new" element={<EditSuccessionNomination />} />
-            <Route path="succession/:id/nominations/:nominationId/edit" element={<EditSuccessionNomination />} />
-            <Route path="team-kpis" element={<MyTeamKpis />} />
-            <Route path="team-kpis/new" element={<CreateTeamKpi />} />
-            <Route path="team-kpis/:id/edit" element={<EditTeamKpi />} />
-            <Route path="team-kpis/:id/view" element={<ViewTeamKpi />} />
-            <Route path="team-kpis/compare" element={<CompareTeamKpis />} />
-            <Route path="team-kpis/data" element={<TeamKpiDataGrid />} />
-            <Route path="performance" element={<Performance />} />
-            <Route path="career" element={<Career />} />
+            <Route path="users/:id/features" handle={pageHelp("userFeatures")} element={<UserFeatures />} />
+            <Route path="feature-flags" handle={pageHelp("featureFlags")} element={<FeatureFlags />} />
+            <Route path="integration-clients" handle={pageHelp("integrationClients")} element={<IntegrationClients />} />
+            <Route path="users/:id/teams" handle={pageHelp("userTeams")} element={<UserTeams />} />
+            <Route path="users/:userId/details" handle={pageHelp("userDetails")} element={<UserDetails />} />
+            <Route path="teams" handle={pageHelp("teams")} element={<Teams />} />
+            <Route path="teams/new" handle={pageHelp("teamForm")} element={<CreateTeam />} />
+            <Route path="teams/:id/edit" handle={pageHelp("teamForm")} element={<EditTeam />} />
+            <Route path="teams/:id/details" handle={pageHelp("teamDetails")} element={<TeamDetails />} />
+            <Route path="teams/:id/history" handle={pageHelp("teamHistory")} element={<TeamHistory />} />
+            <Route path="teams/:teamId/members" handle={pageHelp("teamDetails")} element={<TeamDetailsRedirect />} />
+            <Route path="teams/:teamId/subordinates" handle={pageHelp("teamDetails")} element={<TeamDetailsRedirect />} />
+            <Route path="org" handle={pageHelp("orgChart")} element={<OrgChart />} />
+            <Route path="feedback" handle={pageHelp("feedback")} element={<Feedback />} />
+            <Route path="kudos" handle={pageHelp("kudos")} element={<Kudos />} />
+            <Route path="kudos/new" handle={pageHelp("kudoForm")} element={<CreateFeedback kudo />} />
+            <Route path="feedback/new" handle={pageHelp("feedbackForm")} element={<CreateFeedback />} />
+            <Route path="feedback/request" handle={pageHelp("feedbackRequest")} element={<RequestFeedback />} />
+            <Route path="feedback/ask" handle={pageHelp("feedbackAsk")} element={<AskFeedback />} />
+            <Route path="feedback/:id/edit" handle={pageHelp("feedbackForm")} element={<EditFeedback />} />
+            <Route path="feedback/:id/view" handle={pageHelp("feedbackView")} element={<ViewFeedback />} />
+            <Route path="users/:userId/feedbacks" handle={pageHelp("personFeedback")} element={<ManagerFeedbacks />} />
+            <Route path="users/:userId/one-on-ones" handle={pageHelp("personOneOnOnes")} element={<UserOneOnOnes />} />
+            <Route path="one-on-ones" handle={pageHelp("oneOnOnes")} element={<OneOnOnes />} />
+            <Route path="one-on-ones/new" handle={pageHelp("oneOnOneForm")} element={<CreateOneOnOne />} />
+            <Route path="one-on-ones/:id/edit" handle={pageHelp("oneOnOneEdit")} element={<EditOneOnOne />} />
+            <Route path="one-on-ones/:id/view" handle={pageHelp("oneOnOneView")} element={<ViewOneOnOne />} />
+            <Route path="users/:userId/goals" handle={pageHelp("personGoals")} element={<UserGoals />} />
+            <Route path="goals" handle={pageHelp("goals")} element={<MyGoals />} />
+            <Route path="goals/new" handle={pageHelp("goalForm")} element={<CreateGoal />} />
+            <Route path="goals/:id/edit" handle={pageHelp("goalForm")} element={<EditGoal />} />
+            <Route path="goals/:id/view" handle={pageHelp("goalView")} element={<ViewGoal />} />
+            <Route path="impact-log" handle={pageHelp("impactLog")} element={<ImpactLog />} />
+            <Route path="users/:userId/impact-log" handle={pageHelp("personImpact")} element={<UserImpactLog />} />
+            <Route path="impact-log/new" handle={pageHelp("impactForm")} element={<CreateImpactEntry />} />
+            <Route path="impact-log/:id/edit" handle={pageHelp("impactForm")} element={<EditImpactEntry />} />
+            <Route path="impact-log/:id/view" handle={pageHelp("impactView")} element={<ViewImpactEntry />} />
+            <Route path="succession" handle={pageHelp("succession")} element={<SuccessionPlans />} />
+            <Route path="users/:userId/succession" handle={pageHelp("personSuccession")} element={<UserSuccessionPlans />} />
+            <Route path="succession/new" handle={pageHelp("successionForm")} element={<CreateSuccessionPlan />} />
+            <Route path="succession/:id/view" handle={pageHelp("successionView")} element={<ReviewSuccessionPlan />} />
+            <Route path="succession/:id/nominations/new" handle={pageHelp("successionNomination")} element={<EditSuccessionNomination />} />
+            <Route path="succession/:id/nominations/:nominationId/edit" handle={pageHelp("successionNomination")} element={<EditSuccessionNomination />} />
+            <Route path="team-kpis" handle={pageHelp("teamKpis")} element={<MyTeamKpis />} />
+            <Route path="team-kpis/new" handle={pageHelp("kpiForm")} element={<CreateTeamKpi />} />
+            <Route path="team-kpis/:id/edit" handle={pageHelp("kpiForm")} element={<EditTeamKpi />} />
+            <Route path="team-kpis/:id/view" handle={pageHelp("kpiView")} element={<ViewTeamKpi />} />
+            <Route path="team-kpis/compare" handle={pageHelp("kpiCompare")} element={<CompareTeamKpis />} />
+            <Route path="team-kpis/data" handle={pageHelp("kpiData")} element={<TeamKpiDataGrid />} />
+            <Route path="performance" handle={pageHelp("performance")} element={<Performance />} />
+            <Route path="career" handle={pageHelp("career")} element={<Career />} />
             {/* The pre-v1.45 URL of the own view — bookmarks/notification landings keep working. */}
-            <Route path="my-performance" element={<Navigate to="/performance" replace />} />
-            <Route path="users/:userId/performance-reviews" element={<UserPerformanceReviews />} />
-            <Route path="performance-reviews/new" element={<CreatePerformanceReview />} />
-            <Route path="performance-reviews/:id/edit" element={<EditPerformanceReview />} />
-            <Route path="performance-reviews/:id/view" element={<ViewPerformanceReview />} />
-            <Route path="performance-reviews/mass-share" element={<MassSharePerformanceReviews />} />
-            <Route path="review-periods" element={<ReviewPeriods />} />
-            <Route path="pulse" element={<Pulse />} />
-            <Route path="pulse-cycles" element={<PulseCycles />} />
-            <Route path="days-off" element={<DaysOff />} />
-            <Route path="days-off/new" element={<CreateDaysOff />} />
-            <Route path="days-off/mass-share" element={<MassShareDaysOffCalendars />} />
-            <Route path="users/:userId/days-off" element={<UserDaysOff />} />
-            <Route path="users/:userId/career" element={<UserCareer />} />
-            <Route path="public-holidays" element={<PublicHolidays />} />
-            <Route path="days-off-pools" element={<DaysOffPoolTypes />} />
-            <Route path="teams/:teamId/kpis" element={<TeamKpis />} />
-            <Route path="templates" element={<Templates />} />
-            <Route path="templates/new" element={<CreateTemplate />} />
-            <Route path="templates/:id/edit" element={<EditTemplate />} />
-            <Route path="templates/:id/view" element={<ViewTemplate />} />
-            <Route path="dictionaries/:slug" element={<Dictionary />} />
-            <Route path="alerts" element={<Alerts />} />
-            <Route path="alerts/new" element={<CreateAlert />} />
-            <Route path="alerts/:id/edit" element={<EditAlert />} />
-            <Route path="shares" element={<Shares />} />
-            <Route path="activity" element={<ActivityLog />} />
-            <Route path="users/:userId/activity" element={<UserActivity />} />
-            <Route path="changelog" element={<Changelog />} />
+            <Route path="my-performance" handle={pageHelp("performance")} element={<Navigate to="/performance" replace />} />
+            <Route path="users/:userId/performance-reviews" handle={pageHelp("personReviews")} element={<UserPerformanceReviews />} />
+            <Route path="performance-reviews/new" handle={pageHelp("reviewForm")} element={<CreatePerformanceReview />} />
+            <Route path="performance-reviews/:id/edit" handle={pageHelp("reviewForm")} element={<EditPerformanceReview />} />
+            <Route path="performance-reviews/:id/view" handle={pageHelp("reviewView")} element={<ViewPerformanceReview />} />
+            <Route path="performance-reviews/mass-share" handle={pageHelp("reviewShare")} element={<MassSharePerformanceReviews />} />
+            <Route path="review-periods" handle={pageHelp("reviewPeriods")} element={<ReviewPeriods />} />
+            <Route path="pulse" handle={pageHelp("pulse")} element={<Pulse />} />
+            <Route path="pulse-cycles" handle={pageHelp("pulseCycles")} element={<PulseCycles />} />
+            <Route path="days-off" handle={pageHelp("daysOff")} element={<DaysOff />} />
+            <Route path="days-off/new" handle={pageHelp("daysOffForm")} element={<CreateDaysOff />} />
+            <Route path="days-off/mass-share" handle={pageHelp("daysOffShare")} element={<MassShareDaysOffCalendars />} />
+            <Route path="users/:userId/days-off" handle={pageHelp("personDaysOff")} element={<UserDaysOff />} />
+            <Route path="users/:userId/career" handle={pageHelp("userCareer")} element={<UserCareer />} />
+            <Route path="public-holidays" handle={pageHelp("publicHolidays")} element={<PublicHolidays />} />
+            <Route path="days-off-pools" handle={pageHelp("leavePools")} element={<DaysOffPoolTypes />} />
+            <Route path="teams/:teamId/kpis" handle={pageHelp("teamKpiList")} element={<TeamKpis />} />
+            <Route path="templates" handle={pageHelp("templates")} element={<Templates />} />
+            <Route path="templates/new" handle={pageHelp("templateForm")} element={<CreateTemplate />} />
+            <Route path="templates/:id/edit" handle={pageHelp("templateForm")} element={<EditTemplate />} />
+            <Route path="templates/:id/view" handle={pageHelp("templateView")} element={<ViewTemplate />} />
+            <Route path="dictionaries/:slug" handle={pageHelp("dictionary")} element={<Dictionary />} />
+            <Route path="alerts" handle={pageHelp("alerts")} element={<Alerts />} />
+            <Route path="alerts/new" handle={pageHelp("alertForm")} element={<CreateAlert />} />
+            <Route path="alerts/:id/edit" handle={pageHelp("alertForm")} element={<EditAlert />} />
+            <Route path="shares" handle={pageHelp("shares")} element={<Shares />} />
+            <Route path="activity" handle={pageHelp("activity")} element={<ActivityLog />} />
+            <Route path="users/:userId/activity" handle={pageHelp("userActivity")} element={<UserActivity />} />
+            <Route path="changelog" handle={pageHelp("changelog")} element={<Changelog />} />
             {/* The authenticated catch-all — an unmatched URL renders inside the shell. */}
-            <Route path="*" element={<NotFound />} />
+            <Route path="*" handle={pageHelp("notFound")} element={<NotFound />} />
           </Route>
         </Route>
   </Route>,

@@ -16,8 +16,8 @@
 1. Manager AAA signs in; the alert banner is collapsed first (a pre-existing active alert's
    expanded banner would overlay the header). They open the 1:1 meetings page; from here on every
    non-GET API request the page issues is recorded, to prove afterward that nothing was written.
-2. They click "How 1:1 meetings work" in the page header and click "Next" through every step
-   until "Done".
+2. They click the single contextual "How 1:1 meetings work" button in the app header; it starts
+   directly, with no page-local button or library dialog. They click "Next" until "Done".
    - *Expected*: exactly 14 steps for a manager (intro, the I'm-a-subordinate tab, its Filters,
      a meeting document's three lists, action-item carry-over, the I'm-a-manager tab, the
      My-subordinate's-a-manager tab, the Open-action-items tab, the New-1:1 action, the New-1:1 form's fields, the form's

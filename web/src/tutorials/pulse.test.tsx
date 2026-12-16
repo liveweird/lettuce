@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { theme } from "../theme";
 import { cssVariablesResolver } from "../themeVariables";
 import AppDatesProvider from "../components/AppDatesProvider";
-import { buildSteps, TourContext } from "../components/tourSupport";
+import { buildSteps } from "../components/tourSupport";
 import { PULSE_TUTORIAL } from "./pulse";
 import Pulse from "../pages/Pulse";
 import PulseCycles from "../pages/PulseCycles";
@@ -177,20 +177,16 @@ function pulseCyclesPageHandler() {
   };
 }
 
-// A no-op TourContext — the hub header's TutorialButton needs one; this suite pins the two
-// pages' anchors rather than the launcher's own wiring (covered in pages/Pulse.test.tsx).
 function renderPulseHub(route: string) {
   return render(
     <MantineProvider env="test" theme={theme} cssVariablesResolver={cssVariablesResolver}>
       <AppDatesProvider>
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-          <TourContext.Provider value={{ startTour: () => {}, startTutorial: () => {}, launchTutorial: () => {} }}>
-            <MemoryRouter initialEntries={[route]}>
-              <Routes>
-                <Route path="/pulse" element={<Pulse />} />
-              </Routes>
-            </MemoryRouter>
-          </TourContext.Provider>
+          <MemoryRouter initialEntries={[route]}>
+            <Routes>
+              <Route path="/pulse" element={<Pulse />} />
+            </Routes>
+          </MemoryRouter>
         </QueryClientProvider>
       </AppDatesProvider>
     </MantineProvider>,
@@ -230,7 +226,7 @@ describe("pulse tutorial anchors exist on the real pages", () => {
     cleanup();
   });
 
-  test("every hub-tab anchor and the tutorial button mount for a manager, with no cycle", async () => {
+  test("every hub-tab anchor mounts for a manager, with no cycle", async () => {
     mockFetch.mockImplementation((url: string) => Promise.resolve(pulseHubHandler(1)(String(url))));
     renderPulseHub("/pulse?tab=survey");
 
@@ -242,7 +238,6 @@ describe("pulse tutorial anchors exist on the real pages", () => {
       '[data-tour="pulse-results"]',
       '[data-tour="pulse-trend"]',
       '[data-tour="pulse-participation"]',
-      '[data-tour="pulse-tutorial"]',
     ]) {
       expect(document.querySelector(target), target).not.toBeNull();
     }

@@ -4,6 +4,8 @@
 // exist. The view page needs a real entry to open, so it stays a body (concept) step instead of
 // an anchored one — the shared closing step re-spotlights My journal. See web/docs/tutorials.md for
 // the recipe this follows.
+import { Stack, Text } from "@mantine/core";
+import TutorialConceptIllustration from "../components/TutorialConceptIllustration";
 import type { TourStepDef } from "../components/tourSupport";
 import type { TutorialDef } from "./types";
 import { impactEntryCreateLink } from "../utils/impactLogLinks";
@@ -57,6 +59,12 @@ const STEPS: readonly TourStepDef[] = [
     contentKey: "tutorials.impactLog.steps.sections",
     placement: "center",
     feature: "IMPACT_LOG",
+    render: (text) => (
+      <Stack gap="sm">
+        <Text size="sm">{text}</Text>
+        <TutorialConceptIllustration kind="impactStory" />
+      </Stack>
+    ),
   },
   {
     target: '[data-tour="impact-log-form-actions"]',

@@ -4,7 +4,6 @@ import { useLocation } from "react-router-dom";
 import { fireEvent, renderWithProviders, screen, waitFor } from "../test/render";
 import MyGoals from "./MyGoals";
 import { jsonResponse } from "../test/http";
-import { TourContext } from "../components/tourSupport";
 
 function LocationProbe() {
   const location = useLocation();
@@ -80,14 +79,12 @@ function goalUrls(mockFetch: FetchMock): string[] {
     .filter((u) => u.startsWith("/api/v1/goals?"));
 }
 
-// The page's header now always renders a TutorialButton (useTour()), so every render needs a
-// TourContext — a no-op startTutorial by default; the launcher test below supplies a spy.
-function renderMyGoals(route = "/goals", startTutorial: (id: string) => void = () => {}) {
+function renderMyGoals(route = "/goals") {
   return renderWithProviders(
-    <TourContext.Provider value={{ startTour: () => {}, startTutorial, launchTutorial: () => {} }}>
+    <>
       <MyGoals />
       <LocationProbe />
-    </TourContext.Provider>,
+    </>,
     { route },
   );
 }
@@ -217,18 +214,6 @@ describe("MyGoals page", () => {
     expect(await screen.findByText("Alice")).toBeInTheDocument();
     expect(goalUrls(mockFetch).at(-1)).toContain("view=own");
     expect(screen.queryByRole("tab", { name: "Goals I've set" })).not.toBeInTheDocument();
-  });
-
-  test("the tutorial launcher starts the goals tutorial via useTour", async () => {
-    mockApi(mockFetch);
-    const startTutorial = vi.fn();
-    const user = userEvent.setup();
-    renderMyGoals("/goals", startTutorial);
-
-    const launcher = await screen.findByRole("button", { name: "How goals work" });
-    await user.click(launcher);
-
-    expect(startTutorial).toHaveBeenCalledWith("goals");
   });
 
   test("a disabled GOALS feature redirects the page to / (v1.53.0)", async () => {

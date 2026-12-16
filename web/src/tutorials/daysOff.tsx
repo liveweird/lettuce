@@ -4,6 +4,8 @@
 // card, the calendar grid and the create form carry the substance instead. It only navigates and
 // spotlights stable chrome; it never opens a real entry and needs no data to exist. See "Feature
 // tutorials" in web/CLAUDE.md for the recipe this follows.
+import { Stack, Text } from "@mantine/core";
+import TutorialConceptIllustration from "../components/TutorialConceptIllustration";
 import type { TourStepDef } from "../components/tourSupport";
 import { daysOffCreateLink, daysOffListLink } from "../utils/daysOffLinks";
 import type { TutorialDef } from "./types";
@@ -58,6 +60,12 @@ const STEPS: readonly TourStepDef[] = [
     placement: "bottom",
     navTo: REQUESTS,
     feature: "DAYS_OFF",
+    render: (text) => (
+      <Stack gap="sm">
+        <Text size="sm">{text}</Text>
+        <TutorialConceptIllustration kind="leaveBudget" />
+      </Stack>
+    ),
   },
   {
     target: '[data-tour="days-off-team"]',

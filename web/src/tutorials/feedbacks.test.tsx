@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { theme } from "../theme";
 import { cssVariablesResolver } from "../themeVariables";
 import AppDatesProvider from "../components/AppDatesProvider";
-import { buildSteps, TourContext } from "../components/tourSupport";
+import { buildSteps } from "../components/tourSupport";
 import { feedbackCreateLink } from "../utils/feedbackLinks";
 import { FEEDBACKS_TUTORIAL } from "./feedbacks";
 import Feedback from "../pages/Feedback";
@@ -133,19 +133,14 @@ function pickerHandler(url: string): Response {
   return jsonResponse(200, { items: [], page: 1, pageSize: 100, total: 0 });
 }
 
-// A no-op TourContext — Feedback's header TutorialButton needs one, and this suite pins the
-// two pages' anchors rather than the launcher's own wiring (covered in pages/Feedback.test.tsx
-// and components/Tour.test.tsx). Both helpers assume `fetch` is already stubbed by the caller.
 function renderFeedbackPage(route: string) {
   return render(
     <MantineProvider env="test" theme={theme} cssVariablesResolver={cssVariablesResolver}>
       <AppDatesProvider>
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-          <TourContext.Provider value={{ startTour: () => {}, startTutorial: () => {}, launchTutorial: () => {} }}>
-            <MemoryRouter initialEntries={[route]}>
-              <Feedback />
-            </MemoryRouter>
-          </TourContext.Provider>
+          <MemoryRouter initialEntries={[route]}>
+            <Feedback />
+          </MemoryRouter>
         </QueryClientProvider>
       </AppDatesProvider>
     </MantineProvider>,

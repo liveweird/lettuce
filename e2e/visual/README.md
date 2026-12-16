@@ -44,6 +44,14 @@ On 2026-12-03 (app v4.24.0) the owner approved one changed image ("Approve and s
 `team-detail-member-roster-en-light-1280` gained the roster's collapsed Filters panel (the account
 Status filter). The other 23 images are unchanged; two clean candidate compares, 21/21.
 
+On 2026-12-16 (app v4.26.0) the owner reviewed and approved all 24 contextual-help
+captures for [PR #141](https://github.com/liveweird/lettuce/pull/141) ("approved").
+Every capture shows the help icon before Search, and five Feedback list captures show
+the relocated launcher. The pinned Linux runner passed all 21 tests twice, detected
+40 changed pixels when the help icon was deliberately hidden, and passed all 21
+tests again after the probe. The promoted PNGs match the reviewed candidates byte
+for byte. The [baseline manifest](baseline-manifest.json) records their hashes and approval.
+
 Open the [review gallery](review.html) and [validation/approval record](expansion-review.md).
 The current gallery shows the 24 approved baselines. The historical v4.15.2 review is
 preserved at [review-history/v4.15.2/review.html](review-history/v4.15.2/review.html), with its
