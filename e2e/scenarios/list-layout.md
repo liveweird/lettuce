@@ -57,6 +57,7 @@
 
 1. Manager AAA signs in and opens the Performance page's Team's-performance tab at a 1280×900
    viewport — the width the rotated rating headers (v3.11.1) were measured to fit.
+   The test waits for the fixture review's Calibration status before measuring the loaded table.
    - *Expected*: the sortable "Overall" column header is visible, the table's own scroll region
      is no wider than its viewport (it does not need to scroll), and the scroll hint is not
      shown — there is nothing to scroll to.
