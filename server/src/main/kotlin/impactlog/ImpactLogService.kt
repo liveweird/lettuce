@@ -1,6 +1,7 @@
 package ch.nokillswit.impactlog
 
 import ch.nokillswit.infra.crypto.EncryptedAtRest
+import ch.nokillswit.infra.crypto.EncryptedColumns
 import ch.nokillswit.infra.crypto.FieldCipher
 import ch.nokillswit.infra.crypto.reencryptRows
 import ch.nokillswit.infra.db.containsNormalized
@@ -62,6 +63,15 @@ private val SORTABLE_COLUMNS: Map<String, Column<*>> = mapOf(
 // title (V66) and the period dates stay plaintext on purpose — lists sort/filter on them.
 class ImpactLogService(val database: R2dbcDatabase, private val cipher: FieldCipher) : EncryptedAtRest {
     override val encryptedRowLabel = "impact log entry"
+    override val encryptedColumns
+        get() = listOf(
+            EncryptedColumns(
+                Entries,
+                listOf(
+                    Entries.whatHappened, Entries.contribution, Entries.whyItMattered, Entries.evidence,
+                ),
+            ),
+        )
 
     object Entries : UIntIdTable("impact_log_entries") {
         val userId = reference("user_id", UserService.Users)
@@ -261,11 +271,7 @@ class ImpactLogService(val database: R2dbcDatabase, private val cipher: FieldCip
      * rewritten under the current key. Idempotent; returns the rewritten count.
      */
     override suspend fun encryptLegacyRows(reencryptAll: Boolean): Int = suspendTransaction(database) {
-        cipher.reencryptRows(
-            Entries,
-            listOf(Entries.whatHappened, Entries.contribution, Entries.whyItMattered, Entries.evidence),
-            reencryptAll,
-        )
+        cipher.reencryptRows(encryptedColumns, reencryptAll)
     }
 
     private fun ResultRow.toResponse(): ImpactEntryResponse = ImpactEntryResponse(

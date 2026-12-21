@@ -17,6 +17,18 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "4.26.1",
+    date: "2026-12-21",
+    en: `Safer encryption keys, for whoever runs Lettuce.
+
+- **Changing the encryption key.** Administrators of the installation can now replace the key that protects feedback, 1:1 notes, reviews and other confidential text by following a step-by-step guide. An interrupted change continues where it stopped.
+- **No silent mistakes.** If Lettuce is started with a key that can't open the stored data, it now refuses to start and explains how to fix it, instead of showing errors on individual pages.`,
+    pl: `Bezpieczniejsze klucze szyfrujące, dla osób utrzymujących Lettuce.
+
+- **Zmiana klucza szyfrującego.** Osoby administrujące instalacją mogą teraz wymienić klucz chroniący feedback, notatki ze spotkań 1:1, oceny i inne poufne teksty, korzystając z instrukcji krok po kroku. Przerwana zmiana rusza dalej od miejsca, w którym się zatrzymała.
+- **Koniec z cichymi pomyłkami.** Jeśli ktoś uruchomi Lettuce z kluczem, który nie otwiera zapisanych danych, aplikacja nie wystartuje i wyjaśni, jak to naprawić, zamiast pokazywać błędy na pojedynczych stronach.`,
+  },
+  {
     version: "4.26.0",
     date: "2026-12-16",
     en: `Get help with the page you are using.

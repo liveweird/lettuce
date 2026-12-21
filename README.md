@@ -76,7 +76,12 @@ database volume.
 
 For backup handling, isolated restoration, and the latest rehearsal evidence, see the
 [backup and restore runbook](.claude/docs/backup-and-restore.md). Encryption keys must be
-recoverable separately from the database archive.
+recoverable separately from the database archive. Never replace `DATA_ENCRYPTION_KEY` on its own:
+follow the [key rotation runbook](.claude/docs/key-rotation.md).
+
+The Compose stack and `./gradlew :server:run` default to different demo keys. To run the server
+against a database the Compose stack has written to, start it with the `DATA_ENCRYPTION_KEY` value
+from `docker-compose.yaml`; otherwise it refuses to start.
 
 ## Running on Kubernetes (local)
 

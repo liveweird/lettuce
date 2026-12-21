@@ -1,6 +1,7 @@
 package ch.nokillswit.auth.sso
 
 import ch.nokillswit.infra.crypto.EncryptedAtRest
+import ch.nokillswit.infra.crypto.EncryptedColumns
 import ch.nokillswit.infra.crypto.FieldCipher
 import ch.nokillswit.users.Feature
 import ch.nokillswit.users.UserService
@@ -79,6 +80,10 @@ class SsoStore(
     }
 
     override val encryptedRowLabel = "SSO session"
+
+    // Not part of the startup key check: the tables are not UIntIdTables, the tokens expire on their own, and one that
+    // no longer decrypts only degrades that sign-out to a local one (as in the rotation below).
+    override val encryptedColumns: List<EncryptedColumns> = emptyList()
 
     suspend fun firstUseState(state: String, expiresAt: Long): Boolean = suspendTransaction(database) {
         lockStore()
@@ -206,7 +211,8 @@ class SsoStore(
         SeenStates.deleteWhere { expiresAt lessEq clock() }
         // Both columns are written enveloped since the table exists, so a plaintext value is not expected; the pass is still
         // the registered contract (the content-neutral `notLike "enc:v1:%"` marker predicate): without a rotation it wraps
-        // only what is not yet enveloped, with one it re-wraps every row under the current key.
+        // only what is not yet enveloped, with one it re-wraps every row under the current key. A token that opens with
+        // neither key is dropped, not fatal: that sign-out degrades to a local one.
         val enveloped = "${FieldCipher.PREFIX}%"
         var touched = 0
         Handoffs.select(Handoffs.codeHash, Handoffs.idToken)
@@ -215,7 +221,7 @@ class SsoStore(
             }
             .toList().forEach { row ->
             val value = row[Handoffs.idToken] ?: return@forEach
-            Handoffs.update({ Handoffs.codeHash eq row[Handoffs.codeHash] }) { it[idToken] = cipher.encrypt(cipher.decrypt(value)) }
+            Handoffs.update({ Handoffs.codeHash eq row[Handoffs.codeHash] }) { it[idToken] = rewrapped(value) }
             touched++
         }
         Sessions.select(Sessions.id, Sessions.idToken)
@@ -224,11 +230,13 @@ class SsoStore(
             }
             .toList().forEach { row ->
             val value = row[Sessions.idToken] ?: return@forEach
-            Sessions.update({ Sessions.id eq row[Sessions.id] }) { it[idToken] = cipher.encrypt(cipher.decrypt(value)) }
+            Sessions.update({ Sessions.id eq row[Sessions.id] }) { it[idToken] = rewrapped(value) }
             touched++
         }
         touched
     }
+
+    private fun rewrapped(token: String): String? = runCatching { cipher.decrypt(token) }.getOrNull()?.let(cipher::encrypt)
 
     private suspend fun R2dbcTransaction.lockStore() {
         exec(

@@ -46,6 +46,8 @@ Optional overrides (defaults from `server/src/main/resources/application.yaml`, 
 Follow `.claude/docs/backup-and-restore.md` for the isolated rehearsal procedure,
 verification evidence, and separate encryption-key recovery requirements. A successful
 local rehearsal does not establish off-host retention or point-in-time recovery.
+To replace `DATA_ENCRYPTION_KEY`, follow `.claude/docs/key-rotation.md`; the app refuses to start
+when the key no longer opens the stored data.
 
 ## Okta single sign-on
 

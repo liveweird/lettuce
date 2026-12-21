@@ -312,8 +312,9 @@ can be decrypted with the supplied current/fallback set. This mutates ciphertext
 database, which is why content and sequence comparisons happen first.
 
 That readiness inference is conditional on a fallback key being configured and encrypted envelopes
-actually existing. Without a fallback key, bootstrap skips already enveloped ciphertext, so
-`/readyz` alone does not prove decryption. In that case, exercise a sanitized decrypting read for
+actually existing. Without a fallback key, bootstrap only samples the oldest and newest envelope of
+each encrypted business column, so `/readyz` rules out a wrong key but does not prove that every row
+decrypts. In that case, exercise a sanitized decrypting read for
 every encrypted-at-rest service or run a dedicated verifier that decrypts every encrypted column
 without returning plaintext. In either case, first record a nonzero aggregate envelope count with
 read-only queries; report only the count.

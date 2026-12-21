@@ -58,6 +58,21 @@ spec:
                 secretKeyRef:
                   name: lettuce-secrets
                   key: DATA_ENCRYPTION_KEY
+            # Set in the Secret only during a key rotation (the OLD key; runbook:
+            # .claude/docs/key-rotation.md). Absent otherwise.
+            - name: DATA_ENCRYPTION_KEY_PREVIOUS
+              valueFrom:
+                secretKeyRef:
+                  name: lettuce-secrets
+                  key: DATA_ENCRYPTION_KEY_PREVIOUS
+                  optional: true
+            # Opt-out of the startup key check, only for data whose key is lost for good.
+            - name: DATA_ENCRYPTION_VERIFY_EXISTING
+              valueFrom:
+                configMapKeyRef:
+                  name: lettuce-config
+                  key: DATA_ENCRYPTION_VERIFY_EXISTING
+                  optional: true
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:

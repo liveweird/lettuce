@@ -5,6 +5,7 @@ import ch.nokillswit.authz.NotFoundException
 import ch.nokillswit.goals.GoalService
 import ch.nokillswit.goals.GoalStatus
 import ch.nokillswit.infra.crypto.EncryptedAtRest
+import ch.nokillswit.infra.crypto.EncryptedColumns
 import ch.nokillswit.infra.crypto.FieldCipher
 import ch.nokillswit.infra.crypto.reencryptRows
 import ch.nokillswit.infra.db.containsNormalized
@@ -65,6 +66,11 @@ private val SORTABLE_COLUMNS: Map<String, Column<*>> = mapOf(
 // filtered/sorted/searched in SQL, and neither ever rides list rows.
 class SuccessionPlanService(val database: R2dbcDatabase, private val cipher: FieldCipher) : EncryptedAtRest {
     override val encryptedRowLabel = "succession plan"
+    override val encryptedColumns
+        get() = listOf(
+            EncryptedColumns(Plans, listOf(Plans.lossImpact)),
+            EncryptedColumns(Nominations, listOf(Nominations.competencyGaps)),
+        )
 
     object Plans : UIntIdTable("succession_plans") {
         val managerId = reference("manager_id", UserService.Users)
@@ -402,8 +408,7 @@ class SuccessionPlanService(val database: R2dbcDatabase, private val cipher: Fie
      * in ONE transaction (the GoalService two-table shape). Idempotent; rewritten row count.
      */
     override suspend fun encryptLegacyRows(reencryptAll: Boolean): Int = suspendTransaction(database) {
-        cipher.reencryptRows(Plans, listOf(Plans.lossImpact), reencryptAll) +
-            cipher.reencryptRows(Nominations, listOf(Nominations.competencyGaps), reencryptAll)
+        cipher.reencryptRows(encryptedColumns, reencryptAll)
     }
 
     // ── internals ───────────────────────────────────────────────────────────────────────────

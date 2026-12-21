@@ -22,6 +22,8 @@ class RawRequestBodyLimitTest {
             arrayOf(
                 "-port=0",
                 "-P:telemetry.enabled=false",
+                // The shared container holds rows under other keys (see configureApp).
+                "-P:security.encryption.verifyExisting=false",
                 "-P:ktor.development=true",
                 "-P:postgres.jdbcUrl=${PostgresTestSupport.jdbcUrl}",
                 "-P:postgres.r2dbcUrl=${PostgresTestSupport.r2dbcUrl}",

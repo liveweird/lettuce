@@ -1,6 +1,7 @@
 package ch.nokillswit.pulse
 
 import ch.nokillswit.infra.crypto.EncryptedAtRest
+import ch.nokillswit.infra.crypto.EncryptedColumns
 import ch.nokillswit.infra.crypto.FieldCipher
 import ch.nokillswit.infra.crypto.reencryptRows
 import ch.nokillswit.users.UserService
@@ -31,6 +32,19 @@ data class PulseCycleScopeData(val answers: List<PulseAnswers>, val participantC
  */
 class PulseResponseService(val database: R2dbcDatabase, private val cipher: FieldCipher) : EncryptedAtRest {
     override val encryptedRowLabel = "pulse response"
+    override val encryptedColumns
+        get() = listOf(
+            EncryptedColumns(
+                PulseResponses,
+                listOf(
+                    PulseResponses.enps,
+                    PulseResponses.driver1, PulseResponses.driver2,
+                    PulseResponses.driver3, PulseResponses.driver4,
+                    PulseResponses.rotating,
+                    PulseResponses.comment,
+                ),
+            ),
+        )
 
     object PulseParticipants : Table("pulse_participants") {
         val cycleId = reference("cycle_id", PulseCycleService.PulseCycles)
@@ -239,17 +253,7 @@ class PulseResponseService(val database: R2dbcDatabase, private val cipher: Fiel
      * key. Idempotent; returns the rewritten count.
      */
     override suspend fun encryptLegacyRows(reencryptAll: Boolean): Int = suspendTransaction(database) {
-        cipher.reencryptRows(
-            PulseResponses,
-            listOf(
-                PulseResponses.enps,
-                PulseResponses.driver1, PulseResponses.driver2,
-                PulseResponses.driver3, PulseResponses.driver4,
-                PulseResponses.rotating,
-                PulseResponses.comment,
-            ),
-            reencryptAll,
-        )
+        cipher.reencryptRows(encryptedColumns, reencryptAll)
     }
 
     private fun ResultRow.toAnswers() = PulseAnswers(
