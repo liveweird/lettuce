@@ -6,6 +6,10 @@ ktor:
   deployment:
     port: 8080
   application:
+    # Ktor cancels module loading after this long; its own default is 10 s. A key rotation
+    # re-encrypts every stored row inside configureBootstrap (.claude/docs/key-rotation.md), so
+    # leave the real deadline to the platform's startup probe.
+    startupTimeoutMillis: "$KTOR_STARTUP_TIMEOUT_MILLIS:600000"
     modules:
       # — base plugins
       - ch.nokillswit.plugins.HttpKt.configureHttp
@@ -124,6 +128,11 @@ security:
     # above, boot once (the startup backfill re-encrypts every row under the new
     # key), then remove it.
     previousKey: "$DATA_ENCRYPTION_KEY_PREVIOUS:"
+    # Startup refuses when the current key cannot open the stored data (a sample per encrypted
+    # column; skipped during a rotation, which decrypts every row anyway). "false" boots anyway —
+    # only for data whose key is lost for good: those reads keep answering 500.
+    # Runbook: .claude/docs/key-rotation.md
+    verifyExisting: "$DATA_ENCRYPTION_VERIFY_EXISTING:true"
 
 jwt:
   secret: "$JWT_SECRET:secret"

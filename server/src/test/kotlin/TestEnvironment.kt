@@ -69,6 +69,10 @@ fun TestApplicationBuilder.configureApp(vararg overrides: Pair<String, String>) 
                 // The suite starts no telemetry sampler: a sampler per test app would write into the one shared
                 // container (.claude/docs/testing.md); telemetry tests build the sampler directly or opt in with "true".
                 "telemetry.enabled" to "false",
+                // The shared container deliberately holds rows under several keys (the rotation tests, the
+                // production-mode boots with a random strong key), so the startup key check would refuse it.
+                // KeyRotationBootTest turns it on against a database of its own.
+                "security.encryption.verifyExisting" to "false",
                 *overrides,
             )
         )

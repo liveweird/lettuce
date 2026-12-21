@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
  * generator seeds it, so the run can never collide with the other tests' data in `lettuce_test`
  * (the review-period timeline, the dictionaries and the seed accounts are global there).
  */
-private class ScratchDatabase {
+internal class ScratchDatabase {
     val name = "perf_smoke_" + UUID.randomUUID().toString().replace("-", "")
     val jdbcUrl = PostgresTestSupport.jdbcUrl.replace("/lettuce_test", "/$name")
     val r2dbcUrl = PostgresTestSupport.r2dbcUrl.replace("/lettuce_test", "/$name")
@@ -46,6 +46,11 @@ private class ScratchDatabase {
 
     fun drop() {
         admin("DROP DATABASE IF EXISTS $name WITH (FORCE)")
+    }
+
+    fun execute(sql: String) {
+        DriverManager.getConnection(jdbcUrl, PostgresTestSupport.user, PostgresTestSupport.password)
+            .use { it.createStatement().execute(sql) }
     }
 
     /** Runs [sql] (single text column result) against the scratch database. */
@@ -74,6 +79,22 @@ private class ScratchDatabase {
     }
 }
 
+/** The tiny-scale run against [scratch], encrypting with [key]. Also seeds `KeyRotationBootTest`. */
+internal fun smokeSeedConfig(scratch: ScratchDatabase, key: String = DEV_DATA_ENCRYPTION_KEY) = SeedConfig(
+    r2dbcUrl = scratch.r2dbcUrl,
+    jdbcUrl = scratch.jdbcUrl,
+    user = PostgresTestSupport.user,
+    password = PostgresTestSupport.password,
+    key = key,
+    // 2028: the history reaches past the V41 migration's holiday years, so the generator's holiday top-up is exercised.
+    anchor = LocalDate.of(2028, 3, 1),
+    seed = 7,
+    scale = 0.02,
+    outDir = Files.createTempDirectory("perf-smoke"),
+    force = false,
+    allowedTargets = setOf(parseDbTarget(scratch.jdbcUrl).let { "${it.host}:${it.port}" }),
+)
+
 /**
  * The perf dataset generator end to end at a tiny scale (`perf/`, `.claude/docs/performance.md`), so CI
  * catches the runtime-only breaks a schema change causes in `server/src/test/kotlin/perf/`: a new NOT NULL
@@ -84,21 +105,6 @@ private class ScratchDatabase {
  * beyond the Flyway seeds in `public_holidays` and `days_off_pool_types`.
  */
 class PerfSeedSmokeTest {
-
-    private fun config(scratch: ScratchDatabase) = SeedConfig(
-        r2dbcUrl = scratch.r2dbcUrl,
-        jdbcUrl = scratch.jdbcUrl,
-        user = PostgresTestSupport.user,
-        password = PostgresTestSupport.password,
-        key = DEV_DATA_ENCRYPTION_KEY,
-        // 2028: the history reaches past the V41 migration's holiday years, so the generator's holiday top-up is exercised.
-        anchor = LocalDate.of(2028, 3, 1),
-        seed = 7,
-        scale = 0.02,
-        outDir = Files.createTempDirectory("perf-smoke"),
-        force = false,
-        allowedTargets = setOf(parseDbTarget(scratch.jdbcUrl).let { "${it.host}:${it.port}" }),
-    )
 
     private fun backfillServices(db: R2dbcDatabase, cipher: FieldCipher): List<EncryptedAtRest> = listOf(
         FeedbackService(db, cipher), OneOnOneService(db, cipher), GoalService(db, cipher), GoalEventService(db, cipher),
@@ -112,7 +118,7 @@ class PerfSeedSmokeTest {
         val scratch = ScratchDatabase()
         scratch.create()
         try {
-            val result = runSeed(config(scratch), log = {})
+            val result = runSeed(smokeSeedConfig(scratch), log = {})
             val empty = Seeded.names.filter { result.counts.getValue(it) == 0L }
             assertTrue(empty.isEmpty(), "every seeded table must get at least one row; empty: $empty")
 

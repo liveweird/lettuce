@@ -2,6 +2,7 @@ package ch.nokillswit.goals
 
 import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.infra.crypto.EncryptedAtRest
+import ch.nokillswit.infra.crypto.EncryptedColumns
 import ch.nokillswit.infra.crypto.FieldCipher
 import ch.nokillswit.infra.crypto.reencryptRows
 import ch.nokillswit.infra.db.containsNormalized
@@ -74,6 +75,11 @@ private val SORTABLE_COLUMNS: Map<String, Column<*>> = mapOf(
 // substring-filter on it.
 class GoalService(val database: R2dbcDatabase, private val cipher: FieldCipher) : EncryptedAtRest {
     override val encryptedRowLabel = "goal"
+    override val encryptedColumns
+        get() = listOf(
+            EncryptedColumns(Goals, listOf(Goals.description, Goals.summary)),
+            EncryptedColumns(Milestones, listOf(Milestones.description)),
+        )
 
     object Goals : UIntIdTable("goals") {
         val managerId = reference("manager_id", UserService.Users)
@@ -470,8 +476,7 @@ class GoalService(val database: R2dbcDatabase, private val cipher: FieldCipher) 
     override suspend fun encryptLegacyRows(reencryptAll: Boolean): Int = suspendTransaction(database) {
         // Milestone descriptions ride the same envelope in the SAME transaction — the pass
         // also encrypts the V56 conversion's plaintext 'Done' rows at first boot.
-        cipher.reencryptRows(Goals, listOf(Goals.description, Goals.summary), reencryptAll) +
-            cipher.reencryptRows(Milestones, listOf(Milestones.description), reencryptAll)
+        cipher.reencryptRows(encryptedColumns, reencryptAll)
     }
 
     private fun joined() = Goals

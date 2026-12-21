@@ -2,6 +2,7 @@ package ch.nokillswit.oneonones
 
 import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.infra.crypto.EncryptedAtRest
+import ch.nokillswit.infra.crypto.EncryptedColumns
 import ch.nokillswit.infra.crypto.FieldCipher
 import ch.nokillswit.infra.crypto.reencryptRows
 import ch.nokillswit.infra.db.containsNormalized
@@ -123,6 +124,11 @@ internal val OPEN_ITEM_SORT_FIELDS: Set<String> = OPEN_ITEM_SORTABLE.keys + "cou
 // previews), so queries are unaffected — never add a SQL-level filter/sort on them.
 class OneOnOneService(val database: R2dbcDatabase, private val cipher: FieldCipher) : EncryptedAtRest {
     override val encryptedRowLabel = "1:1 meeting"
+    override val encryptedColumns
+        get() = listOf(
+            EncryptedColumns(Notes, listOf(Notes.content)),
+            EncryptedColumns(ActionItems, listOf(ActionItems.content)),
+        )
 
     object Meetings : UIntIdTable("one_on_one_meetings") {
         val managerId = reference("manager_id", UserService.Users)
@@ -853,8 +859,7 @@ class OneOnOneService(val database: R2dbcDatabase, private val cipher: FieldCiph
      */
     override suspend fun encryptLegacyRows(reencryptAll: Boolean): Int = suspendTransaction(database) {
         // Both detail tables in ONE transaction — the whole document backfills atomically.
-        cipher.reencryptRows(Notes, listOf(Notes.content), reencryptAll) +
-            cipher.reencryptRows(ActionItems, listOf(ActionItems.content), reencryptAll)
+        cipher.reencryptRows(encryptedColumns, reencryptAll)
     }
 
     private fun ResultRow.toItemResponse() = OneOnOneItemResponse(

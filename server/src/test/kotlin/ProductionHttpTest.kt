@@ -39,6 +39,8 @@ class ProductionHttpTest {
                 "-P:bootstrap.adminInitialPassword=rotated-${UUID.randomUUID()}",
                 "-P:jwt.secret=strong-${UUID.randomUUID()}",
                 "-P:security.encryption.key=${strongEncryptionKey()}",
+                // The shared container holds rows under other keys (see configureApp).
+                "-P:security.encryption.verifyExisting=false",
                 // The dev-default `log` mail transport is refused in production (see infra/mail).
                 "-P:mail.transport=disabled",
                 "-P:http.behindProxy=true",

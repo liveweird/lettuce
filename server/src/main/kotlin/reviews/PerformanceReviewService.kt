@@ -3,6 +3,7 @@ package ch.nokillswit.reviews
 import ch.nokillswit.authz.ConflictException
 import io.ktor.server.plugins.BadRequestException
 import ch.nokillswit.infra.crypto.EncryptedAtRest
+import ch.nokillswit.infra.crypto.EncryptedColumns
 import ch.nokillswit.infra.crypto.FieldCipher
 import ch.nokillswit.infra.crypto.reencryptRows
 import ch.nokillswit.infra.db.containsNormalized
@@ -93,6 +94,19 @@ private val SORTABLE_COLUMNS: Map<String, Column<*>> = mapOf(
 // filter/sort/aggregate on any of these columns: it would silently operate on ciphertext.
 class PerformanceReviewService(val database: R2dbcDatabase, private val cipher: FieldCipher) : EncryptedAtRest {
     override val encryptedRowLabel = "performance review"
+    override val encryptedColumns
+        get() = listOf(
+            EncryptedColumns(
+                Reviews,
+                listOf(
+                    Reviews.attitudeRating, Reviews.attitudeSummary,
+                    Reviews.deliveryRating, Reviews.deliverySummary,
+                    Reviews.skillsRating, Reviews.skillsSummary,
+                    Reviews.aptitudeRating, Reviews.aptitudeSummary,
+                    Reviews.overallRating, Reviews.overallSummary,
+                ),
+            ),
+        )
 
     object Reviews : UIntIdTable("performance_reviews") {
         val managerId = reference("manager_id", UserService.Users)
@@ -530,17 +544,7 @@ class PerformanceReviewService(val database: R2dbcDatabase, private val cipher: 
      * and rewritten under the current key. Idempotent; returns the rewritten count.
      */
     override suspend fun encryptLegacyRows(reencryptAll: Boolean): Int = suspendTransaction(database) {
-        cipher.reencryptRows(
-            Reviews,
-            listOf(
-                Reviews.attitudeRating, Reviews.attitudeSummary,
-                Reviews.deliveryRating, Reviews.deliverySummary,
-                Reviews.skillsRating, Reviews.skillsSummary,
-                Reviews.aptitudeRating, Reviews.aptitudeSummary,
-                Reviews.overallRating, Reviews.overallSummary,
-            ),
-            reencryptAll,
-        )
+        cipher.reencryptRows(encryptedColumns, reencryptAll)
     }
 
     private fun joined() = Reviews

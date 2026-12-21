@@ -1,6 +1,7 @@
 package ch.nokillswit.goals
 
 import ch.nokillswit.infra.crypto.EncryptedAtRest
+import ch.nokillswit.infra.crypto.EncryptedColumns
 import ch.nokillswit.infra.crypto.FieldCipher
 import ch.nokillswit.infra.crypto.reencryptRows
 import ch.nokillswit.infra.db.EventLog
@@ -22,6 +23,7 @@ val GoalEventServiceKey = AttributeKey<GoalEventService>("GoalEventService")
  */
 class GoalEventService(val database: R2dbcDatabase, private val cipher: FieldCipher) : EncryptedAtRest {
     override val encryptedRowLabel = "goal event"
+    override val encryptedColumns get() = listOf(EncryptedColumns(GoalEvents, listOf(GoalEvents.comment)))
 
     object GoalEvents : EventLogTable("goal_events", "goal_id", GoalService.Goals) {
         // Feature-named alias for direct DSL use (the same Column instance).
@@ -66,6 +68,6 @@ class GoalEventService(val database: R2dbcDatabase, private val cipher: FieldCip
      */
     override suspend fun encryptLegacyRows(reencryptAll: Boolean): Int = suspendTransaction(database) {
         // All-nullable column list → the rotation pass touches commented rows only.
-        cipher.reencryptRows(GoalEvents, listOf(GoalEvents.comment), reencryptAll)
+        cipher.reencryptRows(encryptedColumns, reencryptAll)
     }
 }

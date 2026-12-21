@@ -2,6 +2,7 @@ package ch.nokillswit.feedbacks
 
 import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.infra.crypto.EncryptedAtRest
+import ch.nokillswit.infra.crypto.EncryptedColumns
 import ch.nokillswit.infra.crypto.FieldCipher
 import ch.nokillswit.infra.crypto.reencryptRows
 import ch.nokillswit.infra.db.containsNormalized
@@ -114,6 +115,7 @@ class FeedbackService(
     private val sweepIntervalMillis: Long = 0,
 ) : EncryptedAtRest {
     override val encryptedRowLabel = "feedback"
+    override val encryptedColumns get() = listOf(EncryptedColumns(Feedbacks, listOf(Feedbacks.content, Feedbacks.requesterMessage)))
 
     // The per-instance sweep gate: a compareAndSet winner is the one sweeper among concurrent
     // GETs within the interval; the DB predicate in expireOverdueRequests stays the correctness
@@ -563,7 +565,7 @@ class FeedbackService(
      * previous key) and rewritten under the current key. Idempotent; returns the rewritten count.
      */
     override suspend fun encryptLegacyRows(reencryptAll: Boolean): Int = suspendTransaction(database) {
-        cipher.reencryptRows(Feedbacks, listOf(Feedbacks.content, Feedbacks.requesterMessage), reencryptAll)
+        cipher.reencryptRows(encryptedColumns, reencryptAll)
     }
 
     /**

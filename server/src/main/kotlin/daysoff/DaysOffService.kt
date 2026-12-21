@@ -1,6 +1,7 @@
 package ch.nokillswit.daysoff
 
 import ch.nokillswit.infra.crypto.EncryptedAtRest
+import ch.nokillswit.infra.crypto.EncryptedColumns
 import ch.nokillswit.infra.crypto.reencryptRows
 import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.infra.db.containsNormalized
@@ -118,6 +119,7 @@ private val SORTABLE_COLUMNS: Map<String, Column<*>> = mapOf(
  */
 class DaysOffService(val database: R2dbcDatabase, private val cipher: ch.nokillswit.infra.crypto.FieldCipher) : EncryptedAtRest {
     override val encryptedRowLabel = "days-off"
+    override val encryptedColumns get() = listOf(EncryptedColumns(Corrections, listOf(Corrections.comment)))
 
     /** The org-wide pool kinds registry (V74). Soft-deleting = "archived": name lookups for
      * history never filter on the flag; grants/requests/corrections require an ACTIVE kind. */
@@ -1040,7 +1042,7 @@ class DaysOffService(val database: R2dbcDatabase, private val cipher: ch.nokills
      * returns the rewritten count.
      */
     override suspend fun encryptLegacyRows(reencryptAll: Boolean): Int = suspendTransaction(database) {
-        cipher.reencryptRows(Corrections, listOf(Corrections.comment), reencryptAll)
+        cipher.reencryptRows(encryptedColumns, reencryptAll)
     }
 
     // ── Card-stat batch helpers (v1.44.0 — the activeGoalCountsBy* shape, page-scoped) ─────

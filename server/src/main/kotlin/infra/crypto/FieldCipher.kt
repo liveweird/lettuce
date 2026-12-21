@@ -18,7 +18,7 @@ import javax.crypto.spec.SecretKeySpec
  *
  * [previousKeyHex] is a decrypt-only fallback for key rotation: [decrypt] tries the current key
  * first (GCM's auth tag makes a wrong-key attempt fail cleanly), then the previous one. While it
- * is set, the startup backfill re-encrypts every row under the current key.
+ * is set, the startup backfill re-encrypts every value not yet under the current key.
  */
 class FieldCipher(currentKeyHex: String, previousKeyHex: String? = null) {
     private val currentKey = parseKey(currentKeyHex)
@@ -36,16 +36,31 @@ class FieldCipher(currentKeyHex: String, previousKeyHex: String? = null) {
     /** Decrypts an enveloped value; a non-enveloped (legacy plaintext) value is returned unchanged. */
     fun decrypt(value: String): String {
         if (!value.startsWith(PREFIX)) return value
+        return open(value) { nonce, ciphertext ->
+            try {
+                decryptWith(currentKey, nonce, ciphertext)
+            } catch (e: GeneralSecurityException) {
+                val fallback = previousKey ?: throw e
+                decryptWith(fallback, nonce, ciphertext)
+            }
+        }
+    }
+
+    /** True when [value] is an envelope the CURRENT key opens, so a rotation has nothing left to do on it. */
+    fun isUnderCurrentKey(value: String): Boolean {
+        if (!value.startsWith(PREFIX)) return false
+        return try {
+            open(value) { nonce, ciphertext -> decryptWith(currentKey, nonce, ciphertext) }
+            true
+        } catch (_: GeneralSecurityException) {
+            false
+        }
+    }
+
+    private inline fun open(value: String, decrypt: (nonce: ByteArray, ciphertext: ByteArray) -> String): String {
         val bytes = Base64.getDecoder().decode(value.removePrefix(PREFIX))
         require(bytes.size > NONCE_LENGTH) { "Truncated ciphertext envelope" }
-        val nonce = bytes.copyOfRange(0, NONCE_LENGTH)
-        val ciphertext = bytes.copyOfRange(NONCE_LENGTH, bytes.size)
-        return try {
-            decryptWith(currentKey, nonce, ciphertext)
-        } catch (e: GeneralSecurityException) {
-            val fallback = previousKey ?: throw e
-            decryptWith(fallback, nonce, ciphertext)
-        }
+        return decrypt(bytes.copyOfRange(0, NONCE_LENGTH), bytes.copyOfRange(NONCE_LENGTH, bytes.size))
     }
 
     private fun decryptWith(key: SecretKeySpec, nonce: ByteArray, ciphertext: ByteArray): String {

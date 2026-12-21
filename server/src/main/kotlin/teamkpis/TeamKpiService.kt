@@ -5,6 +5,7 @@ import ch.nokillswit.authz.ItemizedProblemException
 import ch.nokillswit.authz.ProblemItem
 import ch.nokillswit.goals.TargetDirection
 import ch.nokillswit.infra.crypto.EncryptedAtRest
+import ch.nokillswit.infra.crypto.EncryptedColumns
 import ch.nokillswit.infra.crypto.FieldCipher
 import ch.nokillswit.infra.crypto.reencryptRows
 import ch.nokillswit.infra.db.containsNormalized
@@ -91,6 +92,7 @@ private val SORTABLE_COLUMNS: Map<String, Column<*>> = mapOf(
 // (a creator who leaves the team's chain loses access, by decision — v2.26.0).
 class TeamKpiService(val database: R2dbcDatabase, private val cipher: FieldCipher) : EncryptedAtRest {
     override val encryptedRowLabel = "team KPI"
+    override val encryptedColumns get() = listOf(EncryptedColumns(TeamKpis, listOf(TeamKpis.description, TeamKpis.summary)))
 
     object TeamKpis : UIntIdTable("team_kpis") {
         val teamId = reference("team_id", TeamService.Teams)
@@ -671,7 +673,7 @@ class TeamKpiService(val database: R2dbcDatabase, private val cipher: FieldCiphe
      * returns the rewritten count.
      */
     override suspend fun encryptLegacyRows(reencryptAll: Boolean): Int = suspendTransaction(database) {
-        cipher.reencryptRows(TeamKpis, listOf(TeamKpis.description, TeamKpis.summary), reencryptAll)
+        cipher.reencryptRows(encryptedColumns, reencryptAll)
     }
 
     // KPI ⋈ its team (INNER — the team row always exists, soft-deleted or not; the manager is

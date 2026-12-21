@@ -58,6 +58,18 @@ fi
     exit 1
 }
 
+# Key rotation: the app reads the old key from DATA_ENCRYPTION_KEY_PREVIOUS. The reference must be
+# there (otherwise setting it in the Secret does nothing) and optional (it is absent outside a rotation).
+[[ "$(awk '
+    $1 == "-" && $2 == "name:" { in_previous = ($3 == "DATA_ENCRYPTION_KEY_PREVIOUS") }
+    in_previous && $1 == "key:" && $2 == "DATA_ENCRYPTION_KEY_PREVIOUS" { count++ }
+    in_previous && $1 == "optional:" && $2 == "true" { count++ }
+    END { print count + 0 }
+' "$RENDERED")" == '2' ]] || {
+    printf 'FAIL: rendered manifest does not pass DATA_ENCRYPTION_KEY_PREVIOUS as an optional secret reference\n' >&2
+    exit 1
+}
+
 expect_failure 'missing image reference' "$RENDERER"
 expect_failure 'extra argument' "$RENDERER" "$VALID_IMAGE" unexpected
 expect_failure 'local latest tag' "$RENDERER" 'lettuce-app:latest'

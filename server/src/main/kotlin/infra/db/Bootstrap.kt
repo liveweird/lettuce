@@ -3,6 +3,8 @@ package ch.nokillswit.infra.db
 import ch.nokillswit.auth.hashPassword
 import ch.nokillswit.auth.sso.SsoStoreKey
 import ch.nokillswit.infra.crypto.EncryptedAtRest
+import ch.nokillswit.infra.crypto.FieldCipherKey
+import ch.nokillswit.infra.crypto.unreadableColumns
 import ch.nokillswit.daysoff.DaysOffServiceKey
 import ch.nokillswit.feedbacks.FeedbackServiceKey
 import ch.nokillswit.goals.GoalEventServiceKey
@@ -19,6 +21,8 @@ import ch.nokillswit.users.UserRole
 import ch.nokillswit.users.UserService
 import ch.nokillswit.users.UserServiceKey
 import io.ktor.server.application.*
+import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
+import java.security.GeneralSecurityException
 
 /** The V6/V9 seed accounts' well-known bcrypt hash (plaintext "changeme"). */
 internal const val SEED_PASSWORD_HASH = "\$2y\$12\$VD60LjzPo00G5MtaWE3h9OrqYUid.MVxc5D7oHsM8oErnD9wuIvya"
@@ -64,9 +68,8 @@ internal const val HR_DEMO_EMAIL = "hr@lettuce.local"
  *   and startup **fails closed** (mirroring the JWT-secret check in plugins/Security.kt) if any
  *   active account still carries the well-known seed hash — a deployment cannot boot with the
  *   `changeme` backdoor present. The fail-closed count runs AFTER both purges.
- * - Runs the encryption-at-rest backfills — feedback content, 1:1 notes/action items, and goal
- *   description/summary (legacy plaintext rows, and a full re-encrypt while a rotation
- *   previousKey is configured).
+ * - Checks the data-encryption key against the stored data and runs the encryption-at-rest
+ *   backfills ([backfillEncryptionAtRest]).
  */
 suspend fun Application.configureBootstrap() {
     val userService = attributes[UserServiceKey]
@@ -100,13 +103,21 @@ suspend fun Application.configureBootstrap() {
         }
     }
 
-    // Encryption-at-rest backfill: rows written before the field cipher existed still hold
-    // plaintext — encrypt them once. While a rotation previousKey is configured, every row is
-    // re-encrypted under the current key instead. THE list of encrypted-at-rest services —
-    // adding a newly encrypted feature registers it here (see infra/crypto/EncryptedAtRest.kt);
-    // removing an entry would strand that feature's rows under a rotated-away key.
-    val rotating = environment.config
-        .propertyOrNull("security.encryption.previousKey")?.getString()?.isNotBlank() == true
+    backfillEncryptionAtRest()
+}
+
+/**
+ * Encryption-at-rest backfill: rows written before the field cipher existed still hold plaintext —
+ * encrypt them once. While a rotation previousKey is configured, every value not yet under the
+ * current key is re-encrypted instead. Either way startup refuses, in EVERY mode, when the configured
+ * key(s) do not open the stored data: without that, a key swapped without
+ * the rotation procedure boots green, answers 500 on every encrypted read and writes new rows
+ * under the wrong key (runbook: `.claude/docs/key-rotation.md`).
+ */
+private suspend fun Application.backfillEncryptionAtRest() {
+    // THE list of encrypted-at-rest services — adding a newly encrypted feature registers it here
+    // (see infra/crypto/EncryptedAtRest.kt); removing an entry would strand that feature's rows
+    // under a rotated-away key.
     val encryptedAtRest: List<EncryptedAtRest> = listOf(
         attributes[FeedbackServiceKey],
         attributes[OneOnOneServiceKey],
@@ -120,13 +131,60 @@ suspend fun Application.configureBootstrap() {
         attributes[SuccessionPlanServiceKey],
         attributes[SsoStoreKey],
     )
+    val rotating = environment.config
+        .propertyOrNull("security.encryption.previousKey")?.getString()?.isNotBlank() == true
+    if (!rotating) requireReadableData(encryptedAtRest)
     encryptedAtRest.forEach { service ->
-        val encrypted = service.encryptLegacyRows(reencryptAll = rotating)
+        val encrypted = try {
+            service.encryptLegacyRows(reencryptAll = rotating)
+        } catch (e: GeneralSecurityException) {
+            throw rotationStopped(service, e)
+        } catch (e: IllegalArgumentException) {
+            throw rotationStopped(service, e) // a malformed envelope: broken base64 or truncated
+        }
         if (encrypted > 0) {
             log.info(
                 "Bootstrap: ${if (rotating) "re-" else ""}encrypted $encrypted ${service.encryptedRowLabel} row(s) at rest",
             )
         }
+    }
+    if (rotating) {
+        log.info(
+            "Bootstrap: key rotation complete — all stored data is under DATA_ENCRYPTION_KEY. " +
+                "Remove DATA_ENCRYPTION_KEY_PREVIOUS (.claude/docs/key-rotation.md)",
+        )
+    }
+}
+
+// Only a rotation decrypts here (the plaintext pass never does), so the message can name both keys.
+private fun rotationStopped(service: EncryptedAtRest, cause: Exception) = IllegalStateException(
+    "Key rotation stopped: at least one ${service.encryptedRowLabel} row opens with neither " +
+        "DATA_ENCRYPTION_KEY nor DATA_ENCRYPTION_KEY_PREVIOUS. See .claude/docs/key-rotation.md.",
+    cause,
+)
+
+/** Refuses to start when the current key does not open the stored data ([unreadableColumns]). */
+private suspend fun Application.requireReadableData(services: List<EncryptedAtRest>) {
+    val verifyKey = "security.encryption.verifyExisting"
+    val rawVerify = environment.config.property(verifyKey).getString()
+    // Blank = the default (on); true/false in any letter case; anything else refuses boot.
+    val verify = rawVerify.isBlank() || requireNotNull(rawVerify.lowercase().toBooleanStrictOrNull()) {
+        "$verifyKey (DATA_ENCRYPTION_VERIFY_EXISTING) must be true or false (was \"$rawVerify\")"
+    }
+    if (!verify) {
+        log.warn("Bootstrap: DATA_ENCRYPTION_VERIFY_EXISTING=false — stored data was not checked against DATA_ENCRYPTION_KEY")
+        return
+    }
+    val cipher = attributes[FieldCipherKey]
+    val unreadable = suspendTransaction(attributes[R2dbcDatabaseKey]) {
+        cipher.unreadableColumns(services.flatMap { it.encryptedColumns })
+    }
+    if (unreadable.isNotEmpty()) {
+        error(
+            "DATA_ENCRYPTION_KEY does not decrypt the data already stored in ${unreadable.joinToString()}. " +
+                "If the key was changed, set DATA_ENCRYPTION_KEY_PREVIOUS to the old key and start again " +
+                "(.claude/docs/key-rotation.md); otherwise restore the right key.",
+        )
     }
 }
 

@@ -1,5 +1,11 @@
 package ch.nokillswit.infra.crypto
 
+import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.dao.id.UIntIdTable
+
+/** The encrypted text [columns] of one [table]. */
+data class EncryptedColumns(val table: UIntIdTable, val columns: List<Column<out String?>>)
+
 /**
  * A service owning columns encrypted at rest ([FieldCipher]). The bootstrap iterates every
  * implementation (the list in infra/db/Bootstrap.kt) at each boot: legacy plaintext rows are
@@ -14,8 +20,15 @@ interface EncryptedAtRest {
     val encryptedRowLabel: String
 
     /**
-     * Encrypt plaintext legacy rows (or, with [reencryptAll], re-encrypt every row under the
-     * current key). Returns the number of rows touched.
+     * Every encrypted column the service owns — the one list both the backfill below and the
+     * startup key check ([unreadableColumns]) work from. Only `SsoStore` returns none: its tables
+     * are not UIntIdTables, and it runs its own backfill.
+     */
+    val encryptedColumns: List<EncryptedColumns>
+
+    /**
+     * Encrypt plaintext legacy rows (or, with [reencryptAll], re-encrypt every value not
+     * yet under the current key). Returns the number of rows touched.
      */
     suspend fun encryptLegacyRows(reencryptAll: Boolean = false): Int
 }

@@ -233,6 +233,11 @@ class SsoStoresTest {
             val handoffRaw = rawStrings("SELECT id_token FROM sso_handoffs WHERE user_id = $userId").single()
             assertEquals("rotate-me-too", FieldCipher(newKey).decrypt(assertNotNull(handoffRaw)))
             assertNotNull(rotating.consumeHandoff(code, byteArrayOf(7)))
+            // A token under a third key is dropped (a local-only sign-out), never a failed rotation.
+            val foreign = FieldCipher("0000000000000000000000000000000000000000000000000000000000000008").encrypt("lost")
+            rawExec("UPDATE sso_sessions SET id_token = '$foreign' WHERE id = '$id'")
+            rotating.encryptLegacyRows(reencryptAll = true)
+            assertEquals(null, rawSessionToken(id))
         } finally {
             // The tables are shared with every other test: put EVERY row back under the dev key (a leftover row under another
             // key would fail the next boot-time backfill's decrypt for all later tests).
