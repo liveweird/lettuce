@@ -33,7 +33,8 @@ Plan a maintenance window. The application is down from the restart until the re
 
 | Step | State of the two variables | Proof before going on |
 |---|---|---|
-| Start | current = old | – |
+| A. Prepare the deployment | current = old | The app runs v4.26.1 or later, and its environment includes `DATA_ENCRYPTION_KEY_PREVIOUS` |
+| B. Rehearse | current = old | A restored copy completed the rotation, and you know how long it took |
 | 1. Back up | current = old | The dump exists, and the old key is in the escrow |
 | 2. Generate | current = old | The new key is in the escrow |
 | 3–4. Switch and restart | current = **new**, previous = **old** | – |
@@ -41,11 +42,67 @@ Plan a maintenance window. The application is down from the restart until the re
 | 6. Retire | current = new, previous **removed** | The app starts, encrypted pages open |
 | 7. Keep | – | The old key stays in the escrow until its last backup is gone |
 
+## Preparation
+
+Do both well before the maintenance window. Neither changes a key.
+
+### A. Prepare the deployment
+
+The application must run **v4.26.1 or later**: older versions stop a rotation after 10 seconds and
+lack the startup check. The deployed manifest must also pass `DATA_ENCRYPTION_KEY_PREVIOUS` to the
+container; without that, setting it in the Secret has no effect. Check a Kubernetes deployment:
+
+```bash
+kubectl get deployment app -o jsonpath='{.spec.template.spec.containers[0].env[*].name}' \
+  | tr ' ' '\n' | grep DATA_ENCRYPTION
+# DATA_ENCRYPTION_KEY
+# DATA_ENCRYPTION_KEY_PREVIOUS
+# DATA_ENCRYPTION_VERIFY_EXISTING
+```
+
+If `DATA_ENCRYPTION_KEY_PREVIOUS` is missing, render the current template with the digest of the
+release you run, review the difference, and apply it. Never apply the template file itself.
+
+```bash
+IMAGE_REF=registry.example/organization/lettuce@sha256:<verified digest, v4.26.1 or later>
+scripts/render-app-deployment.sh "$IMAGE_REF" > release-app-deployment.yaml
+kubectl diff -f release-app-deployment.yaml
+kubectl apply -f release-app-deployment.yaml && kubectl rollout status deployment/app
+```
+
+Read the `kubectl diff` output before applying: settings changed only in the cluster or in your own
+copy, such as `MAIL_TRANSPORT`, go back to the template's values. Carry them over first. Then run the
+check again.
+
+With Compose, use the `docker-compose.yaml` of v4.26.1 or later, which passes the variable through.
+
+### B. Rehearse on a restored backup
+
+A rehearsal proves that the key you hold opens every row, and shows how long the outage will be.
+
+1. Restore a recent backup into an isolated database, following `backup-and-restore.md` up to
+   "Encryption and application readiness".
+2. Start the application image from step A against that copy only, with the environment described
+   there and these two keys:
+   - `DATA_ENCRYPTION_KEY`: a throwaway key from `openssl rand -hex 32`, not the one you will use for
+     real
+   - `DATA_ENCRYPTION_KEY_PREVIOUS`: the key in use today
+3. Read the result from the log:
+
+   ```bash
+   docker logs "$RESTORE_APP" 2>&1 | grep -E 'Bootstrap:|Key rotation stopped|Application started in'
+   ```
+
+   - `Bootstrap: key rotation complete` means the rotation works on your data.
+   - `Application started in N seconds` is the time to plan for. Allow more in the cluster, where the
+     pod may get less CPU. If it comes near 150 seconds, see "Limits" before going on.
+   - `Key rotation stopped` means some rows use a third key. Solve that now, see "When startup
+     refuses".
+4. Clean up as `backup-and-restore.md` describes. The copy holds real personal data.
+
 ## Procedure (Kubernetes)
 
-Prerequisite: the deployed manifest passes `DATA_ENCRYPTION_KEY_PREVIOUS` to the container.
-`k8s/templates/app-deployment.yaml` does so since this runbook exists. For an older deployment,
-render and apply the current template first; otherwise the Secret entry has no effect.
+Complete the preparation above first.
 
 1. **Back up** the database (`backup-and-restore.md`). Store the current key and the new one in the
    key escrow, never beside the dump.
@@ -102,7 +159,7 @@ One previous key is supported, so finish a rotation before starting the next.
 
 ## Procedure (Docker Compose)
 
-`docker-compose.yaml` passes both variables through from the shell or from a git-ignored `.env` file
+Complete the preparation above first. `docker-compose.yaml` passes both variables through from the shell or from a git-ignored `.env` file
 beside it. A `docker-compose.override.yaml` that sets them wins over both, so check for one first.
 
 1. Back up the database, and note the key in use. Without a `.env` or an override, that is the demo
@@ -152,7 +209,7 @@ direction: `DATA_ENCRYPTION_KEY` = old, `DATA_ENCRYPTION_KEY_PREVIOUS` = new, re
 
 - **Large databases.** The re-encryption must finish within the startup probe (about 150 s in the
   template). A killed boot keeps the features already finished and repeats only the one it was in.
-  About 1,200 rows took 1–4 s on a laptop (2026-12). If a rehearsal on a restored copy comes close,
+  About 1,200 rows took 1–4 s on a laptop (2026-12). If the rehearsal (preparation step B) comes close,
   raise `startupProbe.failureThreshold` for the rotation; beyond 10 minutes, raise
   `KTOR_STARTUP_TIMEOUT_MILLIS` (600000) too.
 - **A leaked key.** Rotation protects the live data only. Old backups still open with the old key, so
